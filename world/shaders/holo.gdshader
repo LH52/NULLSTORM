@@ -16,5 +16,4 @@ void fragment(){
 		float r = length(q); float an = atan(q.y, q.x); float bars = h11(floor((an + PI) / TAU * 40.) + tk) * (.25 + .5 * beat); c += a * step(r, .55 + bars * .8) * step(.5, r) * step(.3, fract((an + PI) / TAU * 40.)) + b * smoothstep(.03, .0, abs(r - .42)) * 2.; c += b * smoothstep(.2, .0, r) * (.4 + beat);
 	}
 	float scan = .65 + .35 * sin(p.y * sz.y * 3.); float fr = smoothstep(1., .96, abs(p.x)) * smoothstep(1., .96, abs(p.y)); float brd = smoothstep(.97, .985, max(abs(p.x), abs(p.y)));
-	ALBEDO = (c * scan * fr + a * brd * .8 + a * .025) * fd * (.55 + w_wake * .8) * (1. - w_dark);
-}
+	ALBEDO = (c * scan * fr + a * brd * .8 + a * .025) * fd * (.55 + w_wake * .8) * (1. - w_dark); ALBEDO = clamp(ALBEDO, vec3(0.), vec3(14.)); }

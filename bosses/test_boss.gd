@@ -23,6 +23,7 @@ func _ready() -> void:
 	if Dev.opt("cam", "player") != "player": cam = Camera3D.new(); cam.fov = 75; cam.far = 4000; add_child(cam); cam.make_current(); cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 func _process(delta: float) -> void:
 	t += delta
+	if Dev.args.has("cost") and is_instance_valid(b) and int(t) % 5 == 0 and int(t) != int(t - delta): print("COST %.2f ms at %d" % [b.cost, int(t)])
 	if cam:
 		var at := Vector3(0, 16, -8); var p := Vector3(0, 10, 95)
 		match Dev.opt("cam"):

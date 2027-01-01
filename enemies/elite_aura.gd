@@ -86,7 +86,7 @@ func _ring(n: int, sp: float) -> void:
 func _fed(amount: float, _from: Vector3) -> void:
 	if foe.dead or foe.center().distance_to(Foe.pc) > 45.0: return
 	for e in Game.enemies:
-		if is_instance_valid(e) and not e.dead and not e.is_boss and e.center().distance_to(foe.center()) < 22.0: e.hp = minf(e.max_hp, e.hp + amount * (.06 if e == foe else .03) * e.max_hp * .5); FX.lightning(Foe.pc, e.center(), color, .25)
+		if is_instance_valid(e) and not e.dead and not e.is_boss and e.center().distance_to(foe.center()) < 22.0: e.hp = minf(e.max_hp, e.hp + amount * (.012 if e == foe else .006) * e.max_hp); FX.lightning(Foe.pc, e.center(), color, .25)
 func struck(hit: Hit) -> void:
 	if kind != "mirrored" or not _up or foe.dead: return
 	if hit.source in ["melee", "slam", "parry"]:

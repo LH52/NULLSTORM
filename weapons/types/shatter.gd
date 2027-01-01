@@ -76,6 +76,8 @@ func _blast(k: int) -> void:
 		var a := TAU * i / n + k * .4; var r := (.35 + .65 * float(i % 2)) * deg_to_rad(5.2) * player.stats.v("spread"); var dir := (d + b.x * cos(a) * r + b.y * sin(a) * r + b.x * randf_range(-.012, .012)).normalized()
 		if i == 0: dir = d
 		var q := projectile(dir, 105.0 + randf() * 22.0, power() * .74); q.look = "shard"; q.size = .6; q.radius = .28; q.life = .42; q.proc = .25; q.knock = 5.0; q.color = color.lerp(color2, randf() * .7)
+		q.on_tick = func(x: Shot, _d: float): x.size = minf(.6, .12 + x.age * 7.0)
+		q.size = .12
 		if evolved: q.on_end = _pellet_nova
 		Shots.fire(q)
 	if k == 0: fired(false, 1.5)

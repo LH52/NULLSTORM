@@ -60,7 +60,7 @@ func _pillar(p: Vector3, i: int) -> void:
 	var b := AnimatableBody3D.new(); b.sync_to_physics = false; b.collision_layer = 1; b.collision_mask = 0; var h := 17.0 + 4.0 * (i % 3); var c := CollisionShape3D.new(); c.shape = CylinderShape3D.new(); c.shape.radius = 3.3; c.shape.height = h; b.add_child(c)
 	var k := BossMesh.new(); var g := RandomNumberGenerator.new(); g.seed = i; var r := []
 	for y in 6: r.append(BossMesh.ngon(6, 3.9 - .25 * y + g.randf() * .5, 3.9 - .25 * y + g.randf() * .5, (y / 5.0 - .5) * h, Vector3(g.randf() - .5, g.randf() - .5, 0) * .7, y * .12))
-	k.xf = Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3.ZERO); k.loft(r, [Color(0, 0, .3, .5), Color(.0, 1, .1, 1), Color(0, 0, .3, .5), Color(.9, 1, .4, 1), Color(0, 0, .4, .6)]); k.crystal(Transform3D(Basis(), Vector3(0, 0, h * .5)) * Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO), 6, 2.6, 1.0, .5, Color(.5, 0, .5, 0), Color(.7, 0, .5, 0))
+	k.xf = Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3.ZERO); k.loft(r, [Color(0, 0, .3, .5), Color(.0, 1, .1, 1), Color(0, 0, .3, .5), Color(.18, 1, .4, 1), Color(0, 0, .4, .6)]); k.crystal(Transform3D(Basis(), Vector3(0, 0, h * .5)) * Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO), 6, 2.6, 1.0, .5, Color(.5, 0, .5, 0), Color(.7, 0, .5, 0))
 	var m := BossFX.inst(k.commit(), BossFX.mat("armor", {"col_a": Color(1, .4, .05), "col_b": Color(1, .1, .03), "base": Color(.03, .025, .035), "panel": .4}), b); model.add_child(b); b.position = p + Vector3.DOWN * 40
 	pillars.append({"body": b, "mesh": m, "hook": hook(b, Vector3(0, h * .5 + 1.5, 0)), "at": p, "h": h, "hp": 1.0, "y": -40.0, "goal": -40.0})
 func raise_pillars() -> void:

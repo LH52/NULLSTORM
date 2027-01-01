@@ -42,10 +42,10 @@ func ai(delta: float) -> void:
 			steer(Vector3.ZERO, delta, 60.0); moving = Vector3.ZERO; look(d, delta, 14.0); heat(minf(1.0, st / 0.42))
 			if st > 0.42:
 				go("lunge"); heat(1.0); parry_open = true; var t := clampf(l / 27.0, 0.18, 0.45)
-				velocity = (pc + pv * t * 0.6 - center()).limit_length(15.0) / t + Game.up * Game.GRAVITY * t * 0.5; Audio.play("enemy_leap", center())
+				velocity = (pc + pv * t * 0.8 - center()).limit_length(15.0) / t + Game.up * Game.GRAVITY * t * 0.5; Audio.play("enemy_leap", center())
 		"lunge":
 			moving = velocity; look(velocity, delta, 20.0)
-			if strike(12.0, 2.1): parry_open = false; P.impulse(flat(velocity).normalized() * 6.0); st = 0.5
+			if strike(12.0, 2.3): parry_open = false; P.impulse(flat(velocity).normalized() * 6.0); st = 0.5
 			if st > 0.5 or (st > 0.15 and is_on_floor()): go("rest"); heat(0.0)
 		"rest":
 			walk(-flat(d).normalized() * 3.0, delta); look(d, delta, 4.0)

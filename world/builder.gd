@@ -177,6 +177,7 @@ func ring(p: Vector3, dir: Vector3, speed := 42.0) -> void: rings.append([p, dir
 func lamp(p: Vector3, col: Color, reach := 30.0, energy := 3.0) -> void: lamps.append([p, col, reach, energy])
 ## A floor that glides to and fro. Real moving physics body
 func mover(c: Vector3, sx: float, sz: float, way: Vector3, period: float, phase := 0.0) -> void:
+	for k: float in [-1.0, 0.0, 1.0]: for d in decks: if d.dist(c + way * k) < maxf(sx, sz) * 0.72 + 0.8: return      # would push into a floor
 	movers.append({"c": c, "size": Vector3(sx, 1.0, sz), "way": way, "period": period, "phase": phase})
 func pad(from: Vector3, to: Vector3) -> void:
 	var d := deck_at(from); if d: d.busy = true

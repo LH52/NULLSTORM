@@ -715,6 +715,7 @@ func _swing(dt: float) -> void:
 	var p := grapple_point(); var d := p - center(); var l := maxf(d.length(), 0.01); var dir := d / l
 	if _g_kind == "pull":
 		velocity = velocity.move_toward(dir * 52.0, 330.0 * dt); _leave_ground(0.05)
+		if not is_instance_valid(_g_node): _release(); return
 		if l < _g_node.radius + 2.8 or _g_t > 2.5: _arrive()
 		return
 	var k := 1.15 if _g_kind == "node" else 1.0; var s := stats.v("speed")

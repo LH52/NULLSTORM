@@ -42,6 +42,7 @@ func ai(delta: float) -> void:
 			if parry_open and strike(16.0, 2.5): parry_open = false
 			if st > .72: parry_open = false; _jump(center() - d.normalized() * 9.0 + Game.up * 4.0); _cool = randf_range(1.4, 2.4); go("move")
 func _jump(to: Vector3, far := false) -> void:
+	if Game.up.y > 0.0: to.y = maxf(to.y, -3.0)
 	var c := center(); var r := cast(pc if far else c, to)
 	if r: to = r.position + r.normal * 1.4
 	Debris.ghost(self, .3); global_position = to; reset_physics_interpolation(); velocity = Vector3.ZERO; _g = 1.0

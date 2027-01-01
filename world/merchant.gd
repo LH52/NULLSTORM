@@ -10,9 +10,9 @@ func _ready() -> void:
 	var cloak := WorldScenery.material("cloak"); var gold := WorldScenery.material("glow", 0, 2, "", {"col": Color(1.0, 0.72, 0.25), "power": 2.2}); var plate := WorldScenery.material("mega", Game.arena.sector, 2, "#define LOOK 3", {"noise_tex": WorldMeshes.noise(), "key_dir": Vector3(0.3, 0.6, 1.0), "key_col": Vector3(1.0, 0.85, 0.7)})
 	var body := ArrayMesh.new(); body = _robe(); _m(self, body, cloak, Transform3D(Basis().scaled(Vector3(46, 52, 34)), Vector3(0, -6, 0)))
 	_head = Node3D.new(); _head.position = Vector3(0, 22, 3); add_child(_head); _m(_head, WorldMeshes.get_mesh("ball"), cloak, Transform3D(Basis().scaled(Vector3(17, 20, 17)), Vector3(0, 0, -2))); _m(_head, WorldMeshes.get_mesh("ball"), WorldScenery.material("cloak", 0, 2, "", {"hole": 1.0}), Transform3D(Basis().scaled(Vector3(12.5, 15.5, 8)), Vector3(0, -0.5, 4.2)))
-	_one(_head, "hex", plate, Transform3D(Basis(Vector3.RIGHT, PI / 2) * Basis(Vector3.UP, PI / 6), Vector3(0, -0.8, 8.0)), Vector3(8.4, 0.7, 11.0))
-	for k: float in [-1.0, 1.0]: var e := _m(_head, WorldMeshes.get_mesh("gem"), gold, Transform3D(Basis(Vector3.BACK, k * 1.15).scaled_local(Vector3(0.9, 2.5, 0.5)), Vector3(k * 1.85, 0.4, 8.6))); _eyes.append(e)
-	_m(_head, WorldMeshes.get_mesh("gem"), gold, Transform3D(Basis().scaled(Vector3(0.8, 2.0, 0.5)), Vector3(0, 3.3, 8.6)))
+	_one(_head, "hex", plate, Transform3D(Basis(Vector3.RIGHT, PI / 2) * Basis(Vector3.UP, PI / 6), Vector3(0, -0.8, 9.4)), Vector3(8.0, 0.7, 10.5))
+	for k: float in [-1.0, 1.0]: var e := _m(_head, WorldMeshes.get_mesh("gem"), gold, Transform3D(Basis(Vector3.BACK, k * 1.15).scaled_local(Vector3(1.2, 2.5, 0.9)), Vector3(k * 1.9, 0.4, 10.3))); _eyes.append(e)
+	_m(_head, WorldMeshes.get_mesh("gem"), gold, Transform3D(Basis().scaled(Vector3(0.9, 2.0, 0.9)), Vector3(0, 3.0, 10.3)))
 	for i in 3: _m(_head, WorldMeshes.get_mesh("torus"), gold, Transform3D(Basis(Vector3.RIGHT, PI / 2 - 0.12).scaled(Vector3.ONE * (12.5 + i * 1.9)), Vector3(0, 2.5, -7.0 - i)))
 	for k: float in [-1.0, 1.0]:
 		var h := Node3D.new(); h.position = Vector3(k * 21, 3, 20); add_child(h); _hands.append(h); _one(h, "hex", plate, Transform3D(Basis(), Vector3.ZERO), Vector3(7.5, 1.6, 6.5))

@@ -39,7 +39,7 @@ void fragment(){
 	vec3 em = hot * g * (2.6 + beat * 0.9) * run;
 	em += t * COLOR.g * (ln * 2.3 + bleed * 0.24) * (0.85 + beat * 0.5);
 	em += t * (fr * 0.55 + 0.012) * (1.0 - g);
-	em += mix(t, vec3(1.0), 0.55) * heat * (fr * 1.6 + 0.10 + COLOR.g * (ln * 3.0 + bleed * 0.6) + g * 2.5);
+	em += mix(t, vec3(1.0), 0.25) * heat * (fr * 1.1 + 0.05 + COLOR.g * (ln * 2.5 + bleed * 0.5) + g * 1.5);
 	em = mix(em, vec3(2.6), clamp(flash, 0.0, 1.0) * (0.35 + 0.65 * fr + 0.3 * g) * 0.85);
 	if (fade > 0.0) em += t * 1.5 * fade;
 	EMISSION = em;

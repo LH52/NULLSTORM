@@ -49,6 +49,7 @@ static var _cam := Vector3.ZERO
 static var _aim := Vector3.FORWARD
 static var _frame := -1
 static var _count := 0
+static var prof := [0, 0, 0, 0]
 static var _tokens := {}                ## foe -> [weight, off screen]
 static func _facts() -> void:
 	var f := Engine.get_physics_frames()
@@ -67,7 +68,7 @@ func _ready() -> void:
 		var cap := CapsuleShape3D.new(); cap.radius = radius; cap.height = height + radius; _shape.shape = cap
 	_place_shape()
 	if _up.y < 0.0: model.rotation.z = PI
-	floor_snap_length = 0.4; floor_max_angle = 0.95; max_slides = 3
+	floor_snap_length = 0.4; floor_max_angle = 0.95; max_slides = 2
 	mood({"tint": color, "tint2": second}); _mark = global_position
 	if aura: aura.call("born")
 func _place_shape() -> void: _shape.position = Game.up * (height if flying or height <= radius else (height + radius) * 0.5)
@@ -172,16 +173,16 @@ func _physics_process(delta: float) -> void:
 	if stun > 0.0:
 		stun -= delta; heat(0.0); moving = Vector3.ZERO
 		if not custom: steer(Vector3.ZERO, d, 30.0)
-	elif slow > 0.05: ai(d)
+	elif slow > 0.05: var u0 := Time.get_ticks_usec(); ai(d); prof[0] += Time.get_ticks_usec() - u0
 	if dead: return
-	if not custom: _move(delta, slow)
+	if not custom: var u1 := Time.get_ticks_usec(); _move(delta, slow); prof[1] += Time.get_ticks_usec() - u1
 	if (tick + 3) % 20 == 0 and is_instance_valid(Game.arena) and Game.arena.is_out(global_position): lost()
 	if touch_damage > 0.0:
 		_touch -= delta
 		if _touch <= 0.0 and P and P.can_be_hit() and pc.distance_to(center()) < radius + 1.0: _touch = 0.8; P.hurt(touch_damage * (1.0 - status.weaken.power if status.has("weaken") else 1.0), center(), title)
-	# far away: fewer animation steps
-	var far := global_position.distance_squared_to(_cam)
-	if far < 1600.0 or tick % (2 if far < 4900.0 else 3) == 0: _pose(d * (1.0 if far < 1600.0 else 2.0 if far < 4900.0 else 3.0))
+	# far away or behind you: fewer animation steps
+	var far := global_position.distance_squared_to(_cam); var every := 1 if far < 900.0 and (far < 100.0 or seen()) else 2 if far < 4900.0 else 3
+	if tick % every == 0: var u2 := Time.get_ticks_usec(); _pose(d * every); prof[2] += Time.get_ticks_usec() - u2
 func _move(delta: float, slow: float) -> void:
 	var air := not flying and not is_on_floor()
 	if air: velocity -= Game.up * Game.GRAVITY * delta * slow
@@ -273,6 +274,7 @@ func _unstick() -> void:
 
 # ---- flying ----
 func fly(to: Vector3, sp: float, delta: float, accel := 28.0) -> void:
+	if Game.up.y > 0.0: to.y = maxf(to.y, -3.0)          # does not follow you into the void
 	var c := center(); var d := to - c; var l := d.length(); var want := d / maxf(l, 0.01) * minf(sp, l * 2.2); moving = want
 	var k := (tick + _slot) % 9
 	if k == 0 and l > 2.0:

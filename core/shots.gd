@@ -93,7 +93,7 @@ func _physics_process(delta: float) -> void:
 		q.from = s.pos; q.to = to + s.vel.normalized() * minf(s.radius, 0.3); q.collision_mask = 5 if s.friendly else 1; q.collide_with_areas = s.friendly
 		var ex: Array[RID] = []
 		for h in s.hit_list:
-			if h is CollisionObject3D and is_instance_valid(h): ex.append(h.get_rid())
+			if is_instance_valid(h) and h is CollisionObject3D: ex.append(h.get_rid())
 		q.exclude = ex
 		var r := space.intersect_ray(q)
 		if s.friendly:

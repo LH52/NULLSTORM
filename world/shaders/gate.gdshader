@@ -23,8 +23,7 @@ float sign_(vec2 p){           // distance to the symbol
 void fragment(){
 	vec2 p = UV * 2. - 1.; p.y = -p.y; if (!FRONT_FACING) p.x = -p.x; float r = length(p); float edge_ = open * (1. + .02 * sin(atan(p.y, p.x) * 9. + world_time * 6.)); if (r > edge_) discard; vec3 d = normalize(vd); d.z = abs(d.z) + .15; vec3 c = vec3(0.);
 	for (int i = 1; i < 6; i++){              // layers behind each other, each turned a little: a tunnel
-		float z = float(i) * .55; vec2 q = p + d.xy / d.z * z * .8; q = rot(world_time * .25 + z * .9 + 1.5 / (length(q) + .4)) * q; float l = length(q); float a = atan(q.y, q.x); float arm = .5 + .5 * sin(a * 3. + l * 5. - world_time * 2.); float n = vnoise(vec3(q * 3., z * 3. - world_time * .6)); c += mix(col.rgb, vec3(1.), .25 * n) * pow(arm * n, 2.) * (1.5 / z) * .9; c += step(.985, h21(floor(q * 22.) + z)) * .8 / z;
+		float z = float(i) * .55; vec2 q = p + d.xy / d.z * z * .8; q = rot(world_time * .25 + z * .9 + 1.5 / (length(q) + .4)) * q; float l = length(q); float a = atan(q.y, q.x); float arm = .5 + .5 * sin(a * 3. + l * 5. - world_time * 2.); float n = vnoise(vec3(q * 3., z * 3. - world_time * .6)); c += mix(col.rgb, vec3(1.), .25 * n) * sq(arm * n) * (1.5 / z) * .9; c += step(.985, h21(floor(q * 22.) + z)) * .8 / z;
 	}
-	c *= .30 + .5 * smoothstep(.2, 1., r); float e = edge_ - r; c += col.rgb * (exp(-e * 9.) * 1.8 + exp(-e * 40.) * 4.); c += col.rgb * exp(-pow(fract(world_time * .5) * 1.3 - (1. - r), 2.) * 90.) * .6;
-	vec2 ip = p * 1.9 + d.xy / d.z * -.06; float s = sign_(ip); float fw = fwidth(ip.y) + .006; c *= mix(1., .25, smoothstep(.35, .0, s)); c += mix(col.rgb, vec3(1.), .8) * smoothstep(fw, -fw, s) * 2.2 + col.rgb * exp(-max(s, 0.) * 11.) * .8; c *= 1. + near * .8; ALBEDO = c;
-}
+	c *= .30 + .5 * smoothstep(.2, 1., r); float e = edge_ - r; c += col.rgb * (exp(-e * 9.) * 1.8 + exp(-e * 40.) * 4.); c += col.rgb * exp(-sq(fract(world_time * .5) * 1.3 - (1. - r)) * 90.) * .6;
+	vec2 ip = p * 1.9 + d.xy / d.z * -.06; float s = sign_(ip); float fw = fwidth(ip.y) + .006; c *= mix(1., .25, smoothstep(.35, .0, s)); c += mix(col.rgb, vec3(1.), .8) * smoothstep(fw, -fw, s) * 2.2 + col.rgb * exp(-max(s, 0.) * 11.) * .8; c *= 1. + near * .8; ALBEDO = c; ALBEDO = clamp(ALBEDO, vec3(0.), vec3(14.)); }

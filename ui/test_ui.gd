@@ -29,6 +29,9 @@ func open(page: String) -> void:
 		"shop":
 			var l := []; for x in [_r(0), _r(1), _r(2), _r(3), {"id": "heal", "title": "REPAIR", "text": "Restore 60 health.", "rarity": 0, "tags": [], "icon": "heal"}, {"id": "reroll", "title": "LOADED DICE", "text": "+2 rerolls.", "rarity": 1, "tags": [], "icon": "reroll"}]: l.append({"id": x.id, "card": x, "price": 60 + l.size() * 47, "sold": l.size() == 1, "buy": func(): return true})
 			ui.shop(l)
+		"ready", "over":
+			Events.run_started.emit(); ui.show_hud(true); Game.state = Game.State.PLAY; Style.value = 1650.0; Style.charge = 1.0; Style.combo = 47; Style._combo_t = 9.0; Game.player.hp = 24.0; Game.player.shield = 30.0
+			if page == "over": Style.overdrive()
 		"pause": ui.show_pause(true)
 		"death": ui.show_death(Game.run)
 		"win": ui.show_win(Game.run)

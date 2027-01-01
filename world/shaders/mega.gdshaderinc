@@ -25,7 +25,7 @@ void vertex(){
 float edge(vec2 UV_, vec2 UV2_){ if (UV2_.x < .5){ vec3 d = sz * .5 - abs(lp); vec3 n = abs(ln); return n.x > .5 ? min(d.y, d.z) : n.y > .5 ? min(d.x, d.z) : min(d.x, d.y); } if (UV2_.x < 1.5) return UV_.x * sz.x * .5 * UV2_.y; return min((1. - abs(UV_.x)) * sz.x * .5 * UV2_.y, sz.y * .5 - abs(lp.y)); }
 void fragment(){
 	vec3 to = wp - CAMERA_POSITION_WORLD; float dist = length(to); vec3 d = to / dist; vec3 n = normalize(wn); float ed = edge(UV, UV2); float fw = fwidth(ed) + dist * .0006; vec3 hue = mix(accent_a.rgb, accent_b.rgb, step(.5, fract(cu.x * 13.)));
-	float key = max(dot(n, normalize(key_dir)), 0.); float fres = pow(1. - max(dot(n, -d), 0.), 3.); vec3 col;
+	float key = max(dot(n, normalize(key_dir)), 0.); float fres = pow(1. - clamp(dot(n, -d), 0., 1.), 3.); vec3 col;
 #if LOOK == 0
 	vec2 q = abs(ln.y) > .5 ? lp.xz : abs(ln.x) > .5 ? lp.zy : lp.xy; vec2 pl = floor(q / 5.); float pn = h21(pl + cu.x * 9.); vec2 pf = abs(fract(q / 5.) - .5);
 	col = vec3(.016, .018, .035) * (.6 + pn * .9) + key_col * key * .10 * (.4 + pn) + haze(reflect(d, n)) * (.25 + fres) * .8; col *= 1. - smoothstep(.47, .5, max(pf.x, pf.y)) * .6 * clamp(3. / (fw * 8. + 1.), 0., 1.);
@@ -39,5 +39,4 @@ void fragment(){
 #else
 	float c = texture(noise_tex, (abs(ln.y) > .5 ? lp.xz : abs(ln.x) > .5 ? lp.zy : lp.xy) * .01 + cu.x).r; col = vec3(.30, .28, .40) * (key * key_col * .9 + .07) * (.5 + c) + key_col * fres * .25; col += hue * (smoothstep(.3 + fw, .05, ed) * 1.6 + smoothstep(.012, 0., abs(c - .5)) * .7) * cu.z * (.7 + beat * .4 + w_wake * .5);
 #endif
-	float fog = 1. - exp(-pow(dist / fade, 1.5)); ALBEDO = mix(col * gain, haze(d), clamp(fog, 0., 1.)) * (1. - w_dark * .75);
-}
+	float fog = 1. - exp(-pow(dist / fade, 1.5)); ALBEDO = mix(col * gain, haze(d), clamp(fog, 0., 1.)) * (1. - w_dark * .75); ALBEDO = clamp(ALBEDO, vec3(0.), vec3(14.)); }

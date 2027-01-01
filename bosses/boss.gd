@@ -67,7 +67,11 @@ func _exit_tree() -> void:
 	Game.enemies.erase(self)
 func center() -> Vector3: return focus.global_position if is_instance_valid(focus) and focus.alive else core_pos
 
+var cost := 0.0               ## ms of script per physics frame, smoothed (tests)
 func _physics_process(delta: float) -> void:
+	if not Dev.on: _tick(delta); return
+	var t := Time.get_ticks_usec(); _tick(delta); cost = lerpf(cost, (Time.get_ticks_usec() - t) / 1000.0, .02)
+func _tick(delta: float) -> void:
 	if mode == "gone": return
 	delta *= 1.0 - (status.freeze.power if status.has("freeze") else 0.0)
 	age += delta; clock += delta; mode_t += delta
@@ -255,6 +259,7 @@ func _adds(delta: float) -> void:
 	if Game.enemies.size() < 4: spawn_adds(1 + phase)
 	if Swarm.count() < 30: Swarm.spawn(Game.arena.spawn_point("edge"), 10 + sector * 3)
 func spawn_adds(n: int) -> void:
+	if Dev.args.has("noadds"): return
 	var l := []
 	for id in EnemyDB.LIST: if EnemyDB.LIST[id].weight > 0.0 and EnemyDB.LIST[id].from <= Game.depth() and EnemyDB.LIST[id].cost <= 3 + sector: l.append(id)
 	if l.is_empty() or not is_instance_valid(Game.arena): return

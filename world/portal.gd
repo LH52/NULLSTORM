@@ -28,7 +28,7 @@ func setup(o: Dictionary, size := 1.0) -> void:
 func _mesh(mesh: String, mat: Material, x: Transform3D) -> MeshInstance3D:
 	var m := MeshInstance3D.new(); m.mesh = WorldMeshes.get_mesh(mesh); m.material_override = mat; m.transform = x; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m); return m
 func _label(text: String, p: Vector3, size: int, px: float, col: Color, outline: int) -> void:
-	var l := Label3D.new(); l.text = text; l.font_size = size; l.pixel_size = px; l.modulate = col; l.outline_modulate = Color(0.0, 0.0, 0.02, 0.9); l.outline_size = outline; l.position = p; l.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y; l.width = 1000; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if size < 100 else TextServer.AUTOWRAP_OFF; l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM if size > 100 else VERTICAL_ALIGNMENT_TOP; l.no_depth_test = false; l.double_sided = true; add_child(l)
+	var l := Label3D.new(); l.text = text; l.font_size = size; l.pixel_size = px; l.modulate = col; l.outline_modulate = Color(0.0, 0.0, 0.02, 0.9); l.outline_size = outline; l.position = p; l.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y; l.width = 760; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if size < 100 else TextServer.AUTOWRAP_OFF; l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM if size > 100 else VERTICAL_ALIGNMENT_TOP; l.no_depth_test = false; l.double_sided = true; add_child(l)
 func _enter(body) -> void:
 	if used or closing or body != Game.player or open < 0.5: return
 	used = true; entered.emit()

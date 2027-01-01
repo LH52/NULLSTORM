@@ -30,7 +30,7 @@ func _draw() -> void:
 	# a dark band so that it can be read over any chaos
 	var bk := clampf(_a * 7.0, 0, 1) * (1.0 - out); var bh := (fs * 0.72) * bk
 	var mid := PackedColorArray([Color(0, 0, 0.03, 0), Color(0, 0, 0.03, 0.5 * bk), Color(0, 0, 0.03, 0.5 * bk), Color(0, 0, 0.03, 0)]); var wd := total * 0.5 + 300.0; var cx := size.x / 2; var by := cy - fs * 0.36
-	for h: float in [-1.0, 1.0]: draw_polygon(PackedVector2Array([Vector2(cx + h * wd, by - bh), Vector2(cx, by - bh), Vector2(cx, by + bh), Vector2(cx + h * wd, by + bh)]), mid)
+	if bh > 0.5: for h: float in [-1.0, 1.0]: draw_polygon(PackedVector2Array([Vector2(cx + h * wd, by - bh), Vector2(cx, by - bh), Vector2(cx, by + bh), Vector2(cx + h * wd, by + bh)]), mid)
 	for i in n:
 		var ch := s[i]; var cw := UiKit.ITALIC.get_char_size(s.unicode_at(i), fs).x; var k := clampf((_a - i * 0.022) / 0.16, 0, 1); var e := 1.0 - pow(1.0 - k, 3.0); var sc := lerpf(3.2, 1.0, e); var al := k * (1.0 - out)
 		if k > 0.0:

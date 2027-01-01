@@ -35,9 +35,11 @@ class steam extends Mod:
 		if h.source == "upgrade:burn" and m.syn.has("frostfire") and is_instance_valid(t) and m.chilled(t): h.damage *= 2.0
 class plasma extends Mod:
 	func arc(t, dmg: float, depth: int) -> void:
-		if is_instance_valid(t) and m.burning(t): m.boom(t.center(), 4.0, dmg * 0.8 * n, id, Color(0.9, 0.5, 1), "fire", depth + 1)
+		if not is_instance_valid(t) or t.dead: return
+		if not m.burning(t): m.burn(t, dmg * 0.4)
+		else: m.boom(t.center(), 4.0, dmg * 0.8 * n, id, Color(0.9, 0.5, 1), "fire", depth + 1)
 class superconduct extends Mod:
-	pass                                                       # read by Effects.chain
+	func arc(t, _dmg: float, _depth: int) -> void: if m.lucky(0.35): m.chill(t)      # the rest is in Effects.chain
 class wildfire extends Mod:
 	func kill(e, _h: Hit) -> void:
 		if not m.burning(e): return

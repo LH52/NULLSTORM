@@ -40,6 +40,7 @@ func _draw() -> void:
 	var r: Dictionary = Game.run; if r.is_empty(): return
 	var x := 84.0; var info: Dictionary = preload("res://core/main.gd").ROOM_KINDS.get(_kind, {})
 	# place
+	UiKit.shade(self, Rect2(x - 200, -40, 720, 260 + ceilf(r.upgrades.size() / 11.0) * 37), 0.6); UiKit.shade(self, Rect2(size.x - 420, -20, 560, 220), 0.55); UiKit.shade(self, Rect2(size.x / 2 - 260, 10, 520, 170), 0.45)
 	UiKit.text(self, Vector2(x, 92), Game.SECTORS[clampi(r.sector, 0, 4)], 25, UiKit.ICE, UiKit.ITALIC)
 	for i in 4:
 		var q := Vector2(x + 9 + i * 26, 116); var cur: bool = i == (3 if _kind == "boss" else mini(r.room, 2)); var col: Color = info.get("color", UiKit.CYAN) if cur else UiKit.ICE
@@ -66,7 +67,7 @@ func _waves() -> void:
 		var s := UiKit.slant(Rect2(x + i * w, 72, w - 8, 7 + _wave_p * (6.0 if i == wave - 1 else 0.0)), 0.6)
 		UiKit.fill(self, s, c if _clear or i < wave - 1 else (UiKit.RED.lerp(Color.WHITE, 0.2 + _wave_p * 0.8) if i == wave - 1 else UiKit.a(UiKit.DIM, 0.25)))
 	UiKit.label(self, Vector2(cx, 108), "CLEAR" if _clear else "WAVE %d / %d" % [wave, waves], 16, c, UiKit.C)
-	if not _clear and n > 0: UiKit.label(self, Vector2(cx, 130), "%d LEFT" % n, 13, UiKit.DIM, UiKit.C)
+	if not _clear and n > 0: UiKit.label(self, Vector2(cx, 130), "%d LEFT" % n, 15, UiKit.DIM, UiKit.C)
 func _boss() -> void:
 	var cx := size.x / 2; var w := minf(980.0, size.x * 0.5); var k := 1.0 - pow(1.0 - clampf(_bin * 1.6, 0, 1), 4.0); var c: Color = boss.color if boss.get("color") is Color else UiKit.RED; c = c.lerp(UiKit.RED, 0.45)
 	var title: String = BossDB.LIST[Game.run.sector % BossDB.LIST.size()].title
@@ -78,7 +79,7 @@ func _boss() -> void:
 		var mx := r.position.x + r.size.x * float(m); UiKit.fill(self, UiKit.diamond(Vector2(mx + 3, 114), 8), Color.WHITE if _bhp >= m else UiKit.FAINT); draw_line(Vector2(mx + 7, 104), Vector2(mx, 124), UiKit.INK, 3.0)
 	if _sub != "": UiKit.label(self, Vector2(cx, 150), _sub, 15, UiKit.DIM, UiKit.C)
 func _marks() -> Array:               ## health shares where a new phase begins
-	for n in ["phase_at", "phase_marks", "phases"]:
+	for n in ["phases_at", "phases"]:
 		var v = boss.get(n)
 		if v is Array and v and (v[0] is float): return v.filter(func(q): return q > 0.0 and q < 1.0)
 	return [0.66, 0.33]

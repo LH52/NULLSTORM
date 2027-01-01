@@ -60,7 +60,7 @@ func _lamps() -> void:             # a little colored light where it helps the p
 	for d in hi:
 		if n >= 4: break
 		if used.any(func(u): return u.distance_to(d.c) < 26.0): continue
-		used.append(d.c); scenery.lamp(d.c + Vector3(0, 7.0, 0), Game.accent_a if n % 2 == 0 else Game.accent_b, 30.0, 2.2 if sector != 4 else 1.4); n += 1
+		used.append(d.c); scenery.lamp(d.c + Vector3(0, 7.0, 0), Game.accent_a if n % 2 == 0 else Game.accent_b, 30.0, 1.1 if sector != 4 else 0.7); n += 1
 func is_out(p: Vector3) -> bool:       ## fell off
 	if b == null: return false
 	if Vector2(p.x, p.z).length() > radius + 130.0: return true
@@ -161,8 +161,12 @@ func start_event(name := "") -> void: events.start(name)       ## a wild world e
 func stop_events() -> void: events.stop()
 func set_boss_mode(on: bool) -> void: scenery.boss_to = 1.0 if on else 0.0
 func cleared() -> void:              ## the fight is over: calm down
+	if kind == "boss": _warm_next()
 	stop_events(); scenery.boss_to = 0.0; create_tween().tween_property(scenery, "calm", 1.0, 2.5); scenery.burst = 0.9; wave(Game.player.global_position if is_instance_valid(Game.player) else Vector3.ZERO)
 
+func _warm_next() -> void:           # the floor material of the next sector compiles now, in the quiet after the boss, and not behind the loading fade
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = WorldMeshes.get_mesh("box"); mm.instance_count = 1; mm.set_instance_transform(0, Transform3D(Basis().scaled(Vector3.ONE * 0.01), Vector3(0, b.bottom - 20.0, 0)))
+	var i := MultiMeshInstance3D.new(); i.multimesh = mm; i.material_override = WorldScenery.material("arena", (sector + 1) % 5, scenery.quality, "", {"noise_tex": WorldMeshes.noise()}); i.extra_cull_margin = 200.0; add_child(i)
 # ---- gates
 func open_portals(options: Array) -> void:   ## options: [{title, text, color, icon}]. Emits portal_entered when the player flies through one
 	close_portals(); var spots := portal_spots(options.size()); Audio.play("portal_open"); FX.shake(0.3); var p = Game.player
@@ -182,26 +186,34 @@ func portal_spots(n: int) -> Array:
 	if is_instance_valid(p): from = p.global_position; fwd = p.aim_dir() * Vector3(1, 0, 1); fwd = fwd.normalized() if fwd.length() > 0.05 else Vector3.FORWARD
 	var out := []; var right := Vector3.UP.cross(-fwd) * 1.0
 	for i in n:
-		var want := (i - (n - 1) * 0.5) * 0.55; var best := Vector3.INF; var bs := 1e9
+		var side := (i - (n - 1) * 0.5) * 13.0; var want := 0.0; var best := Vector3.INF; var bs := 1e9
 		for tier in 3:               # first near and in view, then anywhere
-			for k in 90:
-				var a := want + rnd.randf_range(-0.3, 0.3) * (1.0 + tier * 3.0); var r := rnd.randf_range(13.0, 24.0 + tier * 12.0); var q := from + (fwd * cos(a) + right * sin(a)) * r
+			for k in 40:
+				var r := rnd.randf_range(13.0, 24.0 + tier * 12.0); want = atan2(side, r); var a := want + rnd.randf_range(-0.25, 0.25) * (1.0 + tier * 3.0); var q := from + (fwd * cos(a) + right * sin(a)) * r
 				for d in b.decks:
 					if d.state == 2 or d.dist(q) > -3.0 or d.inr < 4.0: continue
 					var s := Vector3(q.x, d.c.y, q.z); var dy := s.y - from.y; var score := absf(r - 18.0) * 0.5 + absf(dy) * (1.6 if dy > 0 else 0.9) + absf(a - want) * 14.0
-					if score >= bs or out.any(func(o): return o.distance_to(s) < 9.5): continue
-					if not b.free_at(s, 3.0, 9.0): continue
+					if score >= bs or out.any(func(o): return o.distance_to(s) < 11.5): continue
 					if b.pads.any(func(x): return x[0].distance_to(s) < 4.5): continue
+					var flat := (s - from) * Vector3(1, 0, 1)
+					for o in out: if flat.angle_to((o - from) * Vector3(1, 0, 1)) < 0.34: score += 14.0      # do not hide behind each other
+					if score >= bs or not b.free_at(s, 3.0, 9.0): continue
+					for m in range(2, 10): if b.blocked((from + Vector3.UP * 1.6).lerp(s + Vector3.UP * 4.3, m * 0.1), 0.3): score += 9.0; break
+					if score >= bs: continue
 					bs = score; best = s
-			if best != Vector3.INF and bs < 30.0 + tier * 20.0: break
+			if best != Vector3.INF and bs < 14.0 + tier * 16.0: break
 		if best == Vector3.INF:      # no room at all: any platform that is big enough
 			for d in b.decks:
-				if d.inr > 4.0 and d.state != 2 and not out.any(func(o): return o.distance_to(d.c) < 9.0): best = d.c; break
+				if d.inr <= 4.0 or d.state == 2: continue
+				for k in 12:
+					var q := d.c if k == 0 else b.random_on(d, rnd, 3.2)
+					if b.free_at(q, 2.6, 7.0) and not out.any(func(o): return o.distance_to(q) < 9.0): best = q; break
+				if best != Vector3.INF: break
 		if best == Vector3.INF: best = b.start + Vector3((i - 1) * 8.0, 0, 0)
 		out.append(best)
 	return out
 func _shop() -> void:
-	var m := WorldMerchant.new(); var h := Node3D.new(); h.position = Vector3(0, 0, -52); add_child(h); h.add_child(m); scenery.calm = 1.0
+	var m := WorldMerchant.new(); var h := Node3D.new(); h.position = Vector3(0, 2, -50); h.scale = Vector3.ONE * 1.3; add_child(h); h.add_child(m); scenery.calm = 1.0
 
 func outro() -> void:                ## await it: tears the arena apart behind the player
 	stop_events(); close_portals(); var hole := MeshInstance3D.new(); var c := Vector3(0, 70, -170); hole.mesh = WorldMeshes.get_mesh("ball"); hole.material_override = WorldScenery.material("hole", 0, 2, "", {"col": Game.accent_a, "power": 1.6}); hole.position = c; hole.scale = Vector3.ONE; hole.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF; add_child(hole)

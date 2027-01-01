@@ -19,5 +19,4 @@ void fragment(){
 		col += hue * exp(-tip * .25) * .5; col += accent_b.rgb * smoothstep(1., .96, lev) * smoothstep(.9, .96, lev) * w_wake * 1.5;
 	} else { float e = min(sz.x * .5 - abs(lp.x), sz.z * .5 - abs(lp.z)); col += hue * smoothstep(.8, .2, e) * 1.1 + hue * .03; }
 	float deep = cu.y > .5 ? 0. : smoothstep(-90., -330., wp.y); float fog = 1. - exp(-pow(dist / 430., 1.35)); col = mix(col, hz * 1.05, clamp(max(fog, deep * .92), 0., 1.));
-	ALBEDO = col * (1. - w_dark * .8);
-}
+	ALBEDO = col * (1. - w_dark * .8); ALBEDO = clamp(ALBEDO, vec3(0.), vec3(14.)); }

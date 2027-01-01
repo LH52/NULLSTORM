@@ -10,7 +10,7 @@ var wall_max := 150.0
 var _cool := 1.0
 var _hitglow := 0.0
 var _open := 0.0
-func _init() -> void: title = "BULWARK"; max_hp = 95.0; radius = 1.35; height = 1.9; speed = 6.0; touch_damage = 0.0; credits = 6; color = Color(0.2, 0.55, 1.0); second = Color(.7, 1, 1); knock_resist = .6; poise = .5; climbs = 7.0
+func _init() -> void: title = "BULWARK"; max_hp = 95.0; radius = 1.35; height = 1.9; speed = 7.5; touch_damage = 0.0; credits = 6; color = Color(0.2, 0.55, 1.0); second = Color(.7, 1, 1); knock_resist = .6; poise = .5; climbs = 7.0
 func build() -> void:
 	wall_max = 130.0 * Game.enemy_hp_mult(); wall = wall_max; torso = pivot(model, Vector3(0, 1.75, 0))
 	part(torso, Kit.made("bulwark_body", func(k: Kit):
@@ -39,6 +39,12 @@ func ai(delta: float) -> void:
 		"move":
 			walk(f * speed * (1.0 if armed else 2.4) * (1.0 if l > 4.0 else .1), delta, 26.0); _face(f, delta, 1.7 if armed else 5.0)
 			if _cool <= 0.0 and l < 9.0 and fw.dot(f) > .8 and can_attack(1.5): go("wind"); Audio.play("enemy_charge", center(), .6)
+			elif _cool <= 0.0 and l < 42.0 and armed and can_attack(1.2): go("pulse"); Audio.play("enemy_charge", center(), .8)
+		"pulse":                                  # the shield throws a slow wall of rings: slip between them
+			walk(Vector3.ZERO, delta); _face(f, delta, 2.5); heat(minf(.8, st / .6))
+			if st > .65:
+				for s in fan(d.normalized(), 5, .16, 21.0, 9.0, shield.global_position): s.look = "ring"; s.size = 2.0; s.radius = .5
+				Audio.play("enemy_shoot", center(), .6); _hitglow = 1.0; _cool = randf_range(2.4, 3.6); go("move")
 		"wind":
 			walk(-f * 2.0, delta); _face(f, delta, 3.0); heat(minf(1.0, st / .55))
 			if st > .58: go("bash"); heat(1.0); parry_open = true; velocity = fw * 30.0 + Game.up * 1.0; Audio.play("enemy_leap", center(), .6)

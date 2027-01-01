@@ -6,7 +6,7 @@ func build() -> void:
 	dark = 0.7
 	for d in [["RESUME", func(): Events.request_resume.emit()], ["SETTINGS", func(): ui.push(UiSettings.new())], ["ABANDON RUN", _abandon]]:
 		var b := UiButton.new(d[0], "menu", Vector2(400, 64)); b.font_size = 38; b.pressed.connect(d[1]); add_child(b); items.append(b)
-	items[2].color = UiKit.RED; first = items[0]
+	items[2].color = UiKit.RED; first = items[0]; ring(items)
 func layout() -> void:
 	for i in items.size(): items[i].position = Vector2(margin(), 250 + i * 72)
 func _abandon() -> void:

@@ -20,10 +20,12 @@ func tick(_rt: float) -> void: pass
 func back() -> void: ui.pop()         ## Escape or B
 func set_active(x: bool) -> void:
 	on = x
-	if x and is_node_ready(): focus_now()
-	elif not x and get_viewport(): _last = get_viewport().gui_get_focus_owner()
-	for b in find_children("*", "UiButton", true, false): b.enabled_by_screen(x)
 	if x: visible = true
+	elif is_inside_tree(): _last = get_viewport().gui_get_focus_owner()
+	for b in find_children("*", "", true, false): if b is UiButton: b.enabled_by_screen(x)
+	if x and is_node_ready(): focus_now()
+func ring(list: Array) -> void:       ## up on the first goes to the last
+	for i in list.size(): list[i].focus_neighbor_bottom = list[i].get_path_to(list[(i + 1) % list.size()]); list[i].focus_neighbor_top = list[i].get_path_to(list[i - 1])
 func focus_now() -> void:
 	var f := _last if is_instance_valid(_last) and is_ancestor_of(_last) else first
 	if is_instance_valid(f) and f.is_visible_in_tree():
@@ -31,7 +33,7 @@ func focus_now() -> void:
 		f.grab_focus()
 func leave() -> void:
 	gone = true; on = false
-	for b in find_children("*", "UiButton", true, false): b.enabled_by_screen(false)
+	for b in find_children("*", "", true, false): if b is UiButton: b.enabled_by_screen(false)
 func _process(delta: float) -> void:
 	var rt := UiKit.real(delta); t += rt
 	vis = move_toward(vis, 1.0 if on else 0.0, rt * (6.0 if on else 9.0)); modulate.a = vis

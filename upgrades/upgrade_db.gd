@@ -47,8 +47,8 @@ const LIST := {
 	"livewire": {"title": "LIVEWIRE", "text": "20% chance: lightning jumps to 3 more enemies for 45% of the hit.", "rarity": 0, "tags": ["shock"], "max": 5, "icon": "bolt"},
 	"voidmark": {"title": "KISS OF THE VOID", "text": "Hits mark: +12% damage taken. Every 5th mark detonates for 250%.", "rarity": 1, "tags": ["void"], "max": 3, "icon": "hole"},
 	"steam": {"title": "THERMAL SHOCK", "text": "An enemy that burns and is chilled explodes: 110 damage. Uses up both.", "rarity": 1, "tags": ["fire", "ice", "boom"], "max": 3, "icon": "bomb", "needs": ["ignite", "frost", "prism", "bleedall", "hotsoles"]},
-	"plasma": {"title": "PLASMA STORM", "text": "Lightning that hits a burning enemy explodes for 80% more damage around it.", "rarity": 2, "tags": ["fire", "shock", "boom"], "max": 2, "icon": "bolt", "needs": ["livewire", "wallcharge", "teslacoffin"]},
-	"superconduct": {"title": "SUPERCONDUCTOR", "text": "Lightning on chilled enemies: double damage and 3 more jumps.", "rarity": 2, "tags": ["ice", "shock"], "max": 2, "icon": "bolt", "needs": ["livewire", "wallcharge"]},
+	"plasma": {"title": "PLASMA STORM", "text": "Lightning sets enemies on fire. If they already burn: explosion for 80% of it.", "rarity": 2, "tags": ["fire", "shock", "boom"], "max": 2, "icon": "bolt", "needs": ["livewire", "wallcharge", "teslacoffin"]},
+	"superconduct": {"title": "SUPERCONDUCTOR", "text": "Lightning can chill. On chilled enemies: double damage and 3 more jumps.", "rarity": 2, "tags": ["ice", "shock"], "max": 2, "icon": "bolt", "needs": ["livewire", "wallcharge"]},
 	"wildfire": {"title": "WILDFIRE", "text": "Burning enemies pass their whole fire to 3 others when they die.", "rarity": 1, "tags": ["fire"], "max": 2, "icon": "flame", "needs": ["ignite", "prism", "bleedall", "hotsoles", "meltdown", "vent"]},
 	"prism": {"title": "PRISM CORE", "text": "Every shot picks a random element and applies its status at 20%.", "rarity": 2, "tags": ["fire", "ice", "shock", "void"], "max": 1, "icon": "star", "stats": [["pct", "element_damage", 0.15]]},
 	"entropy": {"title": "ENTROPY", "text": "+15% damage for each different status on the target.", "rarity": 1, "tags": ["fire", "ice", "shock", "void"], "max": 4, "icon": "hole"},
@@ -180,7 +180,7 @@ const SYNERGIES := {
 	"airforce": {"title": "AIR FORCE", "text": "Drones fire rockets every third shot.", "needs": ["wingman", "rocketround"], "color": Color(1, 0.6, 0.2)},
 }
 
-const BLASTERS := ["rocket"]
+const BLASTERS := ["swarm", "singularity", "shatter"]
 
 static func roll(count: int, opts := {}) -> Array:       ## ids for a choice. opts: {min_rarity, tags, kind: "upgrade"|"corrupted"|"boss"}
 	var kind: String = opts.get("kind", "upgrade"); var lowest: int = opts.get("min_rarity", 0); var out := []

@@ -75,6 +75,7 @@ func _one(s: int) -> void:
 func _bolt(dir: Vector3, mult: float) -> Shot:
 	var q := projectile(dir, 130.0, power() * mult); q.look = "bolt"; q.size = 1.1 if evolved else .9; q.radius = .3; q.proc = .4; q.knock = 1.5; q.life = 2.5
 	if side == 0: q.color = color.lerp(color2, .25)
+	var full := q.size; q.size = .15; q.on_tick = func(x: Shot, _d: float): x.size = minf(full, .15 + x.age * 9.0)      # thin at the muzzle: never a white wall in front of the eyes
 	return Shots.fire(q)
 func _pair() -> void:          ## both hands at once, linked by a blade of light
 	side = 1 - side; var n := shots(); var b := player.camera.global_basis; var ang := randf() * .5 - .25

@@ -47,7 +47,7 @@ func start_run(config: Dictionary) -> void:
 	await ui.fade(true, 0.3)
 	if me != token: return
 	_wipe(); Game.new_run(config)
-	Game.player = Player.new(); add_child(Game.player); Cores.apply(Game.run.core, Game.player); Game.player.give_weapon(Game.run.weapon)
+	Game.player = Player.new(); Game.player.process_mode = PROCESS_MODE_PAUSABLE; add_child(Game.player); Cores.apply(Game.run.core, Game.player); Game.player.give_weapon(Game.run.weapon)
 	Game.player.hp = Game.player.stats.v("max_hp")
 	ui.show_hud(true); Events.run_started.emit()
 	Game.run.sector = config.get("sector", 0); Game.run.room = config.get("room", 0)
@@ -101,7 +101,7 @@ func _room(me: int, kind: String) -> void:
 	Game.enemies.clear()
 	if is_instance_valid(Game.arena): Game.arena.queue_free()
 	await get_tree().process_frame
-	Game.arena = Arena.new(); add_child(Game.arena)
+	Game.arena = Arena.new(); Game.arena.process_mode = PROCESS_MODE_PAUSABLE; add_child(Game.arena)
 	Game.arena.build(Game.run.sector, "fight" if kind == "armory" else kind, Game.rng, Dev.opt("layout", ""))
 	Game.player.teleport(Game.arena.player_start); Game.player.invuln = 2.0
 	state(Game.State.PLAY); Events.room_started.emit(Game.run.sector, Game.run.room, kind)

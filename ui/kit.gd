@@ -43,8 +43,18 @@ static func text(ci: CanvasItem, p: Vector2, s: String, size: int, col := ICE, f
 	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	if al == C: p.x -= w / 2
 	elif al == R: p.x -= w
+	if ci is UiHudPart:                   # the HUD must be readable over anything
+		var dark := Color(0, 0, 0.03, 0.75 * col.a); var o := clampf(size * 0.06, 1.5, 4.0)
+		ci.draw_string(font, p + Vector2(o, o), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, dark); ci.draw_string(font, p - Vector2(o, o) * 0.6, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, dark)
 	ci.draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
 	return w
+static var _blob: GradientTexture2D
+## Soft dark cloud behind things
+static func shade(ci: CanvasItem, r: Rect2, alpha := 0.6) -> void:
+	if _blob == null:
+		var g := Gradient.new(); g.offsets = PackedFloat32Array([0.0, 0.45, 1.0]); g.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.75), Color(1, 1, 1, 0)])
+		_blob = GradientTexture2D.new(); _blob.gradient = g; _blob.fill = GradientTexture2D.FILL_RADIAL; _blob.fill_from = Vector2(0.5, 0.5); _blob.fill_to = Vector2(1.0, 0.5); _blob.width = 128; _blob.height = 128
+	ci.draw_texture_rect(_blob, r, false, Color(0.01, 0.0, 0.04, alpha))
 static func width(s: String, size: int, font: Font = null) -> float: return (font if font else BOLD).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 ## Small spaced capitals
 static func label(ci: CanvasItem, p: Vector2, s: String, size := 16, col := DIM, al := L, space := 0.16) -> float:
@@ -52,7 +62,9 @@ static func label(ci: CanvasItem, p: Vector2, s: String, size := 16, col := DIM,
 	if al == C: p.x -= w / 2
 	elif al == R: p.x -= w
 	for i in s.length():
-		var ch := s[i]; ci.draw_string(BOLD, p, ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col); p.x += BOLD.get_char_size(ch.unicode_at(0), size).x + size * space
+		var ch := s[i]
+		if ci is UiHudPart: ci.draw_string(BOLD, p + Vector2(1.5, 1.5), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0, 0, 0.03, 0.8 * col.a))
+		ci.draw_string(BOLD, p, ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col); p.x += BOLD.get_char_size(ch.unicode_at(0), size).x + size * space
 	return w
 static func label_width(s: String, size := 16, space := 0.16) -> float:
 	var w := -size * space
@@ -95,7 +107,12 @@ static func shape(r: Rect2, cut := 14.0, both := false) -> PackedVector2Array:
 	if both: return PackedVector2Array([p + Vector2(cut, 0), Vector2(e.x - cut, p.y), Vector2(e.x, p.y + cut), Vector2(e.x, e.y - cut), Vector2(e.x - cut, e.y), Vector2(p.x + cut, e.y), Vector2(p.x, e.y - cut), Vector2(p.x, p.y + cut)])
 	return PackedVector2Array([p, Vector2(e.x - cut, p.y), Vector2(e.x, p.y + cut), e, Vector2(p.x + cut, e.y), Vector2(p.x, e.y - cut)])
 static func fill(ci: CanvasItem, pts: PackedVector2Array, col: Color, col2 := Color(0, 0, 0, -1)) -> void:      ## col2: lower color
+	# points on top of each other and shapes without area can't be drawn
+	for i in range(pts.size() - 1, -1, -1): if pts.size() > 1 and pts[i].distance_squared_to(pts[i - 1]) < 0.01: pts.remove_at(i)
 	if pts.size() < 3: return
+	var area := 0.0
+	for i in pts.size(): area += pts[i - 1].cross(pts[i])
+	if absf(area) < 0.5 or not is_finite(area): return
 	if col2.a < 0.0: ci.draw_colored_polygon(pts, col); return
 	var lo := INF; var hi := -INF; var cs := PackedColorArray()
 	for p in pts: lo = minf(lo, p.y); hi = maxf(hi, p.y)

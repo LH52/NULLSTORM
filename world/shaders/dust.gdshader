@@ -15,4 +15,4 @@ void vertex(){
 	vec3 dir = normalize(drift + vec3(.001)); vec3 side; vec3 up; if (stretch > 0.){ side = normalize(cross(dir, p)); up = dir * stretch; } else { side = INV_VIEW_MATRIX[0].xyz; up = INV_VIEW_MATRIX[1].xyz; }
 	float s = size * (.4 + h.z * 1.2); VERTEX = (VIEW_MATRIX * vec4(w + side * VERTEX.x * s + up * VERTEX.y * (stretch > 0. ? 1. : s), 1.)).xyz; c = mix(col.rgb, accent_b.rgb, step(.75, h.x)) * smoothstep(box * .5, box * .25, dist) * smoothstep(.6, 2.5, dist) * step(h.y, amount) * (1. + w_wake * 1.5) * (.5 + .5 * sin(world_time * 3. * h.x + h.z * 30.)) ;
 }
-void fragment(){ float r = length(UV - .5) * 2.; ALBEDO = c * (stretch > 0. ? (1. - abs(UV.x * 2. - 1.)) * (1. - abs(UV.y * 2. - 1.)) : pow(max(1. - r, 0.), 1.5)) * 2.; }
+void fragment(){ float r = length(UV - .5) * 2.; ALBEDO = c * (stretch > 0. ? (1. - abs(UV.x * 2. - 1.)) * (1. - abs(UV.y * 2. - 1.)) : pow(max(1. - r, 0.), 1.5)) * 2.; ALBEDO = clamp(ALBEDO, vec3(0.), vec3(8.)); }

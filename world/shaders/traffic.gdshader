@@ -9,4 +9,4 @@ void vertex(){
 	VERTEX = (VIEW_MATRIX * vec4(p + side * VERTEX.x * w + dir * VERTEX.y * len, 1.)).xyz; float f = smoothstep(0., .06, t) * smoothstep(1., .94, t) * exp(-dist / 420.);
 	c = mix(mix(accent_a.rgb, accent_b.rgb, step(.5, INSTANCE_CUSTOM.z)), vec3(1., .9, .75), step(.72, fract(INSTANCE_CUSTOM.z * 9.)) * .8) * f * (1.6 + w_wake * 2.) * (1. - w_dark);
 }
-void fragment(){ float a = (1. - abs(UV.x * 2. - 1.)); ALBEDO = c * a * (1. - UV.y) * 1.5; }
+void fragment(){ float a = (1. - abs(UV.x * 2. - 1.)); ALBEDO = c * a * (1. - UV.y) * 1.5; ALBEDO = clamp(ALBEDO, vec3(0.), vec3(8.)); }

@@ -32,7 +32,12 @@ static func setup() -> void:
 			var e := event(c); e.device = -1; InputMap.action_add_event(a, e)
 		if binds.has(a):
 			var e := event(binds[a]); e.device = -1; InputMap.action_add_event(a, e)
-static func label(action: String) -> String:      ## "SHIFT", "LMB" ... for hints
+const PAD := {0: "A", 1: "B", 2: "X", 3: "Y", 4: "VIEW", 6: "MENU", 7: "L3", 8: "R3", 9: "LB", 10: "RB", 11: "D-UP", 12: "D-DOWN", 13: "D-LEFT", 14: "D-RIGHT"}
+static func label(action: String) -> String:      ## "SHIFT", "LMB" ... for hints; gamepad names while a pad is in use
+	if is_instance_valid(Game.player) and Game.player.using_pad:
+		for c: String in ACTIONS[action]:
+			if c.begins_with("pad:"): return PAD.get(int(c.get_slice(":", 1)), "PAD")
+			if c.begins_with("axis:"): return {"5": "RT", "4": "LT"}.get(c.get_slice(":", 1), "STICK")
 	var code: String = Save.setting("binds").get(action, ACTIONS[action][0])
 	var p := code.split(":")
 	if p[0] == "mouse": return {1: "LMB", 2: "RMB", 3: "MMB", 4: "WHEEL UP", 5: "WHEEL DOWN"}.get(int(p[1]), "MOUSE " + p[1])

@@ -18,6 +18,8 @@ var _frames := 0
 var _worst := 0.0
 var _jump := 0.0
 var _strafe := 1.0
+var _room_t := 0.0
+var _hurt := 0.0
 func opt(k: String, d = null): return args.get(k, d)
 func _enter_tree() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
@@ -28,6 +30,13 @@ func _enter_tree() -> void:
 func main_ready(m) -> void:
 	main = m
 	if args.has("check"): _check(); return
+	if args.has("log"):
+		Events.room_started.connect(func(a, b, k): _room_t = _t; print("LOG %5.0fs room %d.%d %s  hp=%.0f dmg x%.2f up=%d weapons=%s" % [_t, a, b, k, Game.player.hp, Game.player.stats.v("damage"), Game.run.upgrades.size(), ",".join(Game.player.weapons.map(func(w): return w.id + str(w.level)))]))
+		Events.room_cleared.connect(func(): print("LOG %5.0fs cleared after %.0fs, hurt %.0f, credits %d, rank %d" % [_t, _t - _room_t, _hurt, Game.run.credits, Style.rank]); _hurt = 0.0)
+		Events.boss_killed.connect(func(b): print("LOG %5.0fs boss %s dead after %.0fs, hurt %.0f" % [_t, b.title, _t - _room_t, _hurt]); _hurt = 0.0)
+		Events.before_hit.connect(func(_a, _b): pass)
+		Events.player_hurt.connect(func(a, _p): _hurt += a)
+		Events.run_ended.connect(func(w): print("LOG %5.0fs ended won=%s by %s kills=%d stardust=%d" % [_t, w, Game.run.killed_by, Game.run.kills, Game.run.stardust]))
 	if args.has("scene"):
 		m.ui.queue_free(); var n: Node = load(args.scene).new(); m.add_child(n); return
 	if args.has("start") or bot: _go.call_deferred()

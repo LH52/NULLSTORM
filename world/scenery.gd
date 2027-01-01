@@ -2,8 +2,8 @@ class_name WorldScenery extends Node3D
 ## Sky, light, fog, color and everything far away. Also feeds the w_* shader globals, which make the world wake up with the style rank.
 const LOOKS := [      # key light, fill light, fog, ambient, exposure, contrast, saturation
 	{"key": Color(0.55, 0.75, 1.0), "key_e": 0.55, "key_dir": Vector3(-0.5, -1.0, -0.35), "rim": Color(1.0, 0.15, 0.7), "rim_e": 0.9, "rim_dir": Vector3(0.7, -0.25, 0.6), "fog": Color(0.07, 0.03, 0.13), "fog_d": 0.0035, "amb": Color(0.16, 0.14, 0.32), "amb_e": 0.9, "vol": Color(0.10, 0.03, 0.14), "a": Color(0.0, 0.85, 1.0), "b": Color(1.0, 0.04, 0.55)},
-	{"key": Color(1.0, 0.74, 0.42), "key_e": 2.4, "key_dir": Vector3(0.75, -0.42, 0.55), "rim": Color(0.45, 0.25, 1.0), "rim_e": 0.7, "rim_dir": Vector3(-0.6, -0.5, -0.7), "fog": Color(0.07, 0.04, 0.10), "fog_d": 0.0018, "amb": Color(0.20, 0.13, 0.34), "amb_e": 0.8, "vol": Color(0.05, 0.025, 0.08), "a": Color(1.0, 0.62, 0.10), "b": Color(0.52, 0.16, 1.0)},
-	{"key": Color(0.88, 1.0, 0.86), "key_e": 1.5, "key_dir": Vector3(0.15, -1.0, -0.25), "rim": Color(0.45, 1.0, 0.1), "rim_e": 0.6, "rim_dir": Vector3(-0.6, 0.35, 0.6), "fog": Color(0.05, 0.10, 0.05), "fog_d": 0.0030, "amb": Color(0.20, 0.30, 0.20), "amb_e": 0.6, "vol": Color(0.03, 0.07, 0.02), "a": Color(0.42, 1.0, 0.05), "b": Color(0.85, 1.0, 0.92)},
+	{"key": Color(1.0, 0.74, 0.42), "key_e": 1.3, "key_dir": Vector3(0.75, -0.42, 0.55), "rim": Color(0.45, 0.25, 1.0), "rim_e": 0.7, "rim_dir": Vector3(-0.6, -0.5, -0.7), "fog": Color(0.07, 0.04, 0.10), "fog_d": 0.0018, "amb": Color(0.20, 0.13, 0.34), "amb_e": 0.8, "vol": Color(0.05, 0.025, 0.08), "a": Color(1.0, 0.62, 0.10), "b": Color(0.52, 0.16, 1.0)},
+	{"key": Color(0.90, 1.0, 0.95), "key_e": 1.0, "key_dir": Vector3(0.15, -1.0, -0.25), "rim": Color(0.45, 1.0, 0.1), "rim_e": 0.6, "rim_dir": Vector3(-0.6, 0.35, 0.6), "fog": Color(0.035, 0.055, 0.05), "fog_d": 0.0026, "amb": Color(0.20, 0.25, 0.23), "amb_e": 0.5, "vol": Color(0.03, 0.07, 0.02), "a": Color(0.42, 1.0, 0.05), "b": Color(0.85, 1.0, 0.92)},
 	{"key": Color(1.0, 0.42, 0.12), "key_e": 3.4, "key_dir": Vector3(-0.24, -0.40, 0.95), "rim": Color(0.8, 0.08, 0.12), "rim_e": 0.5, "rim_dir": Vector3(0.6, -0.6, -0.6), "fog": Color(0.16, 0.035, 0.01), "fog_d": 0.0034, "amb": Color(0.30, 0.10, 0.07), "amb_e": 0.75, "vol": Color(0.12, 0.025, 0.006), "a": Color(1.0, 0.36, 0.02), "b": Color(1.0, 0.03, 0.10)},
 	{"key": Color(0.90, 0.84, 1.0), "key_e": 2.2, "key_dir": Vector3(0.05, -0.5, 0.9), "rim": Color(0.42, 0.16, 1.0), "rim_e": 1.1, "rim_dir": Vector3(0.5, -0.5, -0.8), "fog": Color(0.035, 0.025, 0.08), "fog_d": 0.0022, "amb": Color(0.16, 0.13, 0.30), "amb_e": 0.8, "vol": Color(0.03, 0.02, 0.07), "a": Color(0.86, 0.82, 1.0), "b": Color(0.46, 0.10, 1.0)},
 ]
@@ -70,9 +70,9 @@ func _environment(kind: String) -> void:
 	env.adjustment_enabled = true; env.adjustment_contrast = 1.06; env.adjustment_saturation = 1.12
 	if kind == "trial": env.adjustment_contrast = 1.16; env.fog_light_color = Color(0.16, 0.0, 0.05); env.fog_density *= 1.5
 	var w := WorldEnvironment.new(); w.environment = env; add_child(w); _quality()
-	sun = DirectionalLight3D.new(); sun.light_color = look.key; sun.light_energy = look.key_e; sun.look_at_from_position(Vector3.ZERO, look.key_dir, Vector3.UP if absf(look.key_dir.normalized().y) < 0.98 else Vector3.RIGHT); sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	sun = DirectionalLight3D.new(); sun.light_color = look.key; sun.light_energy = look.key_e; sun.look_at_from_position(Vector3.ZERO, look.key_dir, Vector3.UP if absf(look.key_dir.normalized().y) < 0.98 else Vector3.RIGHT); sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; sun.light_specular = 0.25 if sector != 4 else 0.04
 	sun.shadow_enabled = quality >= 1; sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if quality < 3 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; sun.directional_shadow_max_distance = 110.0; sun.shadow_blur = 1.2; sun.light_angular_distance = 0.0; sun.shadow_opacity = 0.9; add_child(sun)
-	rim = DirectionalLight3D.new(); rim.light_color = look.rim; rim.light_energy = look.rim_e; rim.look_at_from_position(Vector3.ZERO, look.rim_dir, Vector3.UP); rim.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; rim.light_specular = 1.5; add_child(rim)
+	rim = DirectionalLight3D.new(); rim.light_color = look.rim; rim.light_energy = look.rim_e; rim.look_at_from_position(Vector3.ZERO, look.rim_dir, Vector3.UP); rim.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; rim.light_specular = 0.08; add_child(rim)
 func _quality() -> void:
 	env.volumetric_fog_enabled = quality >= 3; env.volumetric_fog_density = 0.008; env.volumetric_fog_albedo = Color(0.9, 0.9, 1.0); env.volumetric_fog_emission = look.vol; env.volumetric_fog_emission_energy = 1.0; env.volumetric_fog_length = 120.0; env.volumetric_fog_anisotropy = 0.5; env.volumetric_fog_ambient_inject = 0.2; env.volumetric_fog_sky_affect = 0.0
 	env.ssr_enabled = quality >= 2; env.ssr_max_steps = 40 if quality == 2 else 72; env.ssr_fade_in = 0.12; env.ssr_fade_out = 1.5; env.ssr_depth_tolerance = 0.6
@@ -99,7 +99,7 @@ func frame(delta: float) -> void:
 		var p: Vector3 = f.call(a); var q: Vector3 = f.call(a + 0.05); n.transform = Transform3D(Basis.looking_at(q - p, Vector3.UP.rotated((q - p).normalized(), sin(t * 0.3 + w.k) * 0.25)).scaled(Vector3.ONE * w.size), p)
 func lamp(p: Vector3, c: Color, reach: float, e: float) -> void:
 	if quality < 1 or lamps.size() >= 5: return
-	var l := OmniLight3D.new(); l.position = p; l.light_color = c; l.omni_range = reach; l.light_energy = e; l.omni_attenuation = 1.2; l.light_specular = 0.6; add_child(l); lamps.append([l, e])
+	var l := OmniLight3D.new(); l.position = p; l.light_color = c; l.omni_range = reach; l.light_energy = e; l.omni_attenuation = 1.2; l.light_specular = 0.0; add_child(l); lamps.append([l, e])
 
 # ---- building blocks
 ## list: [Transform3D without scale, size, custom Color]
@@ -205,10 +205,10 @@ func _far2() -> void:
 	if not has("dome"):
 		var n := 2300; var R := 262.0
 		for i in n:
-			var y := 1.0 - 2.0 * (i + 0.5) / n; if y > 0.80 or y < -0.86: continue
+			var y := 1.0 - 2.0 * (i + 0.5) / n; if y > 0.80 or y < -0.975: continue
 			var r := sqrt(1.0 - y * y); var a := i * 2.399963; var d := Vector3(cos(a) * r, y * 0.86, sin(a) * r); var up := -d.normalized(); var sx := Vector3.UP.cross(up).normalized(); l.append([Transform3D(Basis(sx, up, sx.cross(up)), d * (R + rf(0, 14))), Vector3(rf(17.5, 20.5), rf(50, 80), 19.5), Color(rng.randf(), 0, 0, rf(0.3, 1))])
 	many("hex", l, material("hive"), "dome"); l = []
-	for i in 15: var a := TAU * i / 15.0 + rf(-0.1, 0.1); var s := rf(5, 13) + (17.0 if i % 5 == 0 else 0.0); var r := rf(100, 165); l.append([Transform3D(Basis(), Vector3(sin(a) * r, rf(-40, 90), cos(a) * r)), Vector3.ONE * s, cu()])
+	for i in 15: var a := TAU * i / 15.0 + rf(-0.1, 0.1); var s := rf(6, 15) + (20.0 if i % 5 == 0 else 0.0); var r := rf(100, 165); l.append([Transform3D(Basis(), Vector3(sin(a) * r, rf(-40, 90), cos(a) * r)), Vector3.ONE * s, cu()])
 	many("blob", l, material("blob"), "blobs")
 	# the worm: hexagonal plates which circle the arena
 	var ax := Vector3(0.22, 1, -0.16).normalized(); var b := Basis(Quaternion(Vector3.UP, ax)); l = []
@@ -227,7 +227,7 @@ func _far3() -> void:
 		for i in 34:       # black needles standing in the glow
 			var a := rf(-1.5, 1.5) + PI if i < 22 else rng.randf() * TAU; var r := rf(190, 520); var w := rf(16, 50); var h := rf(160, 420); l.append([Transform3D(Basis(Vector3(rf(-1, 1), 0, rf(-1, 1)).normalized(), rf(-0.12, 0.12)) * Basis(Vector3.UP, rng.randf() * TAU), Vector3(sin(a) * r, -230 + h * 0.3 + r * 0.06, cos(a) * r)), Vector3(w, h, w), cu(-1, 0, 1.0)])
 	many("hexcone", l, mega(2), "ruins"); l = []
-	for i in 9: var a := PI + (i - 4) * 0.42; l.append([Transform3D(Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, PI * 0.5), Vector3(sin(a) * 300, -118, cos(a) * 300)), Vector3(250, 9, 200), cu(-1, 0, 1.6)])
+	for i in 9: var a := PI + (i - 4) * 0.42; l.append([Transform3D(Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, rf(-0.12, 0.12)), Vector3(sin(a) * 300, -130 + rf(-20, 20), cos(a) * 300)), Vector3(rf(120, 210), 14, rf(120, 200)), cu(-1, 0, 1.6)])
 	many("hex", l, mega(2), "slag")
 # ---- 4 EVENT HORIZON
 func _far4() -> void:

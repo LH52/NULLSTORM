@@ -15,25 +15,19 @@ var _cells := {}                               ## Vector3i -> PackedInt32Array
 var _sumv := {}                                ## Vector3i -> [mean place, mean speed]
 var _schools: Array = []                       ## {at, t, seed, mode, mt, n}
 var _mm: MultiMesh
-var _pop: MultiMesh
-var _popi := 0
 var _mat: ShaderMaterial
-var _popmat: ShaderMaterial
 var _buf := PackedFloat32Array()
 var _tick := 0
 var _root: Node3D
 var _budget := 0.0                             ## bite damage that is allowed right now
 var _pain := 0.0
 var _stamp := 0
-var _steps := 0.0                              ## time since the last physics step
-var _dirty := true
 
 func _ready() -> void:
 	_p.resize(MAX); _v.resize(MAX); _hp.resize(MAX); _school.resize(MAX); _bite.resize(MAX); _push.resize(MAX)
 	_root = Node3D.new(); _root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(_root)
-	_mm = _multi(_mite_mesh(), "mite", MAX); _pop = _multi(Kit.quad_mesh(), "pop", 160); _pop.visible_instance_count = 160; _buf.resize(MAX * 16); _mm.visible_instance_count = 0
-	_mat = _root.get_child(0).material_override; _popmat = _root.get_child(1).material_override
-	for i in 160: _pop.set_instance_transform(i, Transform3D(Basis(), Vector3(0, -999, 0))); _pop.set_instance_custom_data(i, Color(-9, 0, 0, 0))
+	_mm = _multi(_mite_mesh(), "mite", MAX); _buf.resize(MAX * 16); _mm.visible_instance_count = 0
+	_mat = _root.get_child(0).material_override
 func _multi(mesh: Mesh, shader: String, n: int) -> MultiMesh:
 	var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.use_custom_data = true; m.mesh = mesh; m.instance_count = n
 	var i := MultiMeshInstance3D.new(); i.multimesh = m; i.custom_aabb = AABB(Vector3.ONE * -2000, Vector3.ONE * 4000); i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.material_override = Kit.material(shader); _root.add_child(i); return m
@@ -96,7 +90,7 @@ func hurt(i: int, hit: Hit) -> void:
 	if _hp[i] > 0.0: _buf[i * 16 + 14] = 1.0; _push[i] = hit.dir * 18.0; return
 	_kill(i, hit)
 func _kill(i: int, hit: Hit) -> void:
-	var p := _p[i]; _pop.set_instance_transform(_popi, Transform3D(Basis(), p)); _pop.set_instance_custom_data(_popi, Color(Time.get_ticks_msec() * .001 - _t0, randf(), randf_range(.9, 1.6), 0)); _popi = (_popi + 1) % 160
+	var p := _p[i]; FX.mite_pop(p, Game.accent_a.lerp(Game.accent_b, randf()), hit.dir)
 	_schools[_school[i]].n -= 1; _n -= 1
 	if i != _n:                                # the last one moves into the gap; the grid may point to it for one tick, that is harmless
 		_p[i] = _p[_n]; _v[i] = _v[_n]; _hp[i] = _hp[_n]; _school[i] = _school[_n]; _bite[i] = _bite[_n]; _push[i] = _push[_n]
@@ -105,7 +99,6 @@ func _kill(i: int, hit: Hit) -> void:
 	hit.killed = true; Events.mite_killed.emit(p, hit)
 	var now := Engine.get_physics_frames()
 	if now != _stamp: _stamp = now; Audio.play("mite_die", p, randf_range(.8, 1.4), -4.0)
-var _t0 := Time.get_ticks_msec() * .001
 func blast(pos: Vector3, radius: float, hit: Hit) -> int:
 	if _n == 0: return 0
 	var got := 0; var r2 := (radius + .4) * (radius + .4); var dead: Array[int] = []; var mult: float = Game.player.stats.v("damage") if is_instance_valid(Game.player) and hit.depth == 0 else 1.0
@@ -126,9 +119,9 @@ func pull(pos: Vector3, radius: float, force: float) -> void:
 		var d := pos - _p[i]; var l := d.length_squared()
 		if l < r2: var s := sqrt(l); _v[i] += (d / maxf(s, .5) * force + d.cross(Game.up) * force * .05) * dt * 3.0; if s < 1.2: _v[i] *= .9
 
-func _process(delta: float) -> void:
-	if _n == 0 and _popi == 0: return
-	_steps += delta; _mat.set_shader_parameter("ahead", (Engine.get_physics_interpolation_fraction() - 1.0) / Engine.physics_ticks_per_second if Game.playing() else 0.0); _popmat.set_shader_parameter("now", Time.get_ticks_msec() * .001 - _t0)
+func _process(_delta: float) -> void:
+	if _n == 0: return
+	_mat.set_shader_parameter("ahead", (Engine.get_physics_interpolation_fraction() - 1.0) / Engine.physics_ticks_per_second if Game.playing() else 0.0)
 func _physics_process(delta: float) -> void:
 	if _n == 0:
 		if _mm.visible_instance_count != 0: _mm.visible_instance_count = 0
@@ -162,14 +155,14 @@ func _lead(delta: float, pl: Player, pc: Vector3, up: Vector3) -> void:
 		var d: Vector3 = goal - s.at; var l := d.length()
 		if l > .01: s.at += d / l * minf(l, sp * delta * (1.0 if l < 60.0 else 3.0))
 func _think(delta: float, pl: Player, pc: Vector3, up: Vector3) -> void:
-	var space := _root.get_world_3d().direct_space_state; var q := PhysicsRayQueryParameters3D.new(); q.collision_mask = 1; var rays := 20; var step := delta * 4.0
-	_budget = minf(9.0, _budget + 11.0 * delta); _pain -= delta; var t := Time.get_ticks_msec() * .001; var near := 0; var i := _tick % 4
-	while i < _n:              # a quarter of them thinks each tick
+	var space := _root.get_world_3d().direct_space_state; var q := PhysicsRayQueryParameters3D.new(); q.collision_mask = 1; var rays := 20; var every := 4 if _n < 200 else 6; var step := delta * every
+	_budget = minf(9.0, _budget + 11.0 * delta); _pain -= delta; var t := Time.get_ticks_msec() * .001; var near := 0; var i := _tick % every
+	while i < _n:              # a part of them thinks each tick
 		var p := _p[i]; var v := _v[i]; var s: Dictionary = _schools[_school[i]]; var c: Array = _sumv.get(Vector3i((p / CELL).floor()), []); var ph := _buf[i * 16 + 12] * 6.28
-		var d: Vector3 = s.at - p; var l := d.length(); var want := d / maxf(l, .1) * (21.0 + sin(ph * 5.0) * 4.0)
-		if l < 7.0: want = want.cross(up + Vector3(sin(ph), 0, cos(ph)) * .8) * 1.1 + want * .25       # swirl around the point
-		if c: want = want * .55 + (c[1] as Vector3) * .5 + (p - (c[0] as Vector3)) * (clampf((c[2] as float) * .035, .0, 1.4))         # with the others, not into them
-		want += Vector3(sin(p.y * .5 + t * 2.3 + ph), sin(p.x * .4 - t * 1.9 + ph * 2.0), cos(p.z * .5 + t * 2.1 - ph)) * 5.0
+		var d: Vector3 = s.at - p; var l := d.length(); var want := d / maxf(l, .1) * (21.0 + sin(ph * 5.0) * 4.0 + minf(l, 24.0) * .6)
+		if l < 5.0: want = want.cross(up + Vector3(sin(ph), 0, cos(ph)) * .8) * 1.1 + want * .25       # swirl around the point
+		if c: want = want * .55 + (c[1] as Vector3) * .5 + (p - (c[0] as Vector3)) * (clampf((c[2] as float) * .02, .0, .8))         # with the others, not into them
+		want += Vector3(sin(p.y * .5 + t * 2.3 + ph), sin(p.x * .4 - t * 1.9 + ph * 2.0), cos(p.z * .5 + t * 2.1 - ph)) * 3.5
 		if _bite[i] > 0.0: _bite[i] -= step
 		if pl:
 			var e := pc - p; var f := e.length_squared()
@@ -178,12 +171,14 @@ func _think(delta: float, pl: Player, pc: Vector3, up: Vector3) -> void:
 					want = e * 9.0
 					if f < 1.9 and near < 12: near += 1; _bite[i] = randf_range(1.0, 2.0); _push[i] = -e * 14.0 + up * 9.0
 				elif f < 9.0: want -= e.normalized() * 14.0                    # flows around
-		if _push[i] != Vector3.ZERO: v = v.lerp(_push[i], .6); _push[i] *= .55; if _push[i].length_squared() < 4.0: _push[i] = Vector3.ZERO
-		else: v = v.lerp(want.limit_length(27.0), minf(1.0, step * 3.4))
+		if _push[i] != Vector3.ZERO:
+			v = v.lerp(_push[i], .6); _push[i] *= .55
+			if _push[i].length_squared() < 4.0: _push[i] = Vector3.ZERO
+		else: v = v.lerp(want.limit_length(36.0), minf(1.0, step * 3.4))
 		if rays > 0 and (i * 7 + _tick) % 5 < 3:         # feelers
 			rays -= 1; q.from = p; q.to = p + v * .22; var r := space.intersect_ray(q)
 			if r: v = v.slide(r.normal) * .8 + r.normal * 7.0; _push[i] = v
 		if _buf[i * 16 + 14] > 0.0: _buf[i * 16 + 14] = maxf(0.0, _buf[i * 16 + 14] - step * 4.0)
-		_v[i] = v; i += 4
+		_v[i] = v; i += every
 	if near > 0 and pl and _pain <= 0.0 and _budget >= 3.0 and pl.can_be_hit():
 		var dmg := minf(_budget, 2.0 + near * .9); _budget -= dmg; _pain = .5; pl.hurt(dmg * Game.enemy_damage_mult(), pc + up, "THE SWARM"); Audio.play("mite_bite", pc, randf_range(.9, 1.2))

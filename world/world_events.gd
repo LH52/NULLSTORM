@@ -34,6 +34,7 @@ func start(name: String) -> void:
 	if flipping: return
 	if name == "":
 		var l := available(); l.erase(_last); name = l[arena.rnd.randi() % l.size()]
+	if name == "floor_collapse" and not name in available(): name = "pillars"      # nothing here can fall
 	if not TITLES.has(name): push_warning("unknown world event " + name); return
 	current = name; _last = name; _token += 1; _t = 0.0; _tick = 0.0; _left = 20.0; var d: Array = TITLES[name]
 	Events.announce.emit(d[0], d[1], d[2]); Audio.play("event_warn"); FX.shake(0.25); arena.scenery.burst = 0.5
@@ -186,7 +187,7 @@ func _step_laser_grid(delta: float) -> void:
 			var c: Vector3 = e.center(); var d := c.dot(l.n)
 			if d > was and d <= l.x:
 				for h: float in l.hs:
-					if absf(c.y - h) < e.radius + 0.5: l.hit[e.get_instance_id()] = true; Combat.damage(e, world_hit(30, c, l.n, 8.0)); FX.lightning(c, c + Vector3.UP * 2.0, Color(1, 0.1, 0.2)); break
+					if absf(c.y - h) < e.radius + 0.5: l.hit[e.get_instance_id()] = true; Combat.damage(e, world_hit(18, c, l.n, 8.0)); FX.lightning(c, c + Vector3.UP * 2.0, Color(1, 0.1, 0.2)); break
 		if l.x > l.R + 16.0: l.node.queue_free(); _bag.erase(l.node); _data.erase(l)
 
 # ---- blackout
@@ -229,10 +230,12 @@ func _step_pillars(delta: float) -> void:
 	_tick -= delta
 	if _tick <= 0.0 and _left > 9.0:
 		_tick = 2.6; Audio.play("event_warn", null, 0.8, -6.0)
-		for i in 5:
+		var n := 0
+		for i in 16:
+			if n >= 5: break
 			var pos: Vector3 = arena.spawn_floor(0.0); var d: WorldBuilder.Deck = arena.b.deck_at(pos)
-			if d == null or d.drop or d.dist(pos) > -2.8 or arena.b.blocked(pos + Vector3(0, 4, 0), 3.0) or _near_pad(pos): continue
-			FX.telegraph_circle(pos, 2.6, 1.3, Color(1, 0.65, 0.1)); _rise(pos, _token)
+			if d == null or d.dist(pos) > -2.8 or arena.b.blocked(pos + Vector3(0, 4, 0), 3.0) or _near_pad(pos): continue
+			n += 1; FX.telegraph_circle(pos, 2.6, 1.3, Color(1, 0.65, 0.1)); _rise(pos, _token)
 	for q in _data:
 		q.t += delta; var h: float = q.h; var k := clampf(q.t / 0.22, 0.0, 1.0); var y := h * (1.0 - pow(1.0 - k, 3.0))
 		if q.t > 9.0: y = h * maxf(0.0, 1.0 - (q.t - 9.0) * 0.7)
@@ -259,7 +262,7 @@ func _rise(pos: Vector3, tok: int) -> void:
 func _start_neon_rain() -> void:
 	_left = 20.0; _tick = 3.2
 	for i in 5:
-		var pos: Vector3 = arena.spawn_floor(0.0) if i > 0 or not is_instance_valid(Game.player) else Game.player.global_position; var r := 7.5; var m := _mesh("tube", WorldScenery.material("beam", 0, 2, "", {"col": Color(0.25, 1.0, 0.65), "power": 1.0, "fade_ends": 0.05, "speed": -0.5}), Transform3D(Basis(), pos + Vector3(0, 32, 0))); m.scale = Vector3(0.1, 70, 0.1); m.create_tween().tween_property(m, "scale", Vector3(r * 2, 70, r * 2), 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); _data.append([m, pos, r, arena.rnd.randf() * TAU])
+		var pos: Vector3 = arena.spawn_floor(0.0) if i > 0 or not is_instance_valid(Game.player) else Game.player.global_position; var r := 7.5; var m := _mesh("tube", WorldScenery.material("beam", 0, 2, "", {"col": Color(0.25, 1.0, 0.65), "power": 0.28, "fade_ends": 0.05, "speed": -0.5}), Transform3D(Basis(), pos + Vector3(0, 32, 0))); m.scale = Vector3(0.1, 70, 0.1); m.create_tween().tween_property(m, "scale", Vector3(r * 2, 70, r * 2), 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); _data.append([m, pos, r, arena.rnd.randf() * TAU])
 	var l := []; for i in [200, 500, 900, 1400][arena.scenery.quality]: l.append([Transform3D(), Vector3.ONE, Color()])
 	var rain: MultiMeshInstance3D = arena.scenery.many("quad", l, WorldScenery.material("dust", 0, 2, "", {"drift": Vector3(3, -52, 2), "box": 46.0, "size": 0.05, "stretch": 2.6, "wobble": 0.0, "col": Color(1.0, 0.1, 0.35), "amount": 1.0})); _bag.append(rain)
 func _step_neon_rain(delta: float) -> void:
@@ -275,4 +278,4 @@ func _step_neon_rain(delta: float) -> void:
 		for e in Game.enemies.duplicate():
 			if not is_instance_valid(e) or e.dead or e.is_boss: continue
 			var dry: bool = _data.any(func(c): return Vector2(e.global_position.x - c[0].position.x, e.global_position.z - c[0].position.z).length() < c[2])
-			if not dry: Combat.damage(e, world_hit(5, e.center()))
+			if not dry: Combat.damage(e, world_hit(2, e.center()))

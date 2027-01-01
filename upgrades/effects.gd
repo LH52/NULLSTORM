@@ -343,7 +343,8 @@ func _fired(w, alt: bool) -> void:
 func _style(r: int, _v: float) -> void:
 	if r != _rank:
 		var up := r > _rank; _rank = r
-		if up: for x in L.rank: x.rank(r)
+		if up and L.rank: _ranked.call_deferred(r)      # later: a mite kill can raise the rank, and a nova inside that kill would confuse the swarm
+func _ranked(r: int) -> void: for x in L.get("rank", []): x.rank(r)
 func _od() -> void: for x in L.od: x.od()
 func _od_end() -> void: for x in L.od_end: x.od_end()
 func _room_started(_s: int, _r: int, kind: String) -> void:

@@ -31,7 +31,7 @@ vec3 sharp(vec3 d, vec3 low){          // endless skylines, standing below and h
 #elif SECTOR == 1
 vec3 heavy(vec3 d){
 	vec3 p = d * 2.2 + vec3(0., 0., w_flow * .004); int o = Q >= 2 ? 5 : 3; float w = fbm3(p * 1.3 + 4., o); float w2 = fbm3(p * 1.1 - w * 1.7 + 11., o); float n = fbm3(p * 1.5 + vec3(w, w2, w) * 2.3, o);
-	float band = exp(-pow(dot(d, normalize(vec3(.35, .8, .5))) * 1.9, 2.)); float dens = smoothstep(.36, .78, n) * (.25 + band);
+	float band = exp(-sq(dot(d, normalize(vec3(.35, .8, .5))) * 1.9)); float dens = smoothstep(.36, .78, n) * (.25 + band);
 	vec3 col = mix(vec3(.16, .04, .42), vec3(.95, .42, .10), smoothstep(.35, .68, w2 + d.x * -.12)); col = mix(col, vec3(1., .82, .5), pow(smoothstep(.55, .85, n), 3.));
 	float dust = smoothstep(.42, .62, fbm3(p * 2.1 + 31., o)); return haze(d) + col * dens * .80 * (1. - dust * .72 * band) * (1. + w_wake * .5);
 }
@@ -67,8 +67,8 @@ vec3 heavy(vec3 d){
 	float e = (ang - R) / R;             // corona and flares
 	float n2 = fbm3(vec3(cos(pa) * 4., sin(pa) * 4., e * 2.5 - w_flow * .12), o); float n3 = fbm3(vec3(cos(pa) * 11., sin(pa) * 11., e * 5. - w_flow * .25), 3);
 	float out_ = step(0., e); c += out_ * (vec3(1.4, .42, .07) * exp(-e * (18. - n3 * 10.)) * 1.2 + vec3(.9, .16, .03) * exp(-e * 3.4) * smoothstep(.25, .75, n2) * .9);
-	float arc = exp(-pow((length(vec2(e * 1.1 + .02, sin(pa * 3. + 1.) * .16)) - .15 - .02 * sin(w_flow * .3)) * 60. * (.6 + n3), 2.)); c += out_ * vec3(1.8, .5, .1) * arc * .9;
-	return c * (1. - w_dark * .6);
+	float arc = exp(-sq((length(vec2(e * 1.1 + .02, sin(pa * 3. + 1.) * .16)) - .15 - .02 * sin(w_flow * .3)) * 60. * (.6 + n3))); c += out_ * vec3(1.8, .5, .1) * arc * .9;
+	return c * .78 * (1. - w_dark * .6);
 }
 vec3 sharp(vec3 d, vec3 low){ return low + vec3(1., .7, .5) * stars(d, 90., .8) * smoothstep(.12, .0, length(low)) * .8; }
 #else
@@ -79,15 +79,15 @@ vec3 disk(vec3 p, float r, vec3 rd){          // plasma: hot and white inside, v
 	float n = 0.; float amp = .6; for (int i = 0; i < 2; i++){ float ph = float(i) * .5; float k = fract(t * .08 + ph); float ww = 1. - abs(k * 2. - 1.); float ang = a + sp * (k - .5) * 14.; n += ww * vnoise(vec3(cos(ang) * r * .9, sin(ang) * r * .9, r * 3.6 + ph * 20.)) * .6 + ww * vnoise(vec3(cos(ang) * r * 2.3, sin(ang) * r * 2.3, r * 9.)) * .4; }
 	float inr = smoothstep(2.6, 3.3, r), outr = smoothstep(9.5, 5., r); vec3 v = normalize(vec3(-p.z, 0., p.x)); float dop = 1. + .62 * dot(v, -rd); 
 	float heat = pow(3. / r, 1.6); vec3 c = mix(vec3(.38, .12, 1.), vec3(1., .86, .95), clamp(heat * 1.15, 0., 1.)); c = mix(c, vec3(1., .35, .62), smoothstep(4.5, 7.5, r) * .5);
-	return c * (heat * 2.6 + .22) * inr * outr * (.18 + 1.35 * n * n * 1.5) * dop * dop * dop;
+	return c * (heat * 1.25 + .16) * inr * outr * (.18 + 1.35 * n * n * 1.5) * dop * dop;
 }
 vec3 heavy(vec3 d){
 	// the camera looks at a black hole with radius 1 from 15 away; the disk is tilted
 	vec3 z = BH, x = normalize(cross(z, vec3(0., 1., 0.))), y = cross(x, z); mat2 tl = rot(-.20), rl = rot(.30);
-	vec3 rd = vec3(dot(d, x), dot(d, y), dot(d, z)); rd.xy = rl * rd.xy; vec3 ro = vec3(0., 0., -13.5); ro.yz = tl * ro.yz; rd.yz = tl * rd.yz;
+	vec3 rd = vec3(dot(d, x), dot(d, y), dot(d, z)); rd.xy = rl * rd.xy; vec3 ro = vec3(0., 0., -11.5); ro.yz = tl * ro.yz; rd.yz = tl * rd.yz;
 	float b = length(cross(ro, rd)); float fac = dot(rd, -ro);
 	if (fac < 0.) return space(d);
-	vec3 p = ro + rd * max(0., fac - 11.5), v = rd; vec3 h = cross(p, v); float h2 = dot(h, h); vec3 col = vec3(0.); float tr = 1.; bool inside = false; int N = Q >= 3 ? 90 : Q == 2 ? 64 : 40; float gl = 0.;
+	vec3 p = ro + rd * max(0., fac - 10.5), v = rd; vec3 h = cross(p, v); float h2 = dot(h, h); vec3 col = vec3(0.); float tr = 1.; bool inside = false; int N = Q >= 3 ? 90 : Q == 2 ? 64 : 40; float gl = 0.;
 	for (int i = 0; i < N; i++){
 		float r = length(p); if (r < 1.){ inside = true; break; } if (r > 13. && dot(p, v) > 0.) break;
 		float dt = clamp(r * .16, .06, .8) * (64. / float(N)); vec3 q = p; v += -1.5 * h2 * p / pow(r, 5.) * dt; p += v * dt;

@@ -44,7 +44,7 @@ class moon extends Mod:
 	func spin() -> float: return 4.4 if m.has("tidal") else 2.2
 	func at(c: Vector3, i: int, a: float) -> Vector3:
 		var ringn := i % 3; var r: float = [4.0, 6.5, 9.5][ringn]; var cn := count(); var per := int(ceil((cn - ringn) / 3.0)); var w := a * (1.0 - ringn * 0.22) * (1.0 if ringn != 1 else -1.0) + TAU * int(i / 3.0) / maxf(1.0, per) + ringn
-		var tilt: float = [0.15, 0.45, -0.3][ringn]
+		var tilt: float = [0.08, 0.35, -0.2][ringn]
 		return c + Vector3(cos(w) * r, sin(w) * r * tilt, sin(w) * r)
 	func tick(d: float) -> void:
 		var c := count(); if c == 0: return
@@ -76,7 +76,7 @@ class moon extends Mod:
 	func draw(_d: float) -> void:
 		var c := count(); if c == 0: return
 		var e := m.eye(); var a := ang + spin() * (Engine.get_physics_interpolation_fraction() - 1.0) / Engine.physics_ticks_per_second
-		for i in c: m.allies.planets.put(at(e, i, a), Basis(Vector3(0.3, 1, 0).normalized(), m.now * (1.0 + i * 0.3)).scaled(Vector3.ONE * size() * (0.75 + 0.12 * (i * 7 % 5))), COLORS[i % 8])
+		for i in c: m.allies.planets.put(at(e, i, a) - Game.up * 0.8, Basis(Vector3(0.3, 1, 0).normalized(), m.now * (1.0 + i * 0.3)).scaled(Vector3.ONE * size() * (0.48 + 0.09 * (i * 7 % 5))), COLORS[i % 8])
 class solarsystem extends moon:
 	pass                            # without the little moon it runs the same engine itself
 class turncoat extends Mod:

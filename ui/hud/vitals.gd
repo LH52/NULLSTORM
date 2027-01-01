@@ -30,6 +30,7 @@ func _draw() -> void:
 	if low: c = UiKit.RED.lerp(Color(1, 0.6, 0.5), 0.5 + 0.5 * sin(t * 11.0))
 	c = c.lerp(Color(1, 0.3, 0.3), _hurt * 0.8).lerp(UiKit.GREEN, _heal * 0.7)
 	# number
+	UiKit.shade(self, Rect2(x - 190, y - 190, w + 380, 330), 0.72)
 	var shake := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _hurt * 9.0; var fs := 84 + int(_hurt * 14.0)
 	var nw := UiKit.text(self, Vector2(x + 2, y - 46) + shake, str(maxi(ceili(hp - 0.01), 0)), fs, c.lightened(0.35), UiKit.ITALIC)
 	UiKit.text(self, Vector2(x + nw + 18, y - 47), "/ " + str(roundi(mx)), 24, UiKit.DIM, UiKit.BOLD)
@@ -53,9 +54,9 @@ func _draw() -> void:
 		UiKit.fill(self, UiKit.slant(pr), UiKit.a(UiKit.CYAN, 0.16))
 		if f > 0.01: UiKit.fill(self, UiKit.slant(Rect2(pr.position, Vector2(pr.size.x * f, 12))), (UiKit.ICE if f >= 1.0 else UiKit.a(UiKit.CYAN, 0.5)).lerp(UiKit.MAGENTA, _dash))
 		px += pw
-	UiKit.label(self, Vector2(x - 8, y2 + 32), "DASH", 13, UiKit.DIM)
+	UiKit.label(self, Vector2(x - 8, y2 + 32), "DASH", 15, UiKit.DIM)
 	var fx := x + maxf(n * pw, 88.0) + 18; var fw := w - (fx - x) - 62.0; var fc := UiKit.VIOLET.lerp(Color.WHITE, 0.25 + (0.35 if q.focusing else 0.0))
-	UiKit.bar(self, Rect2(fx, y2, fw, 12), _focus, fc, UiKit.a(UiKit.VIOLET, 0.22)); UiKit.label(self, Vector2(fx - 5, y2 + 32), "SLOW TIME", 13, UiKit.ICE if q.focusing else UiKit.DIM)
+	UiKit.bar(self, Rect2(fx, y2, fw, 12), _focus, fc, UiKit.a(UiKit.VIOLET, 0.22)); UiKit.label(self, Vector2(fx - 5, y2 + 32), "SLOW TIME", 15, UiKit.ICE if q.focusing else UiKit.DIM)
 	var hc := Vector2(x + w - 18, y2 + 12); draw_arc(hc, 18, 0, TAU, 32, UiKit.a(UiKit.GREEN, 0.18), 3.0, true)
 	if _hook_ready < 1.0: draw_arc(hc, 18, -PI / 2, -PI / 2 + TAU * _hook_ready, 32, UiKit.a(UiKit.GREEN, 0.6), 3.0, true)
 	else: draw_arc(hc, 18 + _hook_flash * 14, 0, TAU, 32, UiKit.a(UiKit.GREEN, 0.9), 2.5, true)

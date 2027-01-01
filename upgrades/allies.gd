@@ -80,8 +80,10 @@ func draw(_delta: float) -> void:
 	you.end(); you.begin(); planets.end(); planets.begin()
 	for k in _crowds: _crowds[k].begin()
 	var f := Engine.get_physics_interpolation_fraction() / Engine.physics_ticks_per_second - 1.0 / Engine.physics_ticks_per_second
+	var eye := m.p.aim_from()
 	for a in list:
 		var c: UpCrowd = _crowds[a.kind]; var d: Vector3 = a.vel if a.target == null or a.kind == "pet" else a.target.center() - a.pos if is_instance_valid(a.target) else a.vel
 		var z := minf(1.0, a.life * 2.0) * (1.0 if a.kind != "ghost" else 1.15 + 0.1 * sin(m.now * 6.0 + a.seed_))
+		z *= clampf((a.pos.distance_to(eye) - 1.4) / 3.0, 0.0, 1.0) if a.kind != "drone" else 0.6      # never in the player's face
 		c.put(a.pos + a.vel * f, UpCrowd.look(d).scaled(Vector3.ONE * z), a.color)
 	for k in _crowds: _crowds[k].end()

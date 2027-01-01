@@ -24,7 +24,7 @@ class twosuns extends Mod:
 		if flare <= 0.0 and m.syn.has("heatdeath") and m.fighting:
 			flare = 3.0
 			for i in 2: m.boom(at(c, i), 12.0, m.flat(160.0) * (1.0 + grow), "heatdeath", Color(1, 0.4, 0), "fire")
-	func draw(_d: float) -> void: for i in 2: suns[i].position = at(m.eye(), i); suns[i].scale = Vector3.ONE * (1.1 + 0.9 * grow); suns[i].rotation.y = ang
+	func draw(_d: float) -> void: for i in 2: suns[i].position = at(m.eye(), i); suns[i].scale = Vector3.ONE * (0.9 + 0.8 * grow); suns[i].rotation.y = ang
 class youbullet extends Mod:
 	var seen := {}
 	func tick(_d: float) -> void:

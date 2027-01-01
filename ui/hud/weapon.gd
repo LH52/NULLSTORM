@@ -17,6 +17,7 @@ func _draw() -> void:
 	var q := p(); if q == null or q.weapon == null: return
 	var w := q.weapon; var xr := size.x - 84.0; var y := size.y - 92.0; var c: Color = w.color; var k := 1.0 - pow(1.0 - _swap, 3.0); var hot := w.overheated; var sl := (1.0 - k) * 70.0
 	# name and icon
+	UiKit.shade(self, Rect2(xr - 600, y - 190, 790, 330), 0.72)
 	var fs := UiKit.fit(w.title, 430, 34, UiKit.ITALIC)
 	UiIcons.draw(self, "weapon:" + w.id, Rect2(xr - 74 + sl - _kick * 6.0, y - 128 - _kick * 4.0, 74, 74), c.lightened(0.25))
 	UiKit.text(self, Vector2(xr - 92 + sl, y - 74), w.title, fs, UiKit.a(UiKit.ICE, k), UiKit.ITALIC, UiKit.R)
@@ -33,7 +34,7 @@ func _draw() -> void:
 	if h > 0.004: UiKit.fill(self, _slant(Rect2(r.end.x - r.size.x * h, r.position.y, r.size.x * h, 24)), hc.lightened(0.25), hc)
 	for i in range(1, 14): var tx := r.position.x + i * 30.0; draw_line(Vector2(tx - 8.4, r.position.y), Vector2(tx, r.end.y), Color(0.01, 0.01, 0.05, 0.55), 2.0)
 	var msg := "OVERHEATED" if hot else "NO HEAT" if Style.active else ""
-	if msg != "": UiKit.text(self, r.get_center() + Vector2(0, 7), msg, 19, UiKit.INK if not hot or fmod(t, 0.24) < 0.14 else Color.WHITE, UiKit.DISP, UiKit.C)
+	if msg != "": UiKit.text(self, r.get_center() + Vector2(0, 7), msg, 19, Color.WHITE, UiKit.DISP, UiKit.C)
 	# slots
 	var n := q.weapons.size(); var sx := xr - 56.0
 	for i in range(n - 1, -1, -1):

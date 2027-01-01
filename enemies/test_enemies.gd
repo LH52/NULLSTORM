@@ -40,7 +40,7 @@ func _sheet() -> void:
 			e.position = Vector3(0, 2.6 if e.flying else 0.0, 0); add_child(e); e.set_physics_process(false); e.active = true; _e = [e]; var big := e.radius * 1.0 + e.height * .35
 			var m := e.center(); _cam.position = m + Vector3(.5, .32, -1.0).normalized() * (1.6 + big * 3.0); _cam.look_at(m + Vector3.DOWN * .1 * e.height); e.model.rotation.y = .25 if act == 0 else -.5
 			if act: e.state = ACTS[id]; e.st = .05; e.heat(.8)
-			await get_tree().create_timer(1.1).timeout
+			await get_tree().create_timer(.9).timeout
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("%s/%s_%d.png" % [out, id, act]); _e = []; e.queue_free()
 	print("SHEET done"); OS.kill(OS.get_process_id())

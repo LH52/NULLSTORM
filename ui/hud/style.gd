@@ -31,6 +31,7 @@ func _draw() -> void:
 	if _vis > 0.01: _style()
 	_overdrive()
 func _style() -> void:
+	UiKit.shade(self, Rect2(size.x - 560, size.y * 0.235 - 120, 700, 420), 0.5 * _vis)
 	var xr := size.x - 84.0; var y := size.y * 0.235; var c: Color = UiKit.RANK[_rank]; var word: String = Style.RANKS[_rank]; var beat := 1.0 - Audio.beat_phase(); var top := _rank >= 4
 	var fs := 46 + _rank * 5; var sc := 1.0 + _punch * 0.9 + (beat * beat * 0.05 if top else 0.0); var w := UiKit.width(word, fs, UiKit.ITALIC)
 	UiKit.label(self, Vector2(xr, y - 64), "STYLE", 14, UiKit.a(UiKit.DIM, _vis), UiKit.R)
@@ -52,8 +53,9 @@ func _style() -> void:
 func _overdrive() -> void:
 	var cx := size.x / 2; var y := size.y - 88.0; var w := 380.0; var beat := 1.0 - Audio.beat_phase(); var r := Rect2(cx - w / 2, y, w, 12)
 	# speed
+	UiKit.shade(self, Rect2(cx - 330, y - 110, 660, 220), 0.6)
 	var top := clampf(_speed / 60.0, 0, 1); var sc := UiKit.ICE.lerp(UiKit.GOLD, smoothstep(0.4, 0.7, top)).lerp(UiKit.MAGENTA, smoothstep(0.7, 1.0, top)); var fs := 32 + int(top * 14)
-	var nw := UiKit.width("%d" % roundi(_speed), fs, UiKit.ITALIC); UiKit.text(self, Vector2(cx, y - 18), "%d" % roundi(_speed), fs, sc, UiKit.ITALIC, UiKit.C); UiKit.label(self, Vector2(cx + nw / 2 + 12, y - 18), "M/S", 13, UiKit.DIM)
+	var nw := UiKit.width("%d" % roundi(_speed), fs, UiKit.ITALIC); UiKit.text(self, Vector2(cx, y - 18), "%d" % roundi(_speed), fs, sc, UiKit.ITALIC, UiKit.C); UiKit.label(self, Vector2(cx + nw / 2 + 12, y - 18), "M/S", 15, UiKit.DIM)
 	for i in 9:
 		var on := top * 9.0 > i; var dx := 62.0 + i * 13.0; var hh := 5.0 + i * 1.4
 		for s: float in [-1.0, 1.0]:
@@ -70,6 +72,6 @@ func _overdrive() -> void:
 		var kn := Controls.label("overdrive"); var kw := maxf(32, UiKit.width(kn, 16) + 22); var tw := UiKit.width("OVERDRIVE READY", 23, UiKit.ITALIC); var x0 := cx - (kw + 14 + tw) / 2
 		UiKit.key(self, Vector2(x0, y + 24), kn, 32, UiKit.MAGENTA, beat > 0.6); UiKit.text(self, Vector2(x0 + kw + 14, y + 48), "OVERDRIVE READY", 23, c, UiKit.ITALIC)
 	else:
-		UiKit.fill(self, sh, UiKit.a(UiKit.MAGENTA, 0.14))
-		if _charge > 0.01: UiKit.fill(self, UiKit.shape(Rect2(r.position + Vector2(4, 2), Vector2((w - 8) * _charge, 8)), 4, true), UiKit.MAGENTA.lerp(Color.WHITE, 0.15))
-		UiKit.label(self, Vector2(cx, y + 34), "OVERDRIVE  %d%%" % int(_charge * 100), 13, UiKit.DIM, UiKit.C)
+		UiKit.fill(self, sh, UiKit.a(UiKit.MAGENTA, 0.25))
+		if _charge > 0.01: UiKit.fill(self, UiKit.slant(Rect2(r.position + Vector2(6, 2), Vector2((w - 14) * _charge, 8)), 0.4), UiKit.MAGENTA.lerp(Color.WHITE, 0.15))
+		UiKit.label(self, Vector2(cx, y + 34), "OVERDRIVE  %d%%" % int(_charge * 100), 15, UiKit.DIM, UiKit.C)

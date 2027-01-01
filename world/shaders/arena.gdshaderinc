@@ -118,7 +118,7 @@ void fragment(){
 #endif
  float far = exp(-dist * .012);
 	// what wakes the lines up: the beat rolling outwards, the player's steps, the style rank
-	float roll = exp(-pow((R - (1. - beat) * 70.) * .16, 2.)) * beat; float ripple = exp(-pd * .16) * (.55 + .45 * sin(pd * 1.7 - world_time * 9.)); float ring = exp(-pow((length(wpos - wave_from) - wave_r) * .35, 2.));
+	float roll = exp(-sq((R - (1. - beat) * 70.) * .16)) * beat; float ripple = exp(-pd * .16) * (.55 + .45 * sin(pd * 1.7 - world_time * 9.)); float ring = exp(-sq((length(wpos - wave_from) - wave_r) * .35));
 	float live = .30 + w_wake * .5 + roll * (.5 + w_wake) + ripple * .9 + ring * 4. + overdrive * .6 + w_mad * (.6 + .6 * sin(R * .6 - world_time * 8.));
 	vec3 lc = mix(ca, cb, clamp(pt.z + w_mad * .5 * sin(world_time * 3. + R * .2), 0., 1.)); vec3 em = vec3(0.);
 	float aa = length(vec2(dFdx(ed), dFdy(ed))) + .002; float e1 = ln_(ed, .07, aa), e2 = exp(-ed * 3.5), e3 = exp(-ed * .9);
@@ -127,9 +127,9 @@ void fragment(){
 #if SECTOR == 0
 	base = mix(vec3(.010, .011, .022), vec3(.024, .024, .045), pt.y); metal = .55; rough = .22 + pt.w * .9 + .25 * texture(noise_tex, p * .03).r;
 #elif SECTOR == 1
-	base = mix(vec3(.018, .014, .024), vec3(.075, .060, .070), pt.y); metal = .15; rough = .5 + pt.w;
+	base = mix(vec3(.012, .010, .020), vec3(.045, .036, .050), pt.y); metal = .15; rough = .5 + pt.w;
 #elif SECTOR == 2
-	base = mix(vec3(.03, .04, .035), vec3(.30, .34, .32), pt.y); metal = .95; rough = .18 + pt.w; if (top) base *= .42;
+	base = mix(vec3(.03, .04, .035), vec3(.24, .26, .27), pt.y); metal = .95; rough = .18 + pt.w; if (top) base *= .30;
 #elif SECTOR == 3
 	base = mix(vec3(.006, .004, .004), vec3(.050, .034, .030), pt.y); metal = .1; rough = .45 + pt.w;
 #else
@@ -137,7 +137,7 @@ void fragment(){
 #endif
 	float calm = top ? .55 : .8;
 	em += lc * pt.x * live * calm * (.35 + .65 * far) * 1.5;
-	float es = cu.z * (1. + beat * .5 * (.4 + w_wake) + ring * 2.);
+	float es = (kind == 2 ? .7 : 1.) * cu.z * (1. + beat * .5 * (.4 + w_wake) + ring * 2.);
 	em += ec * (e1 * 3.2 + e2 * .42 + e3 * .05) * es;
 	if (kind == 1 && !top){                       // wall-run walls: arrows racing along them, brighter when you are close
 		vec2 w = abs(n.x) > abs(n.z) ? vec2(lpos.z, lpos.y) : vec2(lpos.x, lpos.y); if (UV2.x < .5) w.x = abs(ln.x) > .5 ? lpos.z : lpos.x;
@@ -161,6 +161,6 @@ void fragment(){
 	}
 	float dk = w_dark; em *= mix(1., .12 + e1 * .9 + exp(-pd * .3) * .6, dk);
 	base *= 1. - dk * .8;
-	ALBEDO = base; METALLIC = metal; ROUGHNESS = clamp(rough, .06, 1.); SPECULAR = .5; EMISSION = em;
+	ALBEDO = base; METALLIC = metal; ROUGHNESS = clamp(rough, .06, 1.); SPECULAR = .5; EMISSION = clamp(em, vec3(0.), vec3(14.));
 #endif
 }

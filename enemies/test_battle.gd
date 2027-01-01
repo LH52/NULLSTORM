@@ -10,7 +10,9 @@ var _pos := {}
 var _idle := {}
 func _ready() -> void:
 	Game.new_run({"seed": int(Dev.opt("seed", "5"))}); Game.run.sector = int(Dev.opt("sector", "0")); Game.run.room = int(Dev.opt("room", "0"))
-	Game.player = Player.new(); Dev.main.add_child(Game.player); Game.player.give_weapon(str(Dev.opt("weapon", "pulse"))); Game.player.god = not Dev.args.has("mortal"); Dev.bot = true
+	Game.player = Player.new(); Dev.main.add_child(Game.player); Game.player.give_weapon(str(Dev.opt("weapon", "pulse"))); if Dev.args.has("mortal"): Game.player.stats.add("max_hp", 1e5); Game.player.hp = 1e5
+	else: Game.player.god = true
+	Dev.bot = true
 	Game.arena = Arena.new(); Dev.main.add_child(Game.arena); Game.arena.build(Game.run.sector, "fight", Game.rng, Dev.opt("layout", "")); Game.player.teleport(Game.arena.player_start); Game.state = Game.State.PLAY
 	Events.player_hurt.connect(func(a, _f): _log["hurt"] = _log.get("hurt", 0.0) + a; _log["hits"] = _log.get("hits", 0) + 1)
 	ids = str(Dev.opt("only", ",".join(EnemyDB.LIST.keys()))).split(","); await get_tree().create_timer(.5).timeout
@@ -59,8 +61,8 @@ func _load() -> void:
 			for i in 20: var e := _spawn(id); e.max_hp = 1e6; e.hp = 1e6
 			await get_tree().create_timer(1.2, false).timeout; var r := await _measure(2.5); print("  %-10s %.3f ms each" % [id, (r[0] - base[0]) / 20.0])
 	print("LOAD done"); OS.kill(OS.get_process_id())
-func _measure(time: float) -> Array:
-	var a := []; var t := 0.0
-	while t < time: await get_tree().physics_frame; t += 1.0 / 60.0; a.append(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0)
-	var s := 0.0; for x in a: s += x
-	a.sort(); return [s / a.size(), a[a.size() / 2], a[-1]]
+func _measure(time: float) -> Array:       ## run with --fixed-fps 60: the whole frame as fast as it goes, in ms of real time
+	var a := []; var t := 0.0; Foe.prof = [0, 0, 0, 0]; var t0 := Time.get_ticks_usec()
+	while t < time: var u := Time.get_ticks_usec(); await get_tree().physics_frame; t += 1.0 / 60.0; a.append((Time.get_ticks_usec() - u) * .001)
+	var n := a.size(); var mean := (Time.get_ticks_usec() - t0) * .001 / n; a.sort(); print("    ai %.2f  move %.2f  pose %.2f  rest %.2f ms per frame" % [Foe.prof[0] * .001 / n, Foe.prof[1] * .001 / n, Foe.prof[2] * .001 / n, Foe.prof[3] * .001 / n])
+	return [mean, a[n / 2], a[-1]]

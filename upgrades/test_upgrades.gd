@@ -20,6 +20,7 @@ func _all() -> void:
 	if mode in ["all", "each"]: await _each()
 	if mode in ["all", "combo"]: await _combo(int(Dev.opt("n", "200")))
 	if mode == "dps": await _dps()
+	if mode in ["all", "special"]: await _special()
 	print("TEST done, fails=%d" % fails); OS.kill(OS.get_process_id())
 func _frames(k: int) -> void: for i in k: await get_tree().physics_frame
 func _fail(t: String) -> void: fails += 1; print("FAIL ", t)
@@ -77,7 +78,7 @@ func _clean(what: String) -> void:
 	if Game.up != Vector3.UP: _fail(what + ": gravity")
 	for k in Game._slow: if str(k).begins_with("up:"): _fail(what + ": slow " + k)
 func _run(ups: Dictionary, frames: int, foes: int, what: String, core := "vanguard") -> Array:
-	_by.clear(); _hits = 0; await _start(ups, 2, core); _foes(foes); var t := PackedFloat32Array(); var last := Time.get_ticks_usec(); var shots := 0; var ours := 0.0; var our_max := 0.0
+	_by.clear(); _hits = 0; await _start(ups, 2, core, WeaponDB.LIST.keys().pick_random() if Dev.args.has("arms") else "pulse"); _foes(foes); var t := PackedFloat32Array(); var last := Time.get_ticks_usec(); var shots := 0; var ours := 0.0; var our_max := 0.0
 	for f in frames:
 		if f == int(frames * 0.6): Events.room_cleared.emit(); Events.room_started.emit(2, 1, "fight"); Events.wave_started.emit(1, 3)
 		if f % 15 == 0: _foes(foes)
@@ -174,3 +175,35 @@ func _measure(ups: Dictionary, level: int, sector := -1) -> float:
 		if f % 3 == 0: _play(int(f / 3.0))
 		await get_tree().physics_frame
 	var d := _real; await _stop(); return d
+## Things that need an exact situation
+func _check(ok: bool, what: String) -> void:
+	if ok: print("TEST ok ", what)
+	else: _fail(what)
+func _die() -> void: Game.player.hp = 5.0; Game.player.invuln = 0.0; Game.player.hurt(60.0, Game.player.center() + Vector3.ONE, "TEST")
+func _special() -> void:
+	Dev.bot = false
+	await _start({"ctrlz": 1}, 1); await _frames(60); _die(); await _frames(3); _check(not Game.player.dead and Game.player.hp >= 40.0, "ctrlz saves")
+	Events.room_started.emit(1, 1, "fight"); await _frames(30); _die(); _check(not Game.player.dead, "ctrlz again in the next room"); await _frames(30); _die(); _check(Game.player.dead, "but not twice in one room"); await _stop()
+	await _start({"supernova": 1}, 1); _foes(8); await _frames(60); _die(); await _frames(20); _check(not Game.player.dead and _by.get("upgrade:supernova", 0.0) > 0.0, "supernova"); _die(); _check(Game.player.hp > 0.0 or Game.player.dead, "supernova once"); await _stop(); _clean("supernova")
+	await _start({"timedebt": 1}, 1); Game.player.hurt(30.0, Vector3.ONE, "T"); var h: float = Game.player.hp; await _frames(240); _check(h > 99.0 and Game.player.hp < 95.0, "debt is paid later: %.0f to %.0f" % [h, Game.player.hp])
+	Game.player.hp = 4.0; Game.player.invuln = 0.0; Game.player.hurt(90.0, Vector3.ONE, "T"); await _frames(600); _check(Game.player.dead, "debt can kill"); await _stop()
+	await _start({"insurance": 1}, 1); Game.player.hurt(30.0, Vector3.ONE, "T"); _check(Game.run.credits < 300 and Game.player.hp > 80.0, "insurance: %d credits, %.0f hp" % [Game.run.credits, Game.player.hp]); await _stop()
+	await _start({"worldstop": 1}, 1); _foes(6); await _frames(60); Game.player.god = true; Style.charge = 1.0; Style.overdrive(); await _frames(30)
+	for e in Game.enemies: if not e.dead: e.max_hp = 9999.0; e.hp = 9999.0; Combat.damage(e, Hit.make(50.0, "pulse", e.center()))
+	_by.clear(); Style.time_left = 0.01; await _frames(5); _check(_by.get("upgrade:worldstop", 0.0) > 0.0, "world stops, then hits"); await _stop()
+	await _start({"meltdown": 1, "hothands": 1}, 1); _foes(8); await _frames(60); for e in Game.enemies: e.global_position = Game.player.global_position + Vector3(4, 0.5, 0)
+	_by.clear(); Game.player.weapon.heat = 1.0; Game.player.weapon.overheated = true; await _frames(50); _check(_by.get("upgrade:meltdown", 0.0) > 0.0 and not Game.player.weapon.overheated, "meltdown"); await _stop()
+	await _start({"upsidedown": 1}, 1); Game.player.god = true; var t := 0
+	while Game.up == Vector3.UP and t < 900: t += 1; await get_tree().physics_frame
+	_check(t < 900, "gravity flips"); await _frames(110); _check(Game.up == Vector3.UP, "and comes back"); t = 0
+	while Game.up == Vector3.UP and t < 900: t += 1; await get_tree().physics_frame
+	await _stop(); _clean("run ends while upside down")
+	await _start({"lavafloor": 1}, 1); await _frames(200); _check(Game.player.hp < 99.0, "floor burns: %.0f" % Game.player.hp); await _stop()
+	for w in WeaponDB.LIST:
+		await _start({}, 1, "vanguard", w); Game.player.weapon.level = 5; var l := UpgradeDB.evolutions(); _check(l == ["evolve:" + w] and UpgradeDB.card(l[0]).title.length() > 10, "evolution " + w)
+		UpgradeDB.take(l[0]); await _frames(10); _check(Game.player.weapon.evolved and UpgradeDB.evolutions().is_empty(), "evolved " + w); await _stop()
+	Save.meta.stardust = 9999; var sum := 0
+	for id in Meta.LIST:
+		_check(Meta.LIST[id].cost.size() == Meta.LIST[id].max, "meta prices " + id)
+		while Meta.cost(id) >= 0: sum += Meta.cost(id); _check(Meta.buy(id), "buy " + id)
+	await _start({}, 0); print("TEST all meta costs %d: hp %.0f damage %.2f rerolls %d credits %d upgrades %d" % [sum, Game.player.stats.v("max_hp"), Game.player.stats.v("damage"), Game.run.rerolls, Game.run.credits, Game.run.upgrades.size()]); await _stop()
