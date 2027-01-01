@@ -21,6 +21,7 @@ var spawn_time := 0.7
 var status := {}              ## "burn" "freeze" "shock" "mark" "weaken" -> {time, power}
 var push := Vector3.ZERO      ## knockback velocity
 var model: Node3D             ## put all meshes under this
+var full_scale := 1.0         ## size of the model after the spawn animation
 var _touch := 0.0
 var _flash := 0.0
 
@@ -38,7 +39,7 @@ func _ready() -> void:
 	Game.enemies.append(self)
 	build()
 	model.scale = Vector3.ONE * 0.01
-	create_tween().tween_property(model, "scale", Vector3.ONE, spawn_time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var tw := create_tween(); tw.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS); tw.tween_property(model, "scale", Vector3.ONE * full_scale, spawn_time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	FX.spawn_in(global_position, color, radius)
 	Events.enemy_spawned.emit(self)
 func _exit_tree() -> void: Game.enemies.erase(self)

@@ -1,0 +1,42 @@
+extends Node3D
+## Test room. --scene=res://bosses/test_boss.gd --boss=0..4 --phase=0..2 --atk=name --cam=player|side|far|top|orbit --die=seconds --next=seconds --dps=x --gameworld (real Arena look kept)
+var b: Boss
+var cam: Camera3D
+var t := 0.0
+var shape := ""
+func _ready() -> void:
+	var i := int(Dev.opt("boss", "0")); Game.new_run({"seed": 7}); Game.run.sector = i; Game.run.room = 3; Game.run["loop"] = int(Dev.opt("loop", "0"))
+	Game.arena = Arena.new(); add_child(Game.arena); Game.arena.build(i, "boss", Game.rng); Game.arena.set_boss_mode(true)
+	var we: Array = Game.arena.find_children("*", "WorldEnvironment", true, false)
+	if we and not we[0].environment.glow_enabled:
+		var e: Environment = we[0].environment; e.glow_enabled = true; e.glow_intensity = 0.7; e.glow_bloom = 0.08; e.glow_hdr_threshold = 1.0; e.tonemap_mode = Environment.TONE_MAPPER_ACES; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(.35, .3, .6); e.ambient_light_energy = 0.7; e.background_color = Color(.008, .004, .03)
+		var s := StandardMaterial3D.new(); s.albedo_color = Color(.04, .04, .09); s.metallic = .6; s.roughness = .35
+		for m in Game.arena.find_children("*", "MeshInstance3D", true, false): m.material_override = s
+	Game.player = Player.new(); add_child(Game.player); Game.player.give_weapon("pulse"); Game.player.teleport(Game.arena.player_start); Game.player.god = true
+	Game.state = Game.State.PLAY
+	b = BossDB.make(i); b.force = Dev.opt("atk", ""); add_child(b); b.reset_physics_interpolation(); Events.boss_started.emit(b)
+	var p := int(Dev.opt("phase", "0"))
+	if p > 0 or Dev.args.has("skip"): b.mode_t = b.enter_time - 0.3
+	for k in p: get_tree().create_timer(0.8 + k * 0.1, false).timeout.connect(func(): b.mode = "fight"; b.next_phase())
+	b.died.connect(func(_e): print("DIED t=%.1f" % t)); Events.boss_phase.connect(func(_b, k): print("PHASE ", k, " t=%.1f" % t)); Events.enemy_killed.connect(func(e, _h): if e == b: print("KILLED EVENT"))
+	if Dev.opt("cam", "player") != "player": cam = Camera3D.new(); cam.fov = 75; cam.far = 4000; add_child(cam); cam.make_current(); cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+func _process(delta: float) -> void:
+	t += delta
+	if cam:
+		var at := Vector3(0, 16, -8); var p := Vector3(0, 10, 95)
+		match Dev.opt("cam"):
+			"side": p = Vector3(95, 25, 20)
+			"far": p = Vector3(70, 45, 130); at = Vector3(0, 22, 0)
+			"top": p = Vector3(0, 130, 40); at = Vector3.ZERO
+			"close": p = Vector3(14, 8, 34)
+			"orbit": p = Vector3(cos(t * .3) * 80, 22, sin(t * .3) * 80)
+			"focus":
+				at = b.focus.global_position if b and is_instance_valid(b) and b.focus else at; p = at + Vector3(10, 5, 16)
+		cam.look_at_from_position(p, at)
+	if not is_instance_valid(b): return
+	if Dev.opt("cam", "player") == "player" and not Dev.bot: var d: Vector3 = b.center() - Game.player.aim_from(); Game.player.yaw = atan2(-d.x, -d.z); Game.player.pitch = atan2(d.y, Vector2(d.x, d.z).length())
+func _physics_process(_d: float) -> void:
+	if not is_instance_valid(b) or b.dead: return
+	if Dev.args.has("next") and t > float(Dev.args.next): Dev.args.next = str(t + float(Dev.opt("every", "8"))); b.mode = "fight"; if b.phase < 2: b.next_phase()
+	if Dev.args.has("die") and t > float(Dev.args.die): b.die()
+	if Dev.args.has("dps"): Combat.damage(b, Hit.make(float(Dev.args.dps) / 60.0, "test", b.center()))

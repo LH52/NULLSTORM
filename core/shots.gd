@@ -132,20 +132,24 @@ func _near_path(s: Shot, to: Vector3):
 func _hit(s: Shot, p: Vector3) -> Hit:
 	var h := Hit.make(s.damage, s.source, p, s.vel.normalized()); h.element = s.element; h.knock = s.knock; h.proc = s.proc; h.depth = s.depth; return h
 func _boom_or_hit_player(s: Shot, p: Vector3, pl) -> void:
-	if s.blast <= 0.0: pl.hurt(s.damage, s.pos - s.vel.normalized() * 3.0)
+	if s.blast <= 0.0: pl.hurt(s.damage, s.pos - s.vel.normalized() * 3.0, _by(s))
 	if s.on_hit.is_valid(): s.on_hit.call(s, pl, p, -s.vel.normalized())
 	_end(s, p)
+func _by(s: Shot) -> String:      # who fired it, for the death screen
+	if s.source != "": return s.source
+	if not is_instance_valid(s.owner_node): return ""
+	return str(s.owner_node.get("title")) if s.owner_node.get("title") else str(s.owner_node.get("id"))
 func _end(s: Shot, p: Vector3) -> void:
 	if s.dead: return
 	s.dead = true
 	if s.blast > 0.0:
 		FX.explosion(p, s.color, s.blast)
 		if s.friendly: Combat.blast(p, s.blast, _hit(s, p))
-		elif is_instance_valid(Game.player) and Game.player.center().distance_to(p) < s.blast + 0.5: Game.player.hurt(s.damage, p)
+		elif is_instance_valid(Game.player) and Game.player.center().distance_to(p) < s.blast + 0.5: Game.player.hurt(s.damage, p, _by(s))
 	if s.on_end.is_valid(): s.on_end.call(s, p)
 
 func _process(_d: float) -> void:
-	var n := {}; var ti := 0; var f := Engine.get_physics_interpolation_fraction(); var dt := 1.0 / Engine.physics_ticks_per_second; var cam := get_viewport().get_camera_3d()
+	var n := {}; var ti := 0; var f := Engine.get_physics_interpolation_fraction(); var dt := Engine.time_scale / Engine.physics_ticks_per_second; var cam := get_viewport().get_camera_3d()
 	for l in LOOKS: n[l] = 0
 	if cam:
 		for s: Shot in list:
@@ -161,6 +165,6 @@ func _process(_d: float) -> void:
 			if s.trail and ti < MAX:
 				var len := minf(sp * 0.07, sp * s.age) + 0.01; var side := d.cross(cam.global_position - p).normalized()
 				var c := p - d * len * 0.5
-				_trail.set_instance_transform(ti, Transform3D(Basis(side * 0.45 * s.size, side.cross(d), d * len * -1.0), c)); _trail.set_instance_color(ti, s.color); ti += 1
+				_trail.set_instance_transform(ti, Transform3D(Basis(side * 0.45 * s.size, side.cross(d), d * len * -1.0), c)); _trail.set_instance_color(ti, s.color * clampf((cam.global_position.distance_to(c) - 1.5) / 6.0, 0.0, 1.0)); ti += 1
 	for l in LOOKS: _mm[l].visible_instance_count = n[l]
 	_trail.visible_instance_count = ti
