@@ -5,7 +5,7 @@
 A first-person movement shooter roguelite in neon space, made with Godot 4.8 for Windows. Wall run, grapple, slam, punch shots back and stack upgrades until the build gets ridiculous.
 
 ![The Shattered Orbit](docs/orbit.png)
-![The Chrome Hive](docs/hive.png)
+![Ouroboros in the Neon Abyss](docs/abyss.png)
 ![Helios](docs/helios.png)
 ![The Null](docs/null.png)
 
