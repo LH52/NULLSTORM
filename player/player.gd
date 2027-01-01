@@ -352,7 +352,7 @@ func _move(dt: float, quick: float) -> void:
 	elif not _wall(dt): _air(dt)
 	_step_body(dt, quick)
 func _ground(dt: float) -> void:
-	var n := get_floor_normal(); var sp := velocity.length(); var h := _flat(velocity)
+	var n := _floor_n(); var sp := velocity.length(); var h := _flat(velocity)
 	h = h.normalized() * sp if h.length() > 0.01 else Vector3.ZERO
 	var run := _run()
 	if sliding:
@@ -434,7 +434,7 @@ func _step_body(dt: float, quick: float) -> void:
 	if on and was and moved.length() < mine.length() * dt * quick * 0.25 and get_slide_collision_count() > 1: velocity = velocity.limit_length(moved.length() / (dt * quick) + 3.0)
 func _landed() -> void:
 	var hit := _fall; _land_t = 0.0; _jump_cut = false; climbing = false; _stop_wall()
-	var n := get_floor_normal(); var h := _flat(velocity)
+	var n := _floor_n(); var h := _flat(velocity)
 	if slamming: _slam_land()
 	else:
 		if hit > 6.0: Audio.play("land_hard" if hit > 30.0 else "land", null, randf_range(0.95, 1.05), clampf(hit * 0.4 - 12.0, -10.0, 0.0))
@@ -513,9 +513,11 @@ func _dash() -> void:
 	for s: Shot in Shots.list:
 		if not s.friendly and not s.dead and s.pos.distance_squared_to(center()) < 12.0: close += 1
 	if close > 0: gain_focus(0.12); Style.add(20.0 + close * 5.0, "PHASED"); FX.ring(center(), Color(0.7, 0.9, 1), 4.0, 0.3, dir)
+func _floor_n() -> Vector3:       # get_floor_normal() is zero in the step after leaving the floor
+	var n := get_floor_normal(); return n if n.length_squared() > 0.5 else _up
 func _dash_step(dt: float) -> void:
 	_dash_t -= dt
-	if _grounded: velocity = _dash_dir.slide(get_floor_normal()).normalized() * _dash_v
+	if _grounded: velocity = _dash_dir.slide(_floor_n()).normalized() * _dash_v
 	else: velocity = _dash_dir * _dash_v
 	if _dash_t <= 0.0: _end_dash()
 func _end_dash() -> void:

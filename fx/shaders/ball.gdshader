@@ -6,7 +6,7 @@ varying vec3 v_n; varying flat vec4 v_c; varying flat float v_t; varying flat fl
 float field(vec3 n, float s, float age) { return n3(n * 2.3 + s * 7.0 + up_dir * -age * 1.6) * 0.62 + n3(n * 5.5 - s * 3.0 - up_dir * age * 3.0) * 0.38; }
 void vertex() {
 	float age = now - INSTANCE_CUSTOM.x; float t = age / INSTANCE_CUSTOM.y; vec3 a = MODEL_MATRIX[0].xyz; vec3 wp = MODEL_MATRIX[3].xyz;
-	if (age < 0.0 || t >= 1.0 || distance(CAMERA_POSITION_WORLD, wp) < a.x * 1.15) VERTEX = gone();
+	if (age < 0.0 || t >= 1.0 || distance(CAMERA_POSITION_WORLD, wp) < a.x * 1.9) VERTEX = gone();
 	else {
 		vec3 n = normalize(VERTEX); float e = 1.0 - exp(-t * a.y); float f = field(n, INSTANCE_CUSTOM.z, age);
 		wp += n * a.x * e * (0.55 + f * 0.95) + up_dir * a.z * t * t; v_n = n; v_br = COLOR.a; v_c = vec4(lin(COLOR.rgb), INSTANCE_CUSTOM.z); v_t = t; v_age = age;

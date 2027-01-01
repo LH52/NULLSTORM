@@ -2,7 +2,7 @@ shader_type canvas_item;
 render_mode unshaded;
 // The last look of the 3D picture, below the UI. Everything here runs in real time
 global uniform vec4 accent_a : source_color; global uniform vec4 accent_b : source_color; global uniform float beat; global uniform float intensity;
-uniform sampler2D scr : hint_screen_texture, repeat_disable, filter_linear;
+uniform sampler2D scr : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 uniform sampler2D noise_a : repeat_enable, filter_linear_mipmap;
 uniform vec4 waves[8]; uniform int wave_n = 0;              // center uv, radius (in screen heights), strength
 uniform vec4 flash = vec4(0.0);
@@ -26,13 +26,16 @@ void fragment() {
 	}
 	uv = (uv - 0.5) * (1.0 - punch * 0.06) + 0.5;
 	// one loop makes both the motion streaks and the split of colors
-	vec3 col; float edge = smoothstep(0.12, 0.8, r); float am = (blur * 0.11 + punch * 0.12) * edge + chr * (0.25 + r * 0.9);
-	if (am < 0.0008) col = texture(scr, uv).rgb;
+	vec3 col; float edge = smoothstep(0.12, 0.8, r); float am = (blur * 0.075 + punch * 0.12) * edge + chr * (0.25 + r * 0.9);
+	if (am < 0.0008) col = textureLod(scr, uv, 0.0).rgb;
 	else {
 		vec3 sum = vec3(0.0); vec3 ws = vec3(0.0); float j = fract(52.98 * fract(dot(FRAGCOORD.xy, vec2(0.0671, 0.00584)))) - 0.5; float cs = clamp(chr * (0.25 + r * 0.9) / am, 0.0, 1.0);
-		for (int i = 0; i < taps; i++) { float x = (float(i) + 0.5 + j * 0.9) / float(taps); vec3 sp = mix(vec3(1.0), clamp(vec3(1.5 - abs(x - 0.0) * 3.0, 1.5 - abs(x - 0.5) * 4.0, 1.5 - abs(x - 1.0) * 3.0), 0.0, 1.0), cs); sum += texture(scr, uv - dir * inv * am * (x - 0.5)).rgb * sp; ws += sp; }
+		for (int i = 0; i < taps; i++) { float x = (float(i) + 0.5 + j * 0.9) / float(taps); vec3 sp = mix(vec3(1.0), clamp(vec3(1.5 - abs(x - 0.0) * 3.0, 1.5 - abs(x - 0.5) * 4.0, 1.5 - abs(x - 1.0) * 3.0), 0.0, 1.0), cs); sum += textureLod(scr, uv - dir * inv * am * (x - 0.5), 0.0).rgb * sp; ws += sp; }
 		col = sum / max(ws, vec3(0.001));
 	}
+	// the eye closes when most of the picture is bright, so that enemies stay readable in any fireworks
+	vec3 m9 = vec3(0.0); for (int i = 0; i < 5; i++) m9 += textureLod(scr, vec2(0.5) + vec2(float(i % 2) - 0.5, float(i / 2 % 2) - 0.5) * (i == 4 ? 0.0 : 0.5), 7.0).rgb;
+	float av = dot(m9 * 0.2, vec3(0.2126, 0.7152, 0.0722)); float shut = smoothstep(0.26, 0.8, av); col = pow(max(col, vec3(0.0)), vec3(1.0 + shut * 1.1)) * (1.0 - shut * 0.28);
 	float l = dot(col, vec3(0.2126, 0.7152, 0.0722)); float mx = max(col.r, max(col.g, col.b)); float cs2 = mx - min(col.r, min(col.g, col.b));
 	col = mix(vec3(l), col, sat);
 	if (focus > 0.001) { float keep = max(smoothstep(0.22, 0.6, cs2), smoothstep(0.6, 0.9, l)); vec3 cold = mix(vec3(l), vec3(0.32, 0.62, 1.0) * l * 1.25, 0.65) * 0.72; vec3 f = mix(cold, col * 1.18, keep); f *= 1.0 - smoothstep(0.35, 1.05, r) * 0.55; col = mix(col, f, focus); }

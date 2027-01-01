@@ -14,12 +14,12 @@ void vertex() {
 		float e = 1.0 - pow(1.0 - t, 3.0);
 		vec3 wp = MODEL_MATRIX[3].xyz + MODEL_MATRIX[1].xyz * (1.0 - exp(-age * 3.0)) / 3.0;
 		vec3 vp = (VIEW_MATRIX * vec4(wp, 1.0)).xyz; float d = max(0.05, -vp.z);
-		float s = min(mix(a.x, a.y, e), d * 0.9);                         // never covers the whole screen
+		float s = min(mix(a.x, a.y, e), d * 0.62); float big = s / d;                         // never covers the whole screen
 		float r = a.z + (INSTANCE_CUSTOM.w > 1.5 && INSTANCE_CUSTOM.w < 2.5 ? age * (h1(INSTANCE_CUSTOM.z) - 0.5) : 0.0);
 		vec2 q = (UV * 2.0 - 1.0) * vec2(c.x, 1.0); q = mat2(vec2(cos(r), sin(r)), vec2(-sin(r), cos(r))) * q;
 		vp.xy += q * s; vp.z += min(s * 0.35, d * 0.4);
 		VERTEX = vp; NORMAL = vec3(0.0, 0.0, 1.0); v_pos = vp;
-		v_col = vec4(lin(COLOR.rgb), COLOR.a * smoothstep(0.1, 0.8, d)); v_a = vec4(t, INSTANCE_CUSTOM.z, INSTANCE_CUSTOM.w, c.z); UV2 = vec2(c.y, age);
+		v_col = vec4(lin(COLOR.rgb), COLOR.a * smoothstep(0.1, 0.8, d) * mix(1.0, 0.4, smoothstep(0.22, 0.62, big))); v_a = vec4(t, INSTANCE_CUSTOM.z, INSTANCE_CUSTOM.w, c.z); UV2 = vec2(c.y, age);
 	}
 }
 void fragment() {

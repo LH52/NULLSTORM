@@ -50,6 +50,10 @@ func _gifts() -> void:
 	for u in str(opt("upgrades", "")).split(",", false):
 		for i in (int(u.get_slice(":", 1)) if ":" in u else 1): UpgradeDB.take(u.get_slice(":", 0))
 	Game.player.god = args.has("god")
+	for w in Game.player.weapons: w.level = int(opt("level", str(w.level)))
+	if args.has("pausetest"):
+		await get_tree().create_timer(9.0).timeout; main.pause(true); await get_tree().process_frame; var a := _where(); await get_tree().create_timer(3.0).timeout; var b := _where()
+		print("LOG pause: %d things, %s" % [a.size(), "all still" if a == b else "MOVED"]); main.pause(false); await get_tree().create_timer(1.0).timeout; print("LOG after pause: %s" % ("moving again" if _where() != a else "STUCK"))
 	if args.has("event"): get_tree().create_timer(4.0).timeout.connect(func(): Game.arena.start_event(args.event))
 func _process(_delta: float) -> void:
 	if not on: return
@@ -90,6 +94,8 @@ func _hold(a: String, o: bool) -> void:
 	else: Input.action_release(a)
 func _tap(a: String) -> void:
 	Input.action_press(a); await get_tree().create_timer(0.1).timeout; Input.action_release(a)
+func _where() -> Array:
+	return [Game.player.position, Game.player.hp] + Game.enemies.filter(func(e): return is_instance_valid(e)).map(func(e): return e.position) + range(Swarm.count()).map(func(i): return Swarm.position_of(i))
 func _check() -> void:
 	var n := 0; var bad := 0
 	for f in _all("res://"):

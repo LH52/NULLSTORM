@@ -322,7 +322,7 @@ func _on_overdrive() -> void:
 	_od_start = 1.0; punch(.9); shake(.6); chroma(.8)
 	if is_instance_valid(Game.player): var p: Vector3 = Game.player.center(); sphere(p, Game.accent_b, 16.0, .6); ring(p - Game.up * .9, Game.accent_b, 22.0, .7, Game.up); _sparks(p, Game.accent_b, 48, 26.0, .9, .04); light(p, Game.accent_b, 9.0, 30.0, .6)
 func _on_hurt(amount: float, from: Vector3) -> void:
-	var s := clampf(.45 + amount / 45.0, .45, 1.0); _hurt_s = maxf(_hurt_s, s); chroma(s); shake(.2 + s * .3); glitch(s * .4, .18)
+	var s := clampf(.45 + amount / 45.0, .45, 1.0); _hurt_s = maxf(_hurt_s, s); chroma(s); shake(.2 + s * .3); glitch(s * .22, .12)
 	if is_instance_valid(_cam): var l := _cam.global_basis.inverse() * (from - _cam.global_position); _hurt = Vector2(l.x, l.z).normalized()
 func _on_parry(pos: Vector3, n: int) -> void:
 	var c := Color(1, .85, .3); var f := pos; if is_instance_valid(_cam): f = pos - _cam.global_basis.z * 1.5

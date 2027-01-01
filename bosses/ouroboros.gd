@@ -157,7 +157,7 @@ func begin_shift(p: int) -> float:
 			var s: SerpentParts.Snake = kids[k]; main.segs.append_array(s.segs); s.segs = []; s.head.enable(false); s.throat.enable(false); melt(s.head.mesh, .5); melt(s.throat.mesh, .5); var j: Node3D = s.jaw; get_tree().create_timer(.5, false).timeout.connect(j.hide); FX.explosion(s.head.global_position, color, 12.0)
 		snakes = [main]; _great_ring(); main.snap = 1.2
 		for i in main.segs.size(): after(.3 + i * .05, strip.bind(main.segs[i], true)))
-	after(3.4, func(): color = Color(1, .15, .45); FX.ring(Vector3.UP, color, 70.0, 1.0); Audio.play("boss_roar"); m_flesh.set_shader_parameter("glow", 1.9); m_armor.set_shader_parameter("col_a", Color(1, .1, .4)); m_armor.set_shader_parameter("col_b", Color(1, .6, .1)))
+	after(3.4, func(): color = Color(1, .15, .45); FX.ring(Vector3.UP, color, 70.0, 1.0); Audio.play("boss_roar"); m_flesh.set_shader_parameter("glow", 1.35); m_armor.set_shader_parameter("col_a", Color(1, .1, .4)); m_armor.set_shader_parameter("col_b", Color(1, .6, .1)))
 	speed_mult = 1.15; return 4.8
 func _rest(segs: Array) -> PackedVector3Array:
 	var o := PackedVector3Array(); var l := segs.duplicate(); l.reverse(); o.append(l[0].global_position + l[0].global_basis.z * 40.0)

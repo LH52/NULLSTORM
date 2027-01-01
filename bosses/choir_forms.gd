@@ -23,7 +23,7 @@ static func form(id: String) -> Array:       ## [position texture, direction tex
 		"cloud":
 			for i in n: var v := Vector3(g.randfn(), g.randfn(), g.randfn()).normalized(); put.call(i, v * g.randf_range(95, 190) + Vector3.UP * 40, v, .6)
 		"sphere":
-			var main := int(n * .84); var s := sqrt(4.0 * PI * 18 * 18 / main) * .52
+			var main := int(n * .84); var s := sqrt(4.0 * PI * 18 * 18 / main) * .62
 			for i in n:
 				if i < main:
 					var v := fib(i, main); var hole := 0.0
@@ -38,12 +38,12 @@ static func form(id: String) -> Array:       ## [position texture, direction tex
 					var nrm := Vector3(-(BossFace.depth(u + e, v) - z) / e, -(BossFace.depth(u, v + e) - z) / e, 1.3).normalized(); var k := 1.0 if BossFace.eye(u, v) > .35 else 0.0
 					if absf(u) < .42 and v < -.44 and v > -.56: k = 3.0
 					elif absf(u) < .8 and v <= -.56: k = 2.0
-					put.call(i, Vector3(u * 25.0, v * 30.0, z * 17.0 - 9.0), nrm, 50.0 / nx * .56, k)
+					put.call(i, Vector3(u * 25.0, v * 30.0, z * 17.0 - 9.0), nrm, 50.0 / nx * .68, k)
 				else: var a := PI * g.randf_range(-.15, 1.15); var q := Vector3(cos(a), sin(a), 0); var r := g.randf_range(0, 1); put.call(i, q * Vector3(31.0, 38.0, 0) * (1.0 + .5 * r * r) + Vector3(0, -2, -6 - r * 8), (q + Vector3(0, 0, .5)).normalized(), 1.1 - r * .6, 11.9 - 11.9)
 		"hand", "fist", "hands":
 			var two := id == "hands"; var c := n / 2 if two else n; var caps := _hand(id == "fist"); var total := 0.0
 			for k in caps: total += (k[0] as Vector3).distance_to(k[1]) * (k[2] + k[3]) + k[2] * k[2] * 1.5
-			var i := 0; var s := sqrt(total * PI / c) * .6
+			var i := 0; var s := sqrt(total * PI / c) * .72
 			for ki in caps.size():
 				var k: Array = caps[ki]; var a: Vector3 = k[0]; var b: Vector3 = k[1]; var m := int(c * (a.distance_to(b) * (k[2] + k[3]) + k[2] * k[2] * 1.5) / total) if ki < caps.size() - 1 else c - i; var ax := BossFX.along(a, b)
 				for j in m:

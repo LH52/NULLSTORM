@@ -57,11 +57,11 @@ func build() -> void:
 func _exit_tree() -> void: super(); _env(1.0)
 func _env(x: float) -> void: if env: env.background_energy_multiplier = env_old[0] * x; env.ambient_light_energy = env_old[1] * lerpf(1.0, x, .6)
 func _pillar(p: Vector3, i: int) -> void:
-	var b := AnimatableBody3D.new(); b.sync_to_physics = false; b.collision_layer = 1; b.collision_mask = 0; var h := 17.0 + 4.0 * (i % 3); var c := CollisionShape3D.new(); c.shape = CylinderShape3D.new(); c.shape.radius = 3.3; c.shape.height = h; b.add_child(c)
+	var b := AnimatableBody3D.new(); b.sync_to_physics = false; b.collision_layer = 1; b.collision_mask = 0; var h := 13.0 + 3.0 * (i % 3); var c := CollisionShape3D.new(); c.shape = CylinderShape3D.new(); c.shape.radius = 3.3; c.shape.height = h; b.add_child(c)
 	var k := BossMesh.new(); var g := RandomNumberGenerator.new(); g.seed = i; var r := []
 	for y in 6: r.append(BossMesh.ngon(6, 3.9 - .25 * y + g.randf() * .5, 3.9 - .25 * y + g.randf() * .5, (y / 5.0 - .5) * h, Vector3(g.randf() - .5, g.randf() - .5, 0) * .7, y * .12))
-	k.xf = Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3.ZERO); k.loft(r, [Color(0, 0, .3, .5), Color(.0, 1, .1, 1), Color(0, 0, .3, .5), Color(.18, 1, .4, 1), Color(0, 0, .4, .6)]); k.crystal(Transform3D(Basis(), Vector3(0, 0, h * .5)) * Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO), 6, 2.6, 1.0, .5, Color(.5, 0, .5, 0), Color(.7, 0, .5, 0))
-	var m := BossFX.inst(k.commit(), BossFX.mat("armor", {"col_a": Color(1, .4, .05), "col_b": Color(1, .1, .03), "base": Color(.03, .025, .035), "panel": .4}), b); model.add_child(b); b.position = p + Vector3.DOWN * 40
+	k.xf = Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3.ZERO); k.loft(r, [Color(0, 0, .3, .5), Color(.0, 0, .2, 1), Color(0, 0, .3, .5), Color(.03, 1, .4, 1), Color(0, 0, .4, .6)]); k.crystal(Transform3D(Basis(), Vector3(0, 0, h * .5)) * Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO), 6, 2.6, 1.0, .5, Color(.5, 0, .5, 0), Color(.7, 0, .5, 0))
+	var m := BossFX.inst(k.commit(), BossFX.mat("armor", {"col_a": Color(1, .4, .05), "col_b": Color(1, .1, .03), "base": Color(.05, .04, .055), "panel": .25, "glow": .6}), b); model.add_child(b); b.position = p + Vector3.DOWN * 40
 	pillars.append({"body": b, "mesh": m, "hook": hook(b, Vector3(0, h * .5 + 1.5, 0)), "at": p, "h": h, "hp": 1.0, "y": -40.0, "goal": -40.0})
 func raise_pillars() -> void:
 	for x in pillars:
@@ -156,7 +156,7 @@ func begin_shift(p: int) -> float:
 		after(1.2, func(): FX.shatter(at + Vector3.BACK * size, Color(1, .6, .1), 16.0); FX.explosion(at + pivot.global_basis.z, color, 20.0); Audio.play("glass", at); melt(upper, 1.3); melt(lower, 1.0); melt(rays, 2.2, .4); create_tween().tween_property(visage, "scale", Vector3.ONE * 1.5, 1.3))
 		after(2.4, func(): eye_goal = 1.0; m_sun.set_shader_parameter("anger", 1.0); Audio.play("boss_eye", at); Audio.play("boss_roar", at); FX.distort(at, 60, 1.0); FX.shake(.9); raise_pillars())
 		return 4.2
-	nova = true; nova_t = 0.0; tries = 0; eye_goal = 0.0; goal = Vector3(0, 30, 0); pace = 1.4; size_goal = 23.0; see = .6; core.show(); core_hook.enable(true); sun.enable(false); eye_part.enable(false); raise_pillars()
+	visage.hide(); rays.hide(); nova = true; nova_t = 0.0; tries = 0; eye_goal = 0.0; goal = Vector3(0, 30, 0); pace = 1.4; size_goal = 23.0; see = .6; core.show(); core_hook.enable(true); sun.enable(false); eye_part.enable(false); raise_pillars()
 	Events.announce.emit("SUPERNOVA", "GRAPPLE INTO THE CORE", Color(.7, .9, 1)); return 60.0
 func _nova(delta: float) -> void:                   # 9 seconds to reach the core, else it bursts
 	nova_t += delta; var k := clampf(nova_t / 9.0, 0, 1); core.set_i("charge", k); size_goal = 23.0 + 5.0 * k; white = maxf(white, k * .25); FX.shake(.1 + k * .25); see = .6 + .25 * sin(nova_t * 6.0)

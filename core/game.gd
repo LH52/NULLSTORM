@@ -29,7 +29,7 @@ func new_run(config: Dictionary) -> void:
 func playing() -> bool: return state == State.PLAY
 func depth() -> float:               ## 0 at the start, +1 for each room, keeps growing in endless loops
 	return run.get("loop", 0) * 20.0 + run.get("sector", 0) * 4.0 + run.get("room", 0) if run else 0.0
-func enemy_hp_mult() -> float: return (1.0 + depth() * 0.14 + pow(depth() * 0.07, 2.2)) * (1.0 + run.get("collapse", 0) * 0.12)
+func enemy_hp_mult() -> float: return (1.0 + depth() * 0.16 + pow(depth() * 0.09, 2.4)) * (1.0 + run.get("collapse", 0) * 0.12)
 func enemy_damage_mult() -> float: return (1.0 + depth() * 0.045) * (1.0 + run.get("collapse", 0) * 0.1)
 func add_credits(n: int) -> void:
 	run.credits += n

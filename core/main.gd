@@ -17,10 +17,12 @@ func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	ui = load("res://ui/ui.gd").new(); add_child(ui)
 	director = Director.new(); director.process_mode = PROCESS_MODE_PAUSABLE; add_child(director)
+	add_child(Mastery.new())
 	Events.request_start_run.connect(start_run); Events.request_resume.connect(func(): pause(false)); Events.request_abandon.connect(abandon); Events.request_menu.connect(menu)
 	Events.player_died.connect(_died)
 	Events.enemy_killed.connect(func(e, _h): Game.add_credits(int(ceil(e.credits * (2 if Game.arena and Game.arena.kind == "horde" else 1) * Game.player.stats.v("credits")))))
 	get_tree().auto_accept_quit = true
+	if DisplayServer.get_name() != "headless" and (not Dev.on or Dev.args.has("warm")): var w := Warmup.new(); add_child(w); await w.done; w.queue_free()
 	menu()
 	Dev.main_ready(self)
 func _unhandled_input(e: InputEvent) -> void:

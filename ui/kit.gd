@@ -54,7 +54,7 @@ static func shade(ci: CanvasItem, r: Rect2, alpha := 0.6) -> void:
 	if _blob == null:
 		var g := Gradient.new(); g.offsets = PackedFloat32Array([0.0, 0.45, 1.0]); g.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.75), Color(1, 1, 1, 0)])
 		_blob = GradientTexture2D.new(); _blob.gradient = g; _blob.fill = GradientTexture2D.FILL_RADIAL; _blob.fill_from = Vector2(0.5, 0.5); _blob.fill_to = Vector2(1.0, 0.5); _blob.width = 128; _blob.height = 128
-	ci.draw_texture_rect(_blob, r, false, Color(0.01, 0.0, 0.04, alpha))
+	ci.draw_texture_rect(_blob, r, false, Color(0.01, 0.0, 0.04, alpha * 0.55))
 static func width(s: String, size: int, font: Font = null) -> float: return (font if font else BOLD).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 ## Small spaced capitals
 static func label(ci: CanvasItem, p: Vector2, s: String, size := 16, col := DIM, al := L, space := 0.16) -> float:

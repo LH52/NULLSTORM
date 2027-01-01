@@ -133,12 +133,12 @@ void fragment(){
 #elif SECTOR == 3
 	base = mix(vec3(.006, .004, .004), vec3(.050, .034, .030), pt.y); metal = .1; rough = .45 + pt.w;
 #else
-	base = mix(vec3(.006, .006, .012), vec3(.018, .017, .03), pt.y); metal = .6; rough = .09 + pt.w; if (kind == 2 || kind == 1){ base = vec3(.34, .33, .40) * pt.y; metal = .0; rough = .35; }
+	base = mix(vec3(.006, .006, .012), vec3(.018, .017, .03), pt.y); metal = .6; rough = .09 + pt.w; if (kind == 2 || kind == 1){ base = vec3(.17, .165, .21) * pt.y; metal = .0; rough = .35; }
 #endif
 	float calm = top ? .55 : .8;
 	em += lc * pt.x * live * calm * (.35 + .65 * far) * 1.5;
 	float es = (kind == 2 ? .7 : 1.) * cu.z * (1. + beat * .5 * (.4 + w_wake) + ring * 2.);
-	em += ec * (e1 * 3.2 + e2 * .42 + e3 * .05) * es;
+	em += ec * (e1 * 2.3 + e2 * .3 + e3 * .04) * es;
 	if (kind == 1 && !top){                       // wall-run walls: arrows racing along them, brighter when you are close
 		vec2 w = abs(n.x) > abs(n.z) ? vec2(lpos.z, lpos.y) : vec2(lpos.x, lpos.y); if (UV2.x < .5) w.x = abs(ln.x) > .5 ? lpos.z : lpos.x;
 		float band = smoothstep(hs.y * .55, hs.y * .45, abs(w.y)); float ch = fract((w.x - abs(w.y) * .8 - w_flow * 5.) / 5.); float afw = fwidth(w.x) / 5. + .01;
@@ -161,6 +161,7 @@ void fragment(){
 	}
 	float dk = w_dark; em *= mix(1., .12 + e1 * .9 + exp(-pd * .3) * .6, dk);
 	base *= 1. - dk * .8;
-	ALBEDO = base; METALLIC = metal; ROUGHNESS = clamp(rough, .06, 1.); SPECULAR = .5; EMISSION = clamp(em, vec3(0.), vec3(14.));
+	em *= .3 + .7 * smoothstep(1., 11., dist);          // what is right in front of the eyes must not blind
+	ALBEDO = base; METALLIC = metal; ROUGHNESS = clamp(rough, .06, 1.); SPECULAR = .5; EMISSION = clamp(em, vec3(0.), vec3(6.));
 #endif
 }

@@ -4,8 +4,8 @@ const LOOKS := [      # key light, fill light, fog, ambient, exposure, contrast,
 	{"key": Color(0.55, 0.75, 1.0), "key_e": 0.55, "key_dir": Vector3(-0.5, -1.0, -0.35), "rim": Color(1.0, 0.15, 0.7), "rim_e": 0.9, "rim_dir": Vector3(0.7, -0.25, 0.6), "fog": Color(0.07, 0.03, 0.13), "fog_d": 0.0035, "amb": Color(0.16, 0.14, 0.32), "amb_e": 0.9, "vol": Color(0.10, 0.03, 0.14), "a": Color(0.0, 0.85, 1.0), "b": Color(1.0, 0.04, 0.55)},
 	{"key": Color(1.0, 0.74, 0.42), "key_e": 1.3, "key_dir": Vector3(0.75, -0.42, 0.55), "rim": Color(0.45, 0.25, 1.0), "rim_e": 0.7, "rim_dir": Vector3(-0.6, -0.5, -0.7), "fog": Color(0.07, 0.04, 0.10), "fog_d": 0.0018, "amb": Color(0.20, 0.13, 0.34), "amb_e": 0.8, "vol": Color(0.05, 0.025, 0.08), "a": Color(1.0, 0.62, 0.10), "b": Color(0.52, 0.16, 1.0)},
 	{"key": Color(0.90, 1.0, 0.95), "key_e": 1.0, "key_dir": Vector3(0.15, -1.0, -0.25), "rim": Color(0.45, 1.0, 0.1), "rim_e": 0.6, "rim_dir": Vector3(-0.6, 0.35, 0.6), "fog": Color(0.035, 0.055, 0.05), "fog_d": 0.0026, "amb": Color(0.20, 0.25, 0.23), "amb_e": 0.5, "vol": Color(0.03, 0.07, 0.02), "a": Color(0.42, 1.0, 0.05), "b": Color(0.85, 1.0, 0.92)},
-	{"key": Color(1.0, 0.42, 0.12), "key_e": 3.4, "key_dir": Vector3(-0.24, -0.40, 0.95), "rim": Color(0.8, 0.08, 0.12), "rim_e": 0.5, "rim_dir": Vector3(0.6, -0.6, -0.6), "fog": Color(0.16, 0.035, 0.01), "fog_d": 0.0034, "amb": Color(0.30, 0.10, 0.07), "amb_e": 0.75, "vol": Color(0.12, 0.025, 0.006), "a": Color(1.0, 0.36, 0.02), "b": Color(1.0, 0.03, 0.10)},
-	{"key": Color(0.90, 0.84, 1.0), "key_e": 2.2, "key_dir": Vector3(0.05, -0.5, 0.9), "rim": Color(0.42, 0.16, 1.0), "rim_e": 1.1, "rim_dir": Vector3(0.5, -0.5, -0.8), "fog": Color(0.035, 0.025, 0.08), "fog_d": 0.0022, "amb": Color(0.16, 0.13, 0.30), "amb_e": 0.8, "vol": Color(0.03, 0.02, 0.07), "a": Color(0.86, 0.82, 1.0), "b": Color(0.46, 0.10, 1.0)},
+	{"key": Color(1.0, 0.42, 0.12), "key_e": 2.6, "key_dir": Vector3(-0.24, -0.40, 0.95), "rim": Color(0.8, 0.08, 0.12), "rim_e": 0.5, "rim_dir": Vector3(0.6, -0.6, -0.6), "fog": Color(0.16, 0.035, 0.01), "fog_d": 0.0034, "amb": Color(0.30, 0.10, 0.07), "amb_e": 0.75, "vol": Color(0.12, 0.025, 0.006), "a": Color(1.0, 0.36, 0.02), "b": Color(1.0, 0.03, 0.10)},
+	{"key": Color(0.90, 0.84, 1.0), "key_e": 1.5, "key_dir": Vector3(0.05, -0.5, 0.9), "rim": Color(0.42, 0.16, 1.0), "rim_e": 1.1, "rim_dir": Vector3(0.5, -0.5, -0.8), "fog": Color(0.035, 0.025, 0.08), "fog_d": 0.0022, "amb": Color(0.16, 0.13, 0.30), "amb_e": 0.8, "vol": Color(0.03, 0.02, 0.07), "a": Color(0.86, 0.82, 1.0), "b": Color(0.46, 0.10, 1.0)},
 ]
 static var _shaders := {}
 static var _mms := {}              ## far scenery is computed once per session
@@ -64,7 +64,7 @@ func _environment(kind: String) -> void:
 	env = Environment.new(); var sky := Sky.new(); sky.sky_material = material("sky", sector, quality); sky.radiance_size = Sky.RADIANCE_SIZE_128 if quality >= 1 else Sky.RADIANCE_SIZE_64; sky.process_mode = Sky.PROCESS_MODE_QUALITY
 	env.background_mode = Environment.BG_SKY; env.sky = sky; env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = look.amb; env.ambient_light_energy = look.amb_e; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_exposure = 1.0; env.tonemap_white = 7.0
-	env.glow_enabled = true; env.glow_normalized = false; env.glow_intensity = 0.55; env.glow_strength = 1.0; env.glow_bloom = 0.02; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE; env.glow_hdr_threshold = 1.0; env.glow_hdr_scale = 1.6; env.glow_hdr_luminance_cap = 9.0
+	env.glow_enabled = true; env.glow_normalized = false; env.glow_intensity = 0.4; env.glow_strength = 1.0; env.glow_bloom = 0.02; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE; env.glow_hdr_threshold = 1.0; env.glow_hdr_scale = 1.6; env.glow_hdr_luminance_cap = 5.0
 	for i in 7: env.set_glow_level(i, [0.0, 0.7, 0.8, 0.6, 0.45, 0.3, 0.0][i] if quality >= 1 else [0.0, 0.8, 0.8, 0.5, 0.0, 0.0, 0.0][i])
 	env.fog_enabled = true; env.fog_light_color = look.fog; env.fog_light_energy = 1.0; env.fog_density = look.fog_d; env.fog_sky_affect = 0.0; env.fog_sun_scatter = 0.0
 	env.adjustment_enabled = true; env.adjustment_contrast = 1.06; env.adjustment_saturation = 1.12
@@ -86,7 +86,7 @@ func frame(delta: float) -> void:
 	if cam: rs.global_shader_parameter_set("w_cam", cam.global_position)
 	rs.global_shader_parameter_set("w_wake", wake); rs.global_shader_parameter_set("w_flow", flow); rs.global_shader_parameter_set("w_dark", dark); rs.global_shader_parameter_set("w_mad", mad); rs.global_shader_parameter_set("w_boss", boss)
 	var lit := (1.0 - dark * 0.93) * (1.0 + wake * 0.35)
-	env.glow_intensity = 0.55 + wake * 0.18
+	env.glow_intensity = 0.4 + wake * 0.12
 	env.adjustment_saturation = 1.12 + wake * 0.10
 	sun.light_energy = look.key_e * lit * (1.0 - boss * 0.25); rim.light_energy = look.rim_e * lit * (1.0 + boss * 0.8)
 	env.ambient_light_energy = look.amb_e * (1.0 - dark * 0.85) * (1.0 + wake * 0.3)

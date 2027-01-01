@@ -9,7 +9,7 @@ var at := Vector3(0, 44, -60)
 var goal := Vector3(0, 30, -44)
 var pace := 1.2
 var size := .5
-var size_goal := 13.0
+var size_goal := 16.0
 var open := 0.0
 var open_goal := 0.0
 var gaze := Vector2.ZERO
@@ -41,7 +41,7 @@ func build() -> void:
 	for i in 8: arms.append(BossTendril.make(self, i, mt, 2.2, func(n: int) -> Vector3: var a := TAU * n / 8.0; return at + _facing() * Vector3(cos(a), sin(a), 0) * size * 1.25, func(n: int, c: float) -> Vector3: var a := TAU * n / 8.0 + sin(c * .4 + n * 2.0) * .5; return at + _facing() * Vector3(cos(a), sin(a), .5 * sin(c * .7 + n)) * size * (2.9 + .5 * sin(c * .8 + n * 1.7))))
 	var dark := BossFX.mat("armor", {"col_a": Color(.7, .45, 1), "col_b": Color(1, .95, 1), "base": Color(.02, .015, .03), "panel": .5})
 	for i in 9:                                    # broken pieces of the arena in its orbit: stand on them, grapple them
-		var k := BossMesh.new(); k.rock(300 + i, 1.0, 1, .25, Vector3(1.5, .34, 1.1), 6, Color(0, 0, .6, .9)); k.crystal(Transform3D(Basis(), Vector3(.2, -.3, 0)), 5, .5, .1, 1.3, Color(.3, 0, .6, .8), Color(.2, 0, .5, 0)); var mesh := k.commit(); var c := ConvexPolygonShape3D.new(); var pts := PackedVector3Array(); var src: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]; var r := 3.6 + (i % 3)
+		var k := BossMesh.new(); k.rock(300 + i, 1.0, 1, .25, Vector3(1.5, .34, 1.1), 6, Color(0, 0, .6, .9)); k.crystal(Transform3D(Basis(), Vector3(.2, -.3, 0)), 5, .5, .1, 1.3, Color(.05, 0, .6, .8), Color(.04, 0, .5, 0)); var mesh := k.commit(); var c := ConvexPolygonShape3D.new(); var pts := PackedVector3Array(); var src: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]; var r := 3.6 + (i % 3)
 		for n in range(0, src.size(), 3): if src[n].y > -.45: pts.append(src[n] * r)
 		c.points = pts; var p := BossPart.make(self, c); p.size = r; p.mult = .15; p.aim = 0.0; model.add_child(p); p.mesh = BossFX.inst(mesh, dark, p); p.mesh.scale = Vector3.ONE * r; p.set_i("phase", i * .11); hook(p, Vector3(0, 3.0, 0)); stones.append({"p": p, "a": TAU * i / 9.0, "r": 27.0 + 7.0 * (i % 3), "h": 9.0 + 5.5 * (i % 4)}); p.position = Vector3(0, -50, 0)
 	if is_instance_valid(Game.arena) and Game.arena.get("ceiling_y") != null: ceil_y = Game.arena.ceiling_y
@@ -55,7 +55,7 @@ func build() -> void:
 	var cy := CylinderMesh.new(); cy.top_radius = 37; cy.bottom_radius = 37; cy.height = 190; cy.cap_top = false; cy.cap_bottom = true; cy.radial_segments = 48; cy.rings = 12; m_tun = BossFX.mat("tunnel", {"fade": 1.0}); tunnel = BossFX.inst(cy, m_tun, model); tunnel.position.y = 99; tunnel.hide()
 func _facing() -> Basis: var d := player_pos() - at; return Basis.looking_at(-d.normalized(), Vector3.UP if absf(d.normalized().y) < .98 else Vector3.FORWARD) if d.length() > 1.0 else Basis()
 func entrance(t: float, _d: float) -> void:
-	size_goal = .8 if t < 1.6 else 13.0; FX.shake(.06 + t * .03)
+	size_goal = .8 if t < 1.6 else 16.0; FX.shake(.06 + t * .03)
 	if t > 1.6 and not has_meta("a"): set_meta("a", 1); Audio.play("collapse", at); FX.distort(at, 90, 1.5); FX.glitch(.5, .4); FX.flash(VIOLET, .4, .5)
 	if t > 4.0 and not has_meta("b"): set_meta("b", 1); open_goal = 1.0; Audio.play("boss_eye", at); Audio.play("boss_roar", at); FX.ring(at, color, 110, 1.3, Vector3.BACK); FX.shake(1.0); FX.glitch(.8, .5)
 	if t > 1.6 and BossFX.alive_player() and t < 4.0: Game.player.impulse(flat(at - player_pos()).normalized() * 12.0 * _d)
@@ -104,7 +104,7 @@ func atk_flip() -> float:                           # up is a lie
 	after(2.2, func(): _flip(true))
 	for k in 9: after(3.4 + k * .75, func(): ring_shots(at, 26, 15.0, k * .11, 4, k * 5, Vector3.UP, .45 if k % 2 else .2, 9.0, VIOLET if k % 2 else Color(.95, .9, 1)); if k % 3 == 1: wave(Vector3(0, ceil_y, 0), 21.0); Audio.play("boss_slam", Vector3(0, ceil_y, 0)))
 	after(10.4, func(): FX.glitch(.4, .4); Audio.play("event_warn")); after(11.4, func(): _flip(false)); after(12.0, func(): _settle()); return 13.4
-func _settle() -> void: goal = Vector3(0, 30, -44); size_goal = 13.0; pace = 1.2
+func _settle() -> void: goal = Vector3(0, 30, -44); size_goal = 16.0; pace = 1.2
 func _ceiling(on: bool) -> void:
 	if own_ceiling: own_ceiling.collision_layer = 1 if on else 0
 	elif is_instance_valid(Game.arena) and Game.arena.has_method("ceiling"): Game.arena.ceiling(on)
@@ -211,7 +211,7 @@ func cancel() -> void:
 func end_shift(_p: int) -> void: open_goal = 1.0
 func _exit_tree() -> void: super(); if flipped and Game.up.y < 0.0: Game.flip_gravity()
 func death(t: float, delta: float) -> void:         # it pulls you in, and cannot bear what it swallowed
-	rising = true; var k := t / death_time; open_goal = 1.5 + sin(t * 30) * .3; m_hole.set_shader_parameter("rage", 1.0 - k); m_hole.set_shader_parameter("power", 1.0 + k * 5.0); size_goal = 17.0 + 16.0 * k; FX.shake(.1 + k * .5); fall_speed = 3.0 + k * 8.0
+	rising = true; var k := t / death_time; open_goal = 1.5 + sin(t * 30) * .3; m_hole.set_shader_parameter("rage", 1.0 - k); m_hole.set_shader_parameter("power", 1.0 + k * 1.6); size_goal = 17.0 + 16.0 * k; FX.shake(.1 + k * .5); fall_speed = 3.0 + k * 8.0
 	if fmod(t, .5) < delta: FX.glitch(.2 + k * .5, .2); FX.ring(at, [VIOLET, Color.WHITE, Color(0, 1, 1), Color(1, .2, .6)][int(t * 2) % 4], 50 + 60 * k, .9); FX.sphere(at, Color.WHITE, 30 + 40 * k, .6)
 	if BossFX.alive_player() and tunnel.visible: var v := at + Vector3.DOWN * (size + 12) - player_pos(); Game.player.launch(v.limit_length(1.0) * minf(6.0 + t * 6.0, v.length() * 2.0) + Vector3(cos(t * 2), 0, sin(t * 2)) * 5.0)
 func burst() -> void:

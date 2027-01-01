@@ -28,7 +28,7 @@ var rip := 9.0
 var anger := 0.0
 var want_gen := ["cloud", "sphere", "face", "spear", "hand", "hands", "drill", "wheels", "sponge", "fist"]
 const CORE := {"cloud": Vector3(0, 0, 0), "sphere": Vector3(0, 1.8, 17.5), "face": Vector3(0, 21.5, 7), "spear": Vector3(0, 0, 66), "hand": Vector3(0, 7.5, 2), "fist": Vector3(0, 8, 2), "hands": Vector3(0, 30, -6), "drill": Vector3(0, 42, 0), "wheels": Vector3.ZERO, "sponge": Vector3(0, 0, 0)}
-func _init() -> void: sector = 2; color = Color(.55, 1, .1); enter_time = 5.0; death_time = 4.6
+func _init() -> void: sector = 2; color = Color(1, .12, .65); enter_time = 5.0; death_time = 4.6
 func build() -> void:
 	mat = BossFX.mat("choir"); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = ChoirForms.mesh(); mm.instance_count = ChoirForms.count()
 	for i in mm.instance_count: mm.set_instance_transform(i, Transform3D())
@@ -112,7 +112,7 @@ func _home(y := 26.0) -> Transform3D: return Transform3D(Basis(), Vector3(0, y, 
 func atk_pulse() -> float:                     # rings of voices with a door that turns
 	become("sphere", 2, _home(19)); var n := 30; var g := Game.rng.randi() % n; var w: int = [-1, 1].pick_random()
 	for k in 10: beats(3 + k, func():
-		ring_shots(at.origin + Vector3.DOWN * 9, n, 17.0, 0.0, 5, g + k * 2 * w, Vector3.UP, -.42 if k % 2 else -.3, 10.0, Color(.6, 1, .1) if k % 2 else Color(.9, 1, .9)); rip = 0.0; rip_at = at.origin; Audio.play("enemy_shoot", at.origin)
+		ring_shots(at.origin + Vector3.DOWN * 9, n, 17.0, 0.0, 5, g + k * 2 * w, Vector3.UP, -.42 if k % 2 else -.3, 10.0, Color(1, .1, .6) if k % 2 else Color(1, .8, .3)); rip = 0.0; rip_at = at.origin; Audio.play("enemy_shoot", at.origin)
 		if k % 4 == 3: wave(Vector3(at.origin.x, 0, at.origin.z), 24.0); FX.shake(.3))
 	return 14.0 * bsec()
 func atk_sing() -> float:                      # columns of light: marked on one beat, real on the next but one
@@ -178,11 +178,11 @@ func atk_march() -> float:                     # a wall with a face crosses the 
 			if used[0] or absf(l.z) > 4.0 or absf(l.x) > 25.0 or l.y > 29: return
 			if absf(l.x) < 8.5 and l.y < -10.5: return          # inside the mouth
 			used[0] = true; hit_player(28.0, at.origin); Game.player.impulse(Vector3(0, 14, -30 * s))))
-	for k in 9: beats(5 + k, func(): for i in 2: var h := at * Vector3(-10 + 20 * i, 4, 9); bullet(h, (player_pos() - h).normalized() * 20.0, 10.0, Color(.9, 1, .9), "star", 2.4))
+	for k in 9: beats(5 + k, func(): for i in 2: var h := at * Vector3(-10 + 20 * i, 4, 9); bullet(h, (player_pos() - h).normalized() * 20.0, 10.0, Color(1, .8, .35), "star", 2.4))
 	return 17.0 * bsec()
 func atk_wheels() -> float:                    # the wheels turn, each ring fires from its eyes
 	become("wheels", 3, _home(25)); var w: float = [-1.0, 1.0].pick_random()
-	for i in 5: beam(Vector3.ZERO, Vector3.ONE, 1.6, 5.0 * bsec(), 11.0 * bsec(), 18.0, Color(.9, 1, .9) if i % 2 else color, func(t: float) -> Array: var a := TAU * i / 5.0 + w * maxf(t, 0.0) * .55; return [at.origin, flat(at.origin) + Vector3(cos(a) * 75, 1.0 + 7.0 * float(i % 2) * absf(sin(t)), sin(a) * 75)]).snd = "boss_beam" if i == 0 else ""
+	for i in 5: beam(Vector3.ZERO, Vector3.ONE, 1.6, 5.0 * bsec(), 11.0 * bsec(), 18.0, Color(1, .8, .35) if i % 2 else color, func(t: float) -> Array: var a := TAU * i / 5.0 + w * maxf(t, 0.0) * .55; return [at.origin, flat(at.origin) + Vector3(cos(a) * 75, 1.0 + 7.0 * float(i % 2) * absf(sin(t)), sin(a) * 75)]).snd = "boss_beam" if i == 0 else ""
 	for k in 12: beats(4 + k, func(): ring_shots(at.origin, 18, 15.0 + 5 * (k % 2), k * .17, 2, k * 3, Basis(Vector3.BACK, .35 * sin(k)) * Vector3.UP, -.5, 9.0, Color(1, .1, .25)))
 	beats(8, func(): wave(flat(at.origin), 26.0)); beats(12, func(): wave(flat(at.origin), 26.0))
 	return 18.0 * bsec()
@@ -217,7 +217,7 @@ func begin_shift(p: int) -> float:
 	bq.clear(); anger = .45 * p; mat.set_shader_parameter("anger", anger); Audio.play("boss_roar", at.origin)
 	become("cloud" if p == 2 else "wheels", 2, Transform3D(Basis(), Vector3(0, 24, 0)), 60.0); spin = 1.5
 	beats(4, func(): become("face", 3, Transform3D(Basis(), Vector3(0, 31, -52)), 50.0)); beats(7, func(): mouth = 1.0; Audio.play("boss_roar", at.origin); FX.ring(at.origin, color, 70, .8, Vector3.BACK); FX.shake(.9); FX.distort(at.origin, 50, .7)); beats(9, func(): mouth = 0.0)
-	if p == 2: color = Color(.85, 1, .3); beats(10, func(): become("sponge", 2, Transform3D(Basis(Vector3(1, 1, 0).normalized(), .7), Vector3(0, 38, -6)))); speed_mult = 1.1; return 12.5 * bsec()
+	if p == 2: color = Color(.75, .15, 1); beats(10, func(): become("sponge", 2, Transform3D(Basis(Vector3(1, 1, 0).normalized(), .7), Vector3(0, 38, -6)))); speed_mult = 1.1; return 12.5 * bsec()
 	return 10.0 * bsec()
 func death(t: float, _d: float) -> void:       # it can no longer decide what it is
 	var k := int(t / .42)

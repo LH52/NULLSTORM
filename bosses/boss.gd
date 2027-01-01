@@ -1,7 +1,7 @@
 class_name Boss extends Enemy
 ## Base of the five wardens: phases, attack schedule, parts, hazards, entrance and death.
 ## The root stays at the world origin; parts move. Attacks are timed with after() and during(), which a phase change or death cancels.
-const HP := [15000.0, 36000.0, 84000.0, 175000.0, 380000.0, 700000.0, 1.1e6, 1.8e6, 2.8e6, 4.5e6]
+const HP := [13500.0, 32000.0, 72000.0, 160000.0, 330000.0, 700000.0, 1.1e6, 1.8e6, 2.8e6, 4.5e6]
 const ORIGIN := Vector3.ZERO
 var title := "WARDEN"
 var sub := ""
@@ -72,6 +72,7 @@ func _physics_process(delta: float) -> void:
 	if not Dev.on: _tick(delta); return
 	var t := Time.get_ticks_usec(); _tick(delta); cost = lerpf(cost, (Time.get_ticks_usec() - t) / 1000.0, .02)
 func _tick(delta: float) -> void:
+	if Dev.args.has("bosslog") and int(age / 20.0) != int((age + delta) / 20.0): print("BOSS %s age %d phase %d hp %.2f %s pos %.0v" % [title, age, phase, hp / max_hp, mode, player_pos()])
 	if mode == "gone": return
 	delta *= 1.0 - (status.freeze.power if status.has("freeze") else 0.0)
 	age += delta; clock += delta; mode_t += delta

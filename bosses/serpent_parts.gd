@@ -13,8 +13,8 @@ static func armor() -> Mesh:
 	_m["a"] = k.commit(); return _m.a
 static func flesh() -> Mesh:
 	if _m.has("f"): return _m.f
-	var k := BossMesh.new(); var vein := Color(1, .9, 0, .3)
-	k.loft([BossMesh.ngon(10, 1.5, 1.5, -2.6), BossMesh.ngon(10, 2.35, 2.3, -1.2, Vector3.ZERO, .5), BossMesh.ngon(10, 2.5, 2.4, .9), BossMesh.ngon(10, 1.5, 1.5, 2.6, Vector3.ZERO, .5)], [Color(.25, 1, .2, .7), vein, Color(.25, 1, .2, .7)])
+	var k := BossMesh.new(); var vein := Color(.3, .9, .3, .8)
+	k.loft([BossMesh.ngon(10, 1.5, 1.5, -2.6), BossMesh.ngon(10, 2.35, 2.3, -1.2, Vector3.ZERO, .5), BossMesh.ngon(10, 2.5, 2.4, .9), BossMesh.ngon(10, 1.5, 1.5, 2.6, Vector3.ZERO, .5)], [Color(.06, 1, .2, .9), vein, Color(.06, 1, .2, .9)])
 	for i in 6:                                   # ribs
 		var a := TAU * i / 6.0; k.xf = Transform3D(Basis(Vector3.BACK, a), Vector3.ZERO); k.horn([Vector3(0, 2.1, -1.6), Vector3(0, 3.0, -.6), Vector3(0, 2.9, .9), Vector3(0, 2.0, 1.9)], [.25, .34, .34, .15], 4, [Color(0, .5, .8, .6)])
 	k.xf = Transform3D(); _m["f"] = k.commit(); return _m.f

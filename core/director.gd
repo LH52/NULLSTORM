@@ -10,6 +10,7 @@ var left: Array = []          ## still to spawn in this wave
 var alive_cap := 14
 var _t := 0.0
 var _quiet := 0.0
+var _wave_t := 0.0             ## a slow player gets the next wave anyway: pressure, not waiting
 var running := false
 var event_wave := -1
 func start(kind_: String) -> void:
@@ -19,7 +20,7 @@ func start(kind_: String) -> void:
 	event_wave = Game.rng.randi_range(1, waves - 1) if d >= 1.0 and waves > 1 else -1
 	wave = 0; running = true; _next()
 func _next() -> void:
-	wave += 1; var d := Game.depth()
+	wave += 1; _wave_t = 0.0; var d := Game.depth()
 	budget = (16.0 + d * 6.5) * (0.75 + 0.3 * wave) * (1.35 if kind == "horde" else 1.0) * (1.0 + Game.run.collapse * 0.08)
 	left.clear(); var pool := []
 	for id in EnemyDB.LIST:
@@ -62,18 +63,18 @@ func spawn(id: String, pos = null) -> Enemy:
 	e.position = p; Game.arena.add_child(e); e.reset_physics_interpolation(); return e
 func _process(delta: float) -> void:
 	if not running or not Game.playing(): return
-	_t -= delta; var alive := Game.enemies.size()
+	_t -= delta; _wave_t += delta; var alive := Game.enemies.size()
 	# nobody has to search for the last ones: they come to the player, and the last mites scatter
 	_quiet = _quiet + delta if left.is_empty() and alive <= 3 else 0.0
-	if _quiet > 30.0:
-		_quiet = 12.0
+	if _quiet > 22.0:
+		_quiet = 10.0
 		if alive == 0: Swarm.clear()
 		for e in Game.enemies:
 			if is_instance_valid(e) and not e.dead and e.center().distance_to(Game.player.center()) > 30.0: e.global_position = Game.arena.spawn_point("air" if e.flying else "ground"); e.reset_physics_interpolation(); FX.spawn_in(e.global_position, e.color, e.radius)
 	if left and _t <= 0.0 and alive < alive_cap:
 		_t = 0.12 if alive < alive_cap * 0.5 else 0.5
 		spawn(left.pop_back())
-	elif left.is_empty() and ((alive <= 2 + wave and Swarm.count() < 25 and wave < waves) or (alive == 0 and Swarm.count() == 0)):
+	elif left.is_empty() and ((wave < waves and ((alive <= 2 + wave and Swarm.count() < (70 if kind == "horde" else 30)) or (_wave_t > 40.0 and alive < alive_cap * 0.5))) or (alive == 0 and Swarm.count() == 0)):
 		if wave < waves: _t = 1.0; _next()
 		else: running = false; Game.arena.stop_events(); finished.emit()
 func stop() -> void: running = false; left.clear()
