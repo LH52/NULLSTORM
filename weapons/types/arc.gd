@@ -57,10 +57,10 @@ func tick(delta: float, fire: bool, _fn: bool, _a: bool, alt_now: bool) -> void:
 		return
 	song = minf(1.0, song + delta * .5); charge = song; _add -= delta; _tk -= delta; _snd -= delta
 	var f := player.aim_from(); var d := player.aim_dir()
-	locks = locks.filter(func(e): return alive(e) and e.center().distance_to(f) < 40.0 + e.radius and (e.center() - f).normalized().dot(d) > .25)
+	locks = locks.filter(func(e): return alive(e) and e.center().distance_to(f) < (95.0 if e.is_boss else 40.0) + e.radius and (e.center() - f).normalized().dot(d) > .25)
 	var most := 2 + int(song * 3.0) + shots() - 1 + (2 if evolved else 0)
 	if _add <= 0.0 and locks.size() < most:
-		for e in in_cone(20.0, 34.0):
+		for e in Game.enemies.filter(func(x): return alive(x) and x.is_boss and x.center().distance_to(f) < 90.0 and (x.center() - f).normalized().dot(d) > .9) + in_cone(20.0, 34.0):      # bosses from far away too
 			if not e in locks: locks.append(e); _add = .12; sfx("arc_lock", null, .8 + .12 * locks.size()); break
 	if _snd <= 0.0: _snd = .11; sfx("arc", null, .8 + .5 * song + randf_range(-.05, .05))
 	if _tk <= 0.0:

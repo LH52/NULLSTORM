@@ -10,6 +10,7 @@ var _win: ShaderMaterial
 var _rings: Array = []
 var _t := 0.0
 var _size := 1.0
+var ar: Area3D
 func setup(o: Dictionary, size := 1.0) -> void:
 	color = o.get("color", Color.CYAN); _size = size; add_to_group("portal"); physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF; var R := 3.7 * size
 	_win = WorldScenery.material("gate", 0, 2, "", {"col": color, "icon": ICONS.get(str(o.get("icon", "fight")), 0), "open": 0.0}); var w := _mesh("quad", _win, Transform3D(Basis().scaled(Vector3(R * 2, R * 2, 1)), Vector3.ZERO)); w.name = "Window"
@@ -23,7 +24,7 @@ func setup(o: Dictionary, size := 1.0) -> void:
 	_mesh("tube", WorldScenery.material("beam", 0, 2, "", {"col": color, "power": 0.55, "fade_ends": 0.02}), Transform3D(Basis().scaled(Vector3(R * 1.1, 110, R * 1.1)), Vector3(0, 55 + R, 0)))
 	_label(str(o.get("title", "")), Vector3(0, R * 1.62 + 1.5, 0), 190, 0.0125 * size, color.lerp(Color.WHITE, 0.55), 30); _label(str(o.get("text", "")), Vector3(0, R * 1.62 + 0.15, 0), 84, 0.0115 * size, Color(0.92, 0.94, 1.0), 22)
 	if Save.setting("quality") >= 1: var l := OmniLight3D.new(); l.light_color = color; l.omni_range = 15.0 * size; l.light_energy = 2.5; l.position = Vector3(0, 0, 2); add_child(l)
-	var ar := Area3D.new(); ar.collision_layer = 0; ar.collision_mask = 2; ar.monitorable = false; var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = Vector3(R * 1.7, R * 2.3, 1.8); c.shape = b; ar.add_child(c); add_child(ar); ar.body_entered.connect(_enter)
+	ar = Area3D.new(); ar.collision_layer = 0; ar.collision_mask = 2; ar.monitorable = false; var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = Vector3(R * 1.7, R * 2.3, 1.8); c.shape = b; ar.add_child(c); add_child(ar); ar.body_entered.connect(_enter)
 	scale = Vector3.ONE * 0.02; var t := create_tween().set_parallel(); t.tween_property(self, "scale", Vector3.ONE, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); t.tween_property(self, "open", 1.0, 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).set_delay(0.25)
 func _mesh(mesh: String, mat: Material, x: Transform3D) -> MeshInstance3D:
 	var m := MeshInstance3D.new(); m.mesh = WorldMeshes.get_mesh(mesh); m.material_override = mat; m.transform = x; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m); return m
@@ -33,6 +34,7 @@ func _enter(body) -> void:
 	if used or closing or body != Game.player or open < 0.5: return
 	used = true; entered.emit()
 func _process(delta: float) -> void:
+	if open >= 0.5 and not used and not closing and is_instance_valid(Game.player) and ar.overlaps_body(Game.player): _enter(Game.player); return      # he may already stand in it while it opens
 	_t += delta; var p = Game.player; var d: float = p.global_position.distance_to(global_position) if is_instance_valid(p) else 99.0; var near := clampf(1.0 - (d - 4.0) / 14.0, 0.0, 1.0)
 	_win.set_shader_parameter("open", open); _win.set_shader_parameter("near", near); _rings[0].rotation.z = _t * (0.25 + near); _rings[1].rotation.z = -_t * (0.4 + near * 1.6)
 	if is_instance_valid(p) and not closing:          # the window turns to the player until he is close

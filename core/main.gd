@@ -20,7 +20,7 @@ func _ready() -> void:
 	add_child(Mastery.new())
 	Events.request_start_run.connect(start_run); Events.request_resume.connect(func(): pause(false)); Events.request_abandon.connect(abandon); Events.request_menu.connect(menu)
 	Events.player_died.connect(_died)
-	Events.enemy_killed.connect(func(e, _h): Game.add_credits(int(ceil(e.credits * (2 if Game.arena and Game.arena.kind == "horde" else 1) * Game.player.stats.v("credits")))))
+	Events.enemy_killed.connect(_pay)
 	get_tree().auto_accept_quit = true
 	if DisplayServer.get_name() != "headless" and (not Dev.on or Dev.args.has("warm")): var w := Warmup.new(); add_child(w); await w.done; w.queue_free()
 	menu()
@@ -179,6 +179,11 @@ func _item(card: Dictionary, price: int, act: Callable) -> Dictionary:
 		if it.sold or Game.run.credits < it.price: return false
 		Game.add_credits(-it.price); it.sold = true; act.call(); return true
 	return it
+var _change := 0.0             ## parts of a credit, kept for the next kill
+func _pay(e, _h) -> void:      ## later sectors have many more enemies, so each one pays less; prices still grow
+	_change += e.credits * (2 if Game.arena and Game.arena.kind == "horde" else 1) * Game.player.stats.v("credits") / (1.0 + Game.depth() * 0.12)
+	var n := int(_change); _change -= n
+	if n > 0: Game.add_credits(n)
 func _died() -> void:
 	Game.state = Game.State.DEAD; Game.slow("death", 0.15, 2.2); token += 1; var me := token; director.stop()
 	await get_tree().create_timer(2.4, true, false, true).timeout

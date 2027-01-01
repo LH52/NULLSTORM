@@ -157,6 +157,8 @@ func take_hit(hit: Hit) -> float:
 	if status.has("mark"): d *= 1.0 + status.mark.power
 	if p and not hit.weak: d *= p.mult
 	if stagger > 0.0: d *= 1.25
+	if hit.source.begins_with("arc"): d *= 1.2                 # lightning cannot aim at weak points
+	d *= 1.0 + clampf((age - 110.0) / 130.0, 0.0, 2.0)          # long fights wear the boss down, so that no build gets stuck
 	# strong builds melt a boss, but never skip its show: what comes too fast counts less
 	var soft := minf(d, maxf(_budget, 0.0)); _budget -= soft; d = soft + (d - soft) * 0.3
 	if p: part_hit(p, hit)
