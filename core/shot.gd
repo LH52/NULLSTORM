@@ -1,0 +1,34 @@
+class_name Shot extends RefCounted
+## A projectile. Make one, fill in what you need, then Shots.fire(shot)
+var pos := Vector3.ZERO
+var vel := Vector3.ZERO
+var radius := 0.25            ## hit size
+var size := 1.0               ## look size
+var damage := 10.0
+var life := 5.0
+var friendly := false         ## true: from the player
+var color := Color.CYAN
+var look := "orb"             ## "orb" "bolt" "disc" "rocket" "shard" "star" "ring"
+var source := ""
+var element := ""
+var drop := 0.0               ## gravity strength
+var homing := 0.0             ## turn speed, radians per second
+var target = null             ## homing target (player for enemy shots when null)
+var pierce := 0
+var bounce := 0
+var blast := 0.0              ## explodes with this radius
+var knock := 4.0
+var proc := 1.0
+var depth := 0
+var parryable := true         ## enemy shots only. False: show it in a clearly different color (red-white)
+var accel := 0.0              ## speed change per second
+var on_hit := Callable()      ## func(shot, target_or_null, point, normal)
+var on_end := Callable()      ## func(shot, point): life ran out or it stopped
+var on_tick := Callable()     ## func(shot, delta)
+var trail := true
+var owner_node = null
+var data := {}
+var age := 0.0
+var off := Vector3.ZERO         ## look only: starts this far from the real path (the muzzle) and slides onto it
+var dead := false
+var hit_list: Array = []
