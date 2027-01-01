@@ -48,7 +48,7 @@ func _physics_process(delta: float) -> void:
 	match kind:
 		"volatile":
 			if _next <= .5 and _next + delta > .5: FX.ring(c, color, 3.0, .5, Game.up); foe.heat(.8)
-			if _next <= 0.0 and alive and l < 60.0: _next = randf_range(3.5, 5.0); _ring(12, 17.0)
+			if _next <= 0.0 and alive and l < 60.0: _next = randf_range(3.5, 5.0); _ring(12, 17.0); if foe.state == "move": foe.heat(0.0)
 		"vampiric":
 			var on := alive and l < 13.0 and foe.sees(); tether.visible = on
 			if on:
@@ -104,5 +104,5 @@ func fell(hit: Hit) -> void:
 	var path := "res://player/pickup.gd"
 	if randf() < .6 and ResourceLoader.exists(path):
 		var k: Script = load(path)
-		if k and k.has_method("drop"): k.call("drop", ["health", "health", "charge"].pick_random(), c, 15.0)
+		if k and k.has_method("drop"): var heal := randf() < .65; k.call("drop", "health" if heal else "focus", c, 15.0 if heal else .5)
 	if hit and hit.source == "melee": Style.add(40.0, "CROWN BREAKER")

@@ -16,11 +16,11 @@ class twosuns extends Mod:
 	func at(c: Vector3, i: int) -> Vector3: var a := ang + PI * i; return c + Vector3(cos(a) * 10.0, 0.0, sin(a) * 10.0) + Game.up * (5.0 + 1.5 * sin(ang * 1.7 + i))
 	func kill(_e, _h: Hit) -> void: grow = minf(1.0, grow + 0.03)
 	func tick(d: float) -> void:
-		ang += d * 1.1; grow = maxf(0.0, grow - d * 0.02); t -= d; flare -= d; var c := p.center(); var r := 9.0 * (1.0 + grow * 0.5)
+		ang += d * 1.1; grow = maxf(0.0, grow - d * 0.02); t -= d; flare -= d; var c := p.center(); var r := 7.5 * (1.0 + grow * 0.5)
 		if t <= 0.0:
 			t = 0.25
 			for i in 2:
-				var q := Hit.make(m.flat(75.0) * 0.25 * (1.0 + grow), "upgrade:twosuns", at(c, i)); q.element = "fire"; q.depth = 2; q.can_crit = false; q.proc = 0.3; Combat.blast(at(c, i), r * s.v("area"), q, 0.3)
+				var q := Hit.make(m.flat(50.0) * 0.25 * (1.0 + grow), "upgrade:twosuns", at(c, i)); q.element = "fire"; q.depth = 2; q.can_crit = false; q.proc = 0.3; Combat.blast(at(c, i), r * s.v("area"), q, 0.3)
 		if flare <= 0.0 and m.syn.has("heatdeath") and m.fighting:
 			flare = 3.0
 			for i in 2: m.boom(at(c, i), 12.0, m.flat(160.0) * (1.0 + grow), "heatdeath", Color(1, 0.4, 0), "fire")
@@ -85,7 +85,7 @@ class worldstop extends Mod:
 		bank.clear()
 	func room(_k: String) -> void: bank.clear()
 class maw extends Mod:
-	func slam(pos: Vector3, _power: float) -> void: m.hole(pos + Game.up * 3.0, 20.0, 3.5, m.flat(50.0), id, _end)
+	func slam(pos: Vector3, _power: float) -> void: m.hole(pos + Game.up * 3.0, 20.0, 3.5, m.flat(40.0), id, _end)
 	func _end(pos: Vector3) -> void: m.boom(pos, 15.0, m.flat(400.0), id, Color(0.6, 0.1, 1), "void", 1, 0.0, 24.0); FX.shake(0.8, pos); FX.distort(pos, 18.0, 0.8); m.sound("explode_big", pos)
 class onepunch extends Mod:
 	var cool := 0.0
@@ -117,7 +117,7 @@ class midas extends Mod:
 		if int(sum / 100.0) > a: m.dyn(id, "damage", 0.08 * int(sum / 100.0)); FX.ring(p.center(), Color(1, 0.8, 0.1), 5.0, 0.5, Game.up); m.sound("coin")
 class fractal extends Mod:
 	var l: Array = []
-	func shot(b: Shot) -> void: if l.size() < 80: l.append([b, m.now + 0.2])
+	func shot(b: Shot) -> void: if l.size() < 80: l.append([b, m.now + 0.07])
 	func tick(_d: float) -> void:
 		if l.is_empty() or l[0][1] > m.now: return
 		for x in l:

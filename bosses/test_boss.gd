@@ -10,7 +10,8 @@ func _ready() -> void:
 	var we: Array = Game.arena.find_children("*", "WorldEnvironment", true, false)
 	if we and not we[0].environment.glow_enabled:
 		var e: Environment = we[0].environment; e.glow_enabled = true; e.glow_intensity = 0.7; e.glow_bloom = 0.08; e.glow_hdr_threshold = 1.0; e.tonemap_mode = Environment.TONE_MAPPER_ACES; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(.35, .3, .6); e.ambient_light_energy = 0.7; e.background_color = Color(.008, .004, .03)
-		var s := StandardMaterial3D.new(); s.albedo_color = Color(.04, .04, .09); s.metallic = .6; s.roughness = .35
+		var s := ShaderMaterial.new(); s.shader = Shader.new(); s.shader.code = "shader_type spatial; varying vec3 w; void vertex(){ w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; } void fragment(){ vec2 g = abs(fract(w.xz / 8.0) - .5); float l = smoothstep(.49, .497, max(g.x, g.y)); ALBEDO = vec3(.03, .03, .07); METALLIC = .5; ROUGHNESS = .4; EMISSION = vec3(.2, .1, .6) * l; }"
+		var sky := Sky.new(); var sm := ShaderMaterial.new(); sm.shader = Shader.new(); sm.shader.code = "shader_type sky; void sky(){ vec3 d = EYEDIR; float n = fract(sin(dot(floor(d * 90.0), vec3(12.9, 78.2, 37.7))) * 43758.5); COLOR = mix(vec3(.05, .01, .09), vec3(.0, .01, .03), smoothstep(-.1, .6, d.y)) + step(.997, n) * .8; }"; sky.sky_material = sm; e.sky = sky; e.background_mode = Environment.BG_SKY
 		for m in Game.arena.find_children("*", "MeshInstance3D", true, false): m.material_override = s
 	Game.player = Player.new(); add_child(Game.player); Game.player.give_weapon("pulse"); Game.player.teleport(Game.arena.player_start); Game.player.god = true
 	Game.state = Game.State.PLAY
@@ -26,7 +27,7 @@ func _process(delta: float) -> void:
 		var at := Vector3(0, 16, -8); var p := Vector3(0, 10, 95)
 		match Dev.opt("cam"):
 			"side": p = Vector3(95, 25, 20)
-			"far": p = Vector3(70, 45, 130); at = Vector3(0, 22, 0)
+			"far": p = Vector3(40, 26, 78); at = Vector3(0, 14, 0)
 			"top": p = Vector3(0, 130, 40); at = Vector3.ZERO
 			"close": p = Vector3(14, 8, 34)
 			"orbit": p = Vector3(cos(t * .3) * 80, 22, sin(t * .3) * 80)

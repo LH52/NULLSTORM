@@ -5,7 +5,7 @@ var head: Node3D
 var torso: Node3D
 var _cool := 0.6
 var _lean := 0.0
-func _init() -> void: title = "HUSK"; max_hp = 34.0; radius = 0.85; height = 1.25; speed = 13.0; touch_damage = 0.0; credits = 2; color = Color(1.0, 0.13, 0.42); second = Color(1.0, 0.75, 0.3)
+func _init() -> void: title = "HUSK"; max_hp = 34.0; radius = 0.85; height = 1.25; speed = 15.0; touch_damage = 0.0; credits = 2; color = Color(1.0, 0.13, 0.42); second = Color(1.0, 0.75, 0.3)
 func build() -> void:
 	torso = pivot(model, Vector3(0, 1.35, 0.1))
 	part(torso, Kit.made("husk_body", func(k: Kit):
@@ -37,12 +37,12 @@ func ai(delta: float) -> void:
 			# packs circle a little so that they come from several sides
 			var side := flat(d).cross(Game.up).normalized() * _side * (0.55 if l > 9.0 else 0.15)
 			walk((flat(d).normalized() + side).normalized() * speed * (1.0 if l > 3.0 else 0.2), delta); look(velocity if l > 12.0 else d, delta)
-			if _cool <= 0.0 and l < 10.5 and is_on_floor() and can_attack(): go("crouch"); Audio.play("enemy_charge", center(), 1.3)
+			if _cool <= 0.0 and l < 12.5 and is_on_floor() and can_attack(): go("crouch"); Audio.play("enemy_charge", center(), 1.3)
 		"crouch":
 			steer(Vector3.ZERO, delta, 60.0); moving = Vector3.ZERO; look(d, delta, 14.0); heat(minf(1.0, st / 0.42))
 			if st > 0.42:
 				go("lunge"); heat(1.0); parry_open = true; var t := clampf(l / 27.0, 0.18, 0.45)
-				velocity = (pc + pv * t * 0.6 - center()).limit_length(13.0) / t + Game.up * Game.GRAVITY * t * 0.5; Audio.play("enemy_leap", center())
+				velocity = (pc + pv * t * 0.6 - center()).limit_length(15.0) / t + Game.up * Game.GRAVITY * t * 0.5; Audio.play("enemy_leap", center())
 		"lunge":
 			moving = velocity; look(velocity, delta, 20.0)
 			if strike(12.0, 2.1): parry_open = false; P.impulse(flat(velocity).normalized() * 6.0); st = 0.5

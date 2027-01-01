@@ -34,6 +34,7 @@ var _budget := 0.0
 var _beat_t := 0.0
 var _add_t := 8.0
 var _boom := 0.0
+var floor_y := 0.0           ## The Null moves the floor
 var force := ""               ## tests: always this attack
 
 # ---- for subclasses ----
@@ -59,6 +60,7 @@ func _ready() -> void:
 	Game.enemies.append(self)
 	build(); reset_physics_interpolation()
 	Events.beat.connect(_on_beat); Events.enemy_spawned.emit(self)
+	_add_t = 9.0
 	if not get_meta("silent", false): Events.announce.emit(title, sub, color)
 	Audio.stinger("boss"); Audio.play("boss_roar")
 func _exit_tree() -> void:
@@ -144,7 +146,7 @@ func take_hit(hit: Hit) -> float:
 	var p := part_at(hit.pos)
 	if p: p.ping()
 	if invulnerable:
-		if randf() < 0.2: Audio.play("boss_immune", hit.pos, 1.0, -8.0)
+		if randf() < 0.2: Audio.play("shield_hit", hit.pos, 1.0, -8.0)
 		return 0.0
 	var d := hit.damage
 	if status.has("mark"): d *= 1.0 + status.mark.power
@@ -222,14 +224,15 @@ func beam(a: Vector3, b: Vector3, width: float, warm: float, dur: float, dmg := 
 func wave(pos: Vector3, speed_ := 22.0, max_r := 75.0, dmg := 16.0, gap_at := 0.0, gap_w := 0.0, inward := false) -> BossFX.Wave:
 	var h := BossFX.Wave.new(); h.mesh = BossFX.wall_ring(); h.material_override = BossFX.shared("wave"); h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; h.boss = self
 	h.speed = speed_; h.max_r = max_r; h.dmg = dmg; h.gap_at = gap_at; h.gap_w = gap_w; h.inward = inward; h.r = max_r if inward else 1.0; h.color = color
-	haz.add_child(h); h.global_position = pos + Vector3.UP * h.high * 0.95; hazards.append(h)
+	haz.add_child(h); h.base = pos; h.global_position = pos + Game.up * h.high * 0.95; if Game.up.y < 0.0: h.rotation.x = PI
+	hazards.append(h)
 	h.set_instance_shader_parameter("col", color); h.set_instance_shader_parameter("gap_at", gap_at); h.set_instance_shader_parameter("gap_w", gap_w); h.step(0.0); h.reset_physics_interpolation(); return h
 ## Something huge lands: explosion, wave, shake
 func slam(pos: Vector3, r: float, dmg := 24.0, with_wave := true) -> void:
 	FX.explosion(pos, color, r); FX.ring(pos + Vector3.UP * 0.3, color, r * 2.2); FX.shake(0.8, pos); FX.distort(pos, r * 2.0, 0.4); Audio.play("boss_slam", pos)
 	if BossFX.alive_player() and Game.player.center().distance_to(pos) < r:
 		hit_player(dmg, pos); Game.player.impulse(((Game.player.center() - pos).normalized() + Game.up) * 14.0)
-	if with_wave: wave(Vector3(pos.x, 0, pos.z))
+	if with_wave: wave(Vector3(pos.x, floor_y, pos.z))
 func bullet(pos: Vector3, vel: Vector3, dmg := 10.0, col = null, look := "orb", size := 1.6) -> Shot:
 	var s := Shot.new(); s.pos = pos; s.vel = vel; s.damage = dmg * hurt_mult() / maxf(0.01, Game.enemy_damage_mult()); s.color = col if col != null else color; s.look = look; s.size = size; s.radius = 0.32 * size; s.life = 7.0; s.owner_node = self; return Shots.fire(s)
 ## n bullets around an axis. gap: this many neighbors are missing, starting at index gap_i
@@ -248,7 +251,7 @@ func hook(parent: Node3D, at := Vector3.ZERO) -> BossFX.Hook:
 func _adds(delta: float) -> void:
 	_add_t -= delta
 	if _add_t > 0.0: return
-	_add_t = 15.0 - phase * 2.0
+	_add_t = 15.0 - phase * 2.0; drop_health(1)
 	if Game.enemies.size() < 4: spawn_adds(1 + phase)
 	if Swarm.count() < 30: Swarm.spawn(Game.arena.spawn_point("edge"), 10 + sector * 3)
 func spawn_adds(n: int) -> void:
@@ -258,10 +261,11 @@ func spawn_adds(n: int) -> void:
 	for i in n:
 		if Game.enemies.size() > 9: return
 		var id: String = l.pick_random(); var e := EnemyDB.make(id); e.position = Game.arena.spawn_point(EnemyDB.LIST[id].kind); Game.arena.add_child.call_deferred(e); e.reset_physics_interpolation.call_deferred()
-func drop_health(_n: int) -> void: pass
+func drop_health(n: int) -> void:
+	for i in n: Pickup.drop("health", Game.arena.spawn_point("ground") + Vector3.UP if i % 2 and is_instance_valid(Game.arena) else player_pos() + Vector3(randfn(0, 5), 3, randfn(0, 5)), 9.0)
 func player_pos() -> Vector3: return Game.player.center() if is_instance_valid(Game.player) else Vector3(0, 1, 0)
 func player_vel() -> Vector3: return Game.player.velocity if is_instance_valid(Game.player) else Vector3.ZERO
-func floor_under(p: Vector3) -> Vector3: return Vector3(p.x, 0.0, p.z)
+func floor_under(p: Vector3) -> Vector3: return Vector3(p.x, floor_y, p.z)
 static func flat(v: Vector3) -> Vector3: return Vector3(v.x, 0, v.z)
 static func out(t: float) -> float: return 1.0 - pow(1.0 - clampf(t, 0, 1), 3.0)      ## ease out
 static func inout(t: float) -> float: return smoothstep(0.0, 1.0, clampf(t, 0, 1))

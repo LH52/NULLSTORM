@@ -61,7 +61,7 @@ const LIST := {
 	"chainletter": {"title": "CHAIN LETTER", "text": "Each explosion within 2 s of another: +6% explosion size and damage, up to +60%.", "rarity": 1, "tags": ["boom"], "max": 2, "icon": "bomb", "needs": ["volatile", "allbomb", "sticky", "rocketround", "steam", "plasma", "decoy", "harpoon", "knuckle", "maw", "onepunch", "thundergod", "solarsystem", "weapon:blast"]},
 	# ---- bullets with opinions ----
 	"split": {"title": "MITOSIS", "text": "Hits split off 2 shards that seek others: 30% damage.", "rarity": 1, "tags": ["bullets"], "max": 3, "icon": "bullet"},
-	"boomerang": {"title": "COME BACK", "text": "Hits send a copy back to you through everything: 45% damage.", "rarity": 1, "tags": ["bullets"], "max": 2, "icon": "bullet"},
+	"boomerang": {"title": "COME BACK", "text": "Hits send back a disc that cuts through up to 4 more enemies: 45% damage.", "rarity": 1, "tags": ["bullets"], "max": 2, "icon": "bullet"},
 	"holding": {"title": "HOLDING PATTERN", "text": "20% of shots leave a copy in your orbit. After 3 s it goes hunting.", "rarity": 2, "tags": ["bullets", "moon"], "max": 3, "icon": "moon"},
 	"pinball": {"title": "PINBALL WIZARD", "text": "+2 bounces. Each bounce seeks an enemy and adds 40% damage.", "rarity": 2, "tags": ["bullets"], "max": 2, "icon": "bullet", "stats": [["add", "bounce", 2.0]]},
 	"snowball": {"title": "SNOWBALL EFFECT", "text": "The farther the target, the harder the hit: +1.5% per metre, up to +90%.", "rarity": 0, "tags": ["bullets", "ice"], "max": 3, "icon": "bullet"},
@@ -90,7 +90,7 @@ const LIST := {
 	"nope": {"title": "NOPE", "text": "A parry releases a shock nova: 110 damage in 11 m.", "rarity": 1, "tags": ["parry", "shock"], "max": 3, "icon": "shield"},
 	"riposte": {"title": "RIPOSTE", "text": "+45% damage for 5 s after a parry.", "rarity": 0, "tags": ["parry", "damage"], "max": 3, "icon": "shield"},
 	"guardian": {"title": "GUARDIAN REFLEX", "text": "Every 6 s, a bullet about to hit you parries itself.", "rarity": 2, "tags": ["parry", "guard"], "max": 3, "icon": "shield"},
-	"tectonic": {"title": "TECTONIC", "text": "Slams send out 2 more waves, each wider: 50 damage.", "rarity": 1, "tags": ["slam", "boom"], "max": 3, "icon": "wave"},
+	"tectonic": {"title": "TECTONIC", "text": "Slams send out 2 more waves, each wider: 34 damage.", "rarity": 1, "tags": ["slam", "boom"], "max": 3, "icon": "wave"},
 	"gravedigger": {"title": "GRAVEDIGGER", "text": "Slam and melee kills give back a dash and 4 health.", "rarity": 1, "tags": ["slam", "melee", "guard"], "max": 2, "icon": "skull"},
 	"knuckle": {"title": "KNUCKLE NOVA", "text": "+30% melee damage. Punches explode: 70 damage.", "rarity": 1, "tags": ["melee", "boom"], "max": 3, "icon": "fist", "stats": [["pct", "melee_damage", 0.3]]},
 	"homerun": {"title": "HOME RUN", "text": "Punched enemies fly and hit everything on the way: 60 damage.", "rarity": 1, "tags": ["melee"], "max": 2, "icon": "fist"},
@@ -106,7 +106,7 @@ const LIST := {
 	"secondwind": {"title": "SECOND WIND", "text": "Kills under 40% health heal 3.", "rarity": 0, "tags": ["blood", "guard"], "max": 3, "icon": "heart"},
 	# ---- money ----
 	"goldgun": {"title": "GOLDEN GUN", "text": "+1% damage per 8 credits you carry, up to +100%.", "rarity": 2, "tags": ["money", "damage"], "max": 2, "icon": "coin"},
-	"makeitrain": {"title": "MAKE IT RAIN", "text": "Kills toss 4 homing coins: 20 damage. +15% credits.", "rarity": 1, "tags": ["money", "bullets"], "max": 3, "icon": "coin", "stats": [["pct", "credits", 0.15]]},
+	"makeitrain": {"title": "MAKE IT RAIN", "text": "Kills toss 4 homing coins: 14 damage. +15% credits.", "rarity": 1, "tags": ["money", "bullets"], "max": 3, "icon": "coin", "stats": [["pct", "credits", 0.15]]},
 	"insurance": {"title": "LIFE INSURANCE", "text": "Your credits pay 60% of any damage. 2 credits per health.", "rarity": 1, "tags": ["money", "guard"], "max": 1, "icon": "coin"},
 	"greed": {"title": "COMPOUND INTEREST", "text": "+20% credits. Cleared rooms pay 15% of what you carry, up to 80.", "rarity": 0, "tags": ["money"], "max": 3, "icon": "coin", "stats": [["pct", "credits", 0.2], ["pct", "pickup_range", 0.4]]},
 	# ---- criticals ----
@@ -114,10 +114,10 @@ const LIST := {
 	"beyond": {"title": "BEYOND PERFECT", "text": "+8% critical chance. Each 1% above 40% adds 2.5% critical damage.", "rarity": 2, "tags": ["crit"], "max": 2, "icon": "eye", "stats": [["add", "crit_chance", 0.08]]},
 	"meanstreak": {"title": "MEAN STREAK", "text": "Each kill: +1.5% critical chance, up to 24%. Getting hurt resets it.", "rarity": 1, "tags": ["crit"], "max": 2, "icon": "skull"},
 	# ---- style and music ----
-	"applause": {"title": "APPLAUSE", "text": "A new style rank heals 5 and releases a nova: 50 damage x rank.", "rarity": 1, "tags": ["style", "boom"], "max": 3, "icon": "crown"},
+	"applause": {"title": "APPLAUSE", "text": "A new style rank heals 5 and releases a nova: 35 damage x rank.", "rarity": 1, "tags": ["style", "boom"], "max": 3, "icon": "crown"},
 	"showoff": {"title": "SHOWOFF", "text": "+6% damage per style rank. Style grows 15% faster.", "rarity": 0, "tags": ["style", "damage"], "max": 4, "icon": "crown", "stats": [["pct", "style_gain", 0.15]]},
 	"encore": {"title": "ENCORE", "text": "Kills in Overdrive extend it by 0.3 s, up to +10 s. It charges 25% faster.", "rarity": 2, "tags": ["style"], "max": 2, "icon": "crown", "stats": [["pct", "overdrive_gain", 0.25]]},
-	"stormshow": {"title": "STORM OF THE CENTURY", "text": "In Overdrive lightning hits 5 enemies on each beat: 65 damage.", "rarity": 2, "tags": ["style", "shock", "music"], "max": 2, "icon": "bolt"},
+	"stormshow": {"title": "STORM OF THE CENTURY", "text": "In Overdrive lightning hits 5 enemies on each beat: 50 damage.", "rarity": 2, "tags": ["style", "shock", "music"], "max": 2, "icon": "bolt"},
 	"metronome": {"title": "ON THE BEAT", "text": "Hits on the beat deal +60% damage.", "rarity": 1, "tags": ["music", "damage"], "max": 3, "icon": "note"},
 	"bassdrop": {"title": "BASS DROP", "text": "Every bar of the music, a shockwave leaves you: 50 damage in 14 m.", "rarity": 1, "tags": ["music", "boom"], "max": 4, "icon": "note"},
 	# ---- luck ----
@@ -126,7 +126,7 @@ const LIST := {
 	"mystery": {"title": "MYSTERY BOX", "text": "2 random upgrades, rare or better. No refunds.", "rarity": 2, "tags": ["luck"], "max": 3, "icon": "dice"},
 	# ---- legendary: the run is now about this ----
 	"allbomb": {"title": "EVERYTHING IS A BOMB", "text": "Everything you kill explodes for 50% of its health. Yes, mites too.", "rarity": 3, "tags": ["boom"], "max": 1, "icon": "bomb"},
-	"twosuns": {"title": "TWO SUNS", "text": "Two suns orbit you: 75 damage per second within 9 m. Kills make them grow.", "rarity": 3, "tags": ["fire", "moon", "gravity"], "max": 1, "icon": "sun"},
+	"twosuns": {"title": "TWO SUNS", "text": "Two suns orbit you: 50 damage per second within 7 m. Kills make them grow.", "rarity": 3, "tags": ["fire", "moon", "gravity"], "max": 1, "icon": "sun"},
 	"youbullet": {"title": "YOU ARE THE BULLET", "text": "Over 18 m/s your body hits for 7x your speed, and enemies can't touch you.", "rarity": 3, "tags": ["move", "melee"], "max": 1, "icon": "boot", "stats": [["pct", "speed", 0.15]]},
 	"timedebt": {"title": "TIME DEBT", "text": "Damage you take is paid over 8 s instead. Each kill deletes 15% of the debt.", "rarity": 3, "tags": ["time", "guard", "blood"], "max": 1, "icon": "clock"},
 	"necrostorm": {"title": "NECROSTORM", "text": "Every kill rises as your ghost for 12 s. Up to 14 of them.", "rarity": 3, "tags": ["summon", "void"], "max": 1, "icon": "ghost"},
@@ -137,7 +137,7 @@ const LIST := {
 	"perpetual": {"title": "PERPETUAL MOTION", "text": "+8 bounces, projectiles live 3x longer, +20% damage per bounce.", "rarity": 3, "tags": ["bullets"], "max": 1, "icon": "bullet", "stats": [["add", "bounce", 8.0]]},
 	"thundergod": {"title": "THUNDERGOD", "text": "25% of hits call lightning from the sky: 140% damage in 4 m.", "rarity": 3, "tags": ["shock", "boom"], "max": 1, "icon": "bolt"},
 	"midas": {"title": "MIDAS PROTOCOL", "text": "+50% credits. Every 100 you earn from now on: +8% damage forever.", "rarity": 3, "tags": ["money", "damage"], "max": 1, "icon": "coin", "stats": [["pct", "credits", 0.5]]},
-	"fractal": {"title": "FRACTAL GUN", "text": "+2 projectiles. Projectiles split in two after 0.2 s: 60% damage each.", "rarity": 3, "tags": ["bullets"], "max": 1, "icon": "star", "stats": [["add", "shot_count", 2.0]]},
+	"fractal": {"title": "FRACTAL GUN", "text": "+2 projectiles. Projectiles split in two right away: 60% damage each.", "rarity": 3, "tags": ["bullets"], "max": 1, "icon": "star", "stats": [["add", "shot_count", 2.0]]},
 	"supernova": {"title": "DIE LOUDER", "text": "Death makes you explode: 900 damage to all, full health, +50% damage. Once.", "rarity": 3, "tags": ["blood", "boom", "guard"], "max": 1, "icon": "sun"},
 	"solarsystem": {"title": "SOLAR SYSTEM", "text": "+8 moons. Moons explode when they hit: 45 damage in 4 m.", "rarity": 3, "tags": ["moon", "gravity", "boom"], "max": 1, "icon": "moon"},
 	# ---- corrupted: only from trials ----

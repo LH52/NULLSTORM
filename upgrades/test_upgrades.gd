@@ -4,12 +4,13 @@ var main
 var fails := 0
 var base_conn := 0
 var base_nodes := 0
+var _real := 0.0           # without overkill
 var _hits := 0
 var _by := {}                 # damage by source
 func _ready() -> void:
 	main = get_parent(); process_mode = PROCESS_MODE_ALWAYS
 	for c in Events.player_died.get_connections(): Events.player_died.disconnect(c.callable)
-	Events.hit_landed.connect(func(_t, h): _by[h.source] = _by.get(h.source, 0.0) + h.damage; _hits += 1)
+	Events.hit_landed.connect(func(_t, h): _by[h.source] = _by.get(h.source, 0.0) + h.damage; _hits += 1; _real += maxf(0.0, h.damage + minf(0.0, _t.hp)))
 	_all.call_deferred()
 func _all() -> void:
 	await _frames(3)
@@ -140,7 +141,15 @@ func _roll() -> void:
 	print("ROLL fits %d of 300" % wins.size()); Game.player.free(); Game.player = null
 ## Typical runs: 22 normal picks, 2 boss picks, 1 corrupted, chosen from real offers, at the last rooms. How much stronger than bare hands?
 func _dps() -> void:
-	var base := await _measure({}, 1); var lv := await _measure({}, 5); print("DPS bare=%.0f weapon level 5: x%.1f" % [base, lv / base]); var all := []
+	if Dev.args.has("set"):                 # --set=damage:3,barrels:2;echo:3
+		for q in str(Dev.args["set"]).split(";"):
+			var u := {}; for x in q.split(",", false): u[x.get_slice(":", 0)] = int(x.get_slice(":", 1))
+			for lv in [1, 5]:
+				var r := await _measure(u, lv, 4); var o := {}
+				for k in _by: o[k] = int(_by[k] * 60 / 700)
+				print("DPS set %s lv%d %.0f %s" % [q, lv, r / 11.7, o])
+		return
+	var base := await _measure({}, 1); var lv := await _measure({}, 5); print("DPS sources ", _by); print("DPS bare=%.0f weapon level 5: x%.1f" % [base, lv / base]); var all := []
 	for i in int(Dev.opt("n", "24")):
 		await _start({}, 0); var ups := {}
 		for k in 25:
@@ -154,14 +163,14 @@ func _dps() -> void:
 				if q > bs: bs = q; best = x
 			Game.run.upgrades[best] = Game.run.upgrades.get(best, 0) + 1
 		ups = Game.run.upgrades.duplicate(); await _stop()
-		var d := await _measure(ups, 5); all.append([d / base, ups]); print("DPS x%.1f %s" % [d / base, " ".join(ups.keys())])
+		var d := await _measure(ups, 5); all.append([d / base, ups]); print("DPS x%.1f %s" % [d / base, " ".join(ups.keys())]); var top := _by.keys(); top.sort_custom(func(a, b): return _by[a] > _by[b]); print("DPS    ", top.slice(0, 6).map(func(a): return "%s %d" % [a, _by[a] / 700 * 60]))
 	all.sort_custom(func(a, b): return a[0] < b[0]); print("DPS median x%.1f  low x%.1f  top x%.1f" % [all[all.size() / 2][0], all[all.size() / 10][0], all[-1][0]])
-func _measure(ups: Dictionary, level: int) -> float:
-	await _start(ups, 0 if ups.is_empty() else 4); Game.player.weapon.level = level; Game.player.god = true; Game.run.room = 3; Game.run.damage = 0.0
+func _measure(ups: Dictionary, level: int, sector := -1) -> float:
+	await _start(ups, (0 if ups.is_empty() else 4) if sector < 0 else sector); _by.clear(); Game.player.weapon.level = level; Game.player.god = true; Game.run.room = 3; _real = 0.0
 	for f in 700:
 		if f % 10 == 0:
 			while Game.enemies.size() < 14:
-				var e := EnemyDB.make("grunt"); var a := randf() * TAU; e.position = Game.player.global_position + Vector3(cos(a) * randf_range(8, 22), 1, sin(a) * randf_range(8, 22)); Game.arena.add_child(e); e.reset_physics_interpolation()
+				var e := EnemyDB.make(["husk", "lancer", "wisp"].pick_random()); var a := randf() * TAU; e.position = Game.player.global_position + Vector3(cos(a) * randf_range(8, 22), 1, sin(a) * randf_range(8, 22)); Game.arena.add_child(e); e.reset_physics_interpolation()
 		if f % 3 == 0: _play(int(f / 3.0))
 		await get_tree().physics_frame
-	var d: float = Game.run.damage; await _stop(); return d
+	var d := _real; await _stop(); return d

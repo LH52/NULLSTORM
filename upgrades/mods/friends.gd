@@ -40,10 +40,10 @@ class moon extends Mod:
 	var laser := 0.0
 	var turn := 0
 	func count() -> int: return mini(16, m.n("moon") + (8 if m.has("solarsystem") else 0)) if id == "moon" or not m.has("moon") else 0
-	func size() -> float: return (0.55 if id == "moon" else 0.5) * (1.9 if m.syn.has("accretion") else 1.0)
+	func size() -> float: return (0.75 if id == "moon" else 0.65) * (1.9 if m.syn.has("accretion") else 1.0)
 	func spin() -> float: return 4.4 if m.has("tidal") else 2.2
 	func at(c: Vector3, i: int, a: float) -> Vector3:
-		var ringn := i % 3; var r: float = [3.4, 5.2, 7.2][ringn]; var cn := count(); var per := int(ceil((cn - ringn) / 3.0)); var w := a * (1.0 - ringn * 0.22) * (1.0 if ringn != 1 else -1.0) + TAU * int(i / 3.0) / maxf(1.0, per) + ringn
+		var ringn := i % 3; var r: float = [4.0, 6.5, 9.5][ringn]; var cn := count(); var per := int(ceil((cn - ringn) / 3.0)); var w := a * (1.0 - ringn * 0.22) * (1.0 if ringn != 1 else -1.0) + TAU * int(i / 3.0) / maxf(1.0, per) + ringn
 		var tilt: float = [0.15, 0.45, -0.3][ringn]
 		return c + Vector3(cos(w) * r, sin(w) * r * tilt, sin(w) * r)
 	func tick(d: float) -> void:

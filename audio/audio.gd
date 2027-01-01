@@ -10,18 +10,19 @@ var beat_index := 0
 ## Sound effect. pos null: not positional. volume in dB. Names without a file never crash
 func play(sound: String, pos = null, pitch_scale := 1.0, volume := 0.0) -> void:
 	var d: Snd = _snd.get(sound)
-	if d == null:
-		if not _warned.has(sound): _warned[sound] = true; push_warning("Audio: no sound '%s'" % sound)
-		return
+	if d == null and ALIAS.has(sound): var a: Array = ALIAS[sound]; d = _snd.get(a[0]); pitch_scale *= a[1]; volume += a[2]
+	elif d == null and _near(sound) != "": d = _snd[_near(sound)]
+	if d == null: return
 	var now := Time.get_ticks_msec()
 	if now - d.last < d.gap: return
-	var dist := 0.0; var p3: bool = pos is Vector3
+	var dist := 0.0; var iface := d.ui or get_tree().paused      # while paused only the interface players run
+	var p3: bool = pos is Vector3 and not iface
 	if p3:
 		var cam := get_viewport().get_camera_3d()
 		if cam: dist = cam.global_position.distance_to(pos)
 		if dist > d.reach: return
 	var rank := d.prio * 1000.0 - dist * 4.0
-	var v := _voice(d, 2 if d.ui else (0 if p3 else 1), rank, now)
+	var v := _voice(d, 2 if iface else (0 if p3 else 1), rank, now)
 	if v == null: return
 	d.last = now; d.rise = d.rise + 1 if now - d.rise_t < 700 else 0; d.rise_t = now
 	var i := randi() % d.files.size()
@@ -29,7 +30,7 @@ func play(sound: String, pos = null, pitch_scale := 1.0, volume := 0.0) -> void:
 	d.prev = i
 	var pt := pitch_scale * randf_range(1.0 - d.spread, 1.0 + d.spread)
 	if d.climb > 0.0: pt *= 1.0 + minf(d.rise, 14) * d.climb
-	if not d.ui: pt *= _world_pitch
+	if not iface: pt *= _world_pitch
 	v.sound = d; v.rank = rank; v.start = now; d.live.append(v)
 	var n = v.node
 	n.stream = d.files[i]; n.pitch_scale = clampf(pt, 0.05, 6.0); n.volume_db = d.vol + volume
@@ -47,10 +48,13 @@ func music(t: String) -> void:
 func set_intensity(x: float) -> void: _forced = clampf(x, 0.0, 1.0)
 ## Short musical hit in the key of the track, on the next half beat: "boss" "room_clear" "upgrade" "wave" "overdrive" "rank_up" "death" "win"
 func stinger(n: String) -> void:
+	if n.begins_with("rank"): n = "rank_up"
+	if Time.get_ticks_msec() - _sting_t.get(n, -9999) < 1500: return          # several parts of the game may ask for the same one
+	_sting_t[n] = Time.get_ticks_msec()
 	if not _sting.has(n):
 		if not _warned.has("st_" + n): _warned["st_" + n] = true; push_warning("Audio: no stinger '%s'" % n)
 		return
-	_queue.append([_pos if n == "death" else ceilf(_pos * 2.0 + 0.05) / 2.0, n])
+	_queue.append([_pos if n == "death" else ceilf(_pos / 4.0 + 0.6) * 4.0 if n == "win" else ceilf(_pos * 2.0 + 0.05) / 2.0, n])
 func beat_phase() -> float: return fposmod(_pos, 1.0)          ## 0..1 within the current beat
 func bar_phase() -> float: return fposmod(_pos / 4.0, 1.0)
 func beat_time() -> float: return 60.0 / bpm                   ## seconds per beat
@@ -67,7 +71,7 @@ class Snd:
 	var last := -9999; var prev := -1; var rise := 0; var rise_t := 0
 	var live: Array[Voice] = []
 class Voice:
-	var node; var sound: Snd; var rank := 0.0; var start := 0; var stop := 0
+	var node; var pool := 0; var sound: Snd; var rank := 0.0; var start := 0; var stop := 0
 # prefix -> [dB, voices, gap ms, priority, random pitch, climb]. The longest prefix that fits wins
 const MIX := {
 	"": [-7, 4, 30, 5, .05], "pulse": [-8, 5, 30, 8, .04], "pulse_alt": [-4, 2, 60, 9, .03], "shatter": [-4, 3, 60, 9, .04], "rail": [-2.5, 2, 80, 9, .03], "singularity": [-3, 2, 80, 9, .03], "saw": [-6, 3, 40, 8, .05],
@@ -77,11 +81,22 @@ const MIX := {
 	"enemy_shoot": [-8, 7, 25, 4, .09], "enemy_charge": [-8, 4, 50, 6, .06], "enemy_leap": [-8, 4, 50, 5, .1], "enemy_spawn": [-11, 4, 45, 3, .1], "enemy_die": [-5, 6, 28, 6, .1], "enemy_die_big": [-1, 3, 60, 8, .05], "laser_sight": [-10, 4, 50, 7, .03], "shield_hit": [-9, 4, 35, 4, .07],
 	"explode_small": [-5, 6, 30, 6, .1], "explode_big": [0, 4, 50, 8, .07], "mite_bite": [-13, 3, 45, 4, .12], "mite_die": [-12, 7, 22, 3, .14], "teleport": [-8, 4, 40, 5, .07], "summon": [-5, 2, 80, 6, .05],
 	"boss": [1, 3, 60, 10, .03], "boss_hurt": [-4, 1, 350, 7, .08], "boss_die": [5, 1, 500, 10, 0], "jump_pad": [-6, 2, 60, 7, .03], "boost": [-7, 2, 60, 7, .03], "portal": [-4, 2, 80, 8, 0], "event_warn": [-5, 1, 400, 10, 0], "gravity_flip": [-2, 1, 200, 10, 0], "meteor": [-1, 4, 60, 7, .1], "collapse": [-1, 3, 80, 8, .07], "laser_hum": [-13, 4, 80, 3, .03], "glass": [-9, 4, 40, 4, .1],
-	"hit": [-15, 4, 28, 6, .05], "hit_crit": [-11, 3, 40, 7, .01], "kill": [-5, 4, 35, 8, .05], "kill_tone": [-15, 4, 45, 6, 0], "pickup": [-11, 3, 40, 5, 0, .035], "pickup_credits": [-14, 4, 30, 4, 0, .04], "rank_up": [-5, 1, 100, 10, 0], "overdrive": [0, 1, 200, 10, 0], "low_health": [-5, 2, 100, 10, 0], "room_clear": [-4, 1, 300, 10, 0],
+	"hit": [-15, 4, 28, 6, .05], "hit_crit": [-11, 3, 40, 7, .01], "kill": [-5, 4, 35, 8, .05], "kill_tone": [-15, 4, 45, 6, 0], "pickup": [-11, 3, 40, 5, 0, .035], "pickup_credits": [-14, 4, 30, 4, 0, .04], "achievement": [-4, 1, 300, 10, 0], "rank_up": [-5, 1, 100, 10, 0], "overdrive": [0, 1, 200, 10, 0], "low_health": [-5, 2, 100, 10, 0], "room_clear": [-4, 1, 300, 10, 0],
+	"zap": [-9, 4, 40, 6, .08], "thunder": [-2, 3, 60, 8, .07], "freeze": [-9, 3, 50, 5, .07], "ghost": [-10, 2, 80, 5, .1], "glitch": [-11, 3, 50, 4, .1], "graze": [-10, 3, 50, 6, .06], "laser": [-9, 4, 40, 5, .06], "mark": [-12, 3, 50, 5, .04], "void": [-7, 3, 60, 6, .07], "sonic": [-4, 2, 80, 8, .05], "star": [-12, 3, 50, 5, .04],
+	"steam": [-7, 3, 60, 5, .07], "bass": [-5, 2, 80, 7, 0], "execute": [-4, 2, 60, 8, .05], "jackpot": [-5, 1, 200, 9, 0], "rewind": [-3, 1, 200, 9, 0], "chaos_piano": [-2, 2, 80, 9, .08], "rail_ready": [-11, 1, 80, 7, 0], "rail_perfect": [-7, 2, 60, 9, 0], "saw_bounce": [-12, 4, 40, 4, .08], "saw_cut": [-10, 4, 45, 5, .08], "blade_hit": [-7, 4, 40, 7, .07], "swarm_lock": [-15, 3, 40, 5, .02], "boss_shot": [-5, 5, 40, 7, .07], "boss_immune": [-8, 3, 60, 6, .05],
 	"ui": [-12, 3, 25, 5, .01], "ui_hover": [-22, 3, 25, 2, .03], "ui_buy": [-6, 2, 50, 7, 0], "ui_open": [-10, 1, 80, 6, 0], "card": [-7, 3, 40, 8, 0], "card_legendary": [-2, 2, 60, 10, 0], "reroll": [-8, 1, 80, 8, 0], "countdown": [-8, 1, 80, 8, 0],
 }
-const FAR := ["boss", "explode_big", "meteor", "collapse", "enemy_die_big", "portal", "event_warn", "gravity_flip", "slam", "overdrive"]      # heard from everywhere
-const UI_NAMES := ["ui_", "card_", "reroll", "countdown", "evolve", "rank_up"]
+# names that borrow a sound: [sound, pitch, dB]. Any other unknown name falls back to the longest known beginning: arc_xyz plays arc
+const ALIAS := {
+	"black_hole": ["singularity_alt", 1.1, 0], "coin": ["pickup_credits", 1.0, 3], "crit": ["hit_crit", 1.0, 2], "flame": ["sun_alt", 1.3, -4], "moon_hit": ["slam", 1.7, -6], "release": ["boost", 0.8, 2], "rocket": ["swarm_alt", 0.8, 0],
+	"style_up": ["rank_up", 1.0, -6], "time_stop": ["focus_on", 0.8, 3], "glass_break": ["glass", 0.85, 2], "arc_sky": ["thunder", 1.1, 0], "arc_lock": ["swarm_lock", 0.9, 0], "arc_node": ["zap", 0.8, 0], "blade_finish": ["execute", 1.0, 3], "blade_mark": ["mark", 1.0, 0], "blade_tear": ["blade_alt", 0.7, 2],
+	"chaos_clone": ["teleport", 1.3, 2], "chaos_fall": ["meteor", 1.5, -6], "chaos_gravity": ["gravity_flip", 1.2, 0], "chaos_jackpot": ["jackpot", 1.0, 3], "chaos_win": ["jackpot", 1.25, 0], "chaos_laser": ["boss_laser", 1.4, -5], "chaos_meteor": ["meteor", 1.1, 0], "chaos_roll": ["chaos_dice", 0.8, 0], "chaos_slam": ["slam", 0.9, 1], "chaos_sun": ["sun_alt", 0.8, 2], "chaos_zap": ["arc_alt", 1.1, 0],
+	"buy": ["ui_buy", 1.0, 0], "card_pick": ["ui_buy", 0.75, 2], "corrupt_open": ["card_corrupt", 0.8, 0], "run_start": ["overdrive_start", 1.0, -2], "shop_open": ["ui_open", 1.0, 0], "ui_equip": ["weapon_swap", 1.0, 2], "ui_good": ["pickup_health", 1.0, 0], "ui_tick": ["ui_hover", 0.8, 3], "unlock": ["achievement", 1.0, 1],
+	"boss_morph": ["teleport", 0.6, 6], "boss_tick": ["countdown", 1.0, 0],
+	"rail_smite": ["thunder", 0.9, 2], "saw_catch": ["grapple_hit", 1.4, -2], "saw_fling": ["saw_alt", 1.2, 0], "saw_hot": ["sun", 1.3, -2], "shatter_boom": ["explode_small", 1.0, 2], "singularity_boom": ["explode_big", 0.8, 1], "swarm_boom": ["explode_small", 1.15, 0], "swarm_ride": ["boost", 1.0, 1], "sun_start": ["sun_alt", 1.1, -4],
+}
+const FAR := ["thunder", "boss", "explode_big", "meteor", "collapse", "enemy_die_big", "portal", "event_warn", "gravity_flip", "slam", "overdrive"]      # heard from everywhere
+const UI_NAMES := ["ui_", "card_", "reroll", "countdown", "evolve", "rank_up", "achievement"]
 var _snd := {}
 var _sting := {}
 var _warned := {}
@@ -98,6 +113,14 @@ func _load_sounds() -> void:
 		n = n.left(n.rfind("_"))
 		if not _snd.has(n): _snd[n] = _define(n)
 		_snd[n].files.append(s)
+func _near(n: String) -> String:
+	if not _nearest.has(n):
+		var c := n
+		while c != "" and not _snd.has(c): c = c.left(maxi(c.rfind("_"), 0))
+		_nearest[n] = c
+		push_warning("Audio: no sound '%s'%s" % [n, ", plays " + c if c else ""])
+	return _nearest[n]
+var _nearest := {}
 func _define(n: String) -> Snd:
 	var d := Snd.new(); var best := ""
 	for k: String in MIX: if n.begins_with(k) and k.length() > best.length(): best = k
@@ -111,7 +134,7 @@ func _make_pools() -> void:
 	for p in 3:
 		var holder := Node.new(); holder.name = ["Sounds3D", "Sounds", "Interface"][p]; holder.process_mode = PROCESS_MODE_ALWAYS if p == 2 else PROCESS_MODE_PAUSABLE; add_child(holder)
 		for i in [48, 28, 12][p]:
-			var v := Voice.new()
+			var v := Voice.new(); v.pool = p
 			if p == 0:
 				var n := AudioStreamPlayer3D.new(); n.max_distance = 0.0; n.area_mask = 0; n.attenuation_filter_cutoff_hz = 7000.0; n.attenuation_filter_db = -18.0; n.panning_strength = 1.0; n.max_db = 6.0
 				n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; n.bus = &"SFX"; v.node = n
@@ -126,9 +149,9 @@ func _voice(d: Snd, p: int, rank: float, now: int) -> Voice:
 		if l.sound != d or l.stop < now: d.live.remove_at(i)
 	var pick: Voice = null
 	if d.live.size() >= d.most:
-		pick = d.live[0]                        # the oldest one of the same name makes room, unless it only just began
-		if now - pick.start < 60 and rank <= pick.rank: return null
-	else:
+		for l in d.live: if l.pool == p: pick = l; break       # the oldest one of the same name makes room, unless it only just began
+		if pick != null and now - pick.start < 60 and rank <= pick.rank: return null
+	if pick == null:
 		var low := INF
 		for v: Voice in _pool[p]:
 			if v.sound == null or v.stop < now: pick = v; break
@@ -175,6 +198,7 @@ var _queue: Array = []
 var _stingers: Array[AudioStreamPlayer] = []
 var _hp := 1.0
 var _fx := {}
+var _sting_t := {}
 var _quiet_until := 0                 # no second announcement sound right after a stinger
 
 func _ready() -> void:
@@ -281,7 +305,7 @@ func _process(delta: float) -> void:
 		for i in 4: _mix[i] = move_toward(_mix[i], _goal[i], real * (9.0 if _goal[i] > _mix[i] else 0.7))
 		_apply_mix()
 	_sound_of_state(real)
-	while not _queue.is_empty() and _pos >= _queue[0][0] - 0.02: _fire_stinger(_queue.pop_front()[1])
+	for i in range(_queue.size() - 1, -1, -1): if _pos >= _queue[i][0] - 0.02: _fire_stinger(_queue.pop_at(i)[1])
 	_wind_blows(real)
 func _sound_of_state(real: float) -> void:
 	var st := Game.state; var p = Game.player; var run := st == Game.State.PLAY and is_instance_valid(p)
@@ -337,7 +361,7 @@ func _connect() -> void:
 	Events.room_cleared.connect(func(): _calm = true; _floor = 0.0; play("room_clear"); stinger("room_clear"); _quiet_until = Time.get_ticks_msec() + 1500)
 	Events.boss_started.connect(func(_b): _calm = false; _floor = 0.42; stinger("boss"); _quiet_until = Time.get_ticks_msec() + 2500)
 	Events.boss_phase.connect(func(_b, ph: int): _floor = clampf(0.3 + 0.2 * ph, 0.42, 1.0); drop())
-	Events.boss_killed.connect(func(_b): _calm = true; _floor = 0.0; stinger("room_clear"); _quiet_until = Time.get_ticks_msec() + 2500)
+	Events.boss_killed.connect(func(_b): _calm = true; _floor = 0.0; stinger("win"); _quiet_until = Time.get_ticks_msec() + 2500)
 	Events.upgrade_taken.connect(func(_i, _s): stinger("upgrade"))
 	Events.announce.connect(func(_t, _s, _c): if Time.get_ticks_msec() > _quiet_until: play("ui_open", null, 0.8))
 	Events.player_died.connect(func(): _tape = 0.0; _want = track; _swap_at = 0.0; stinger("death"); _focus = false)
@@ -348,7 +372,7 @@ func _hit(target, hit: Hit) -> void:
 	if hit.crit or hit.weak: play("hit_crit", null, key_pitch(PENTA[randi() % 3]), v)
 	else: play("hit", null, up, v)
 func _killed(e, _h) -> void:
-	var big: bool = e != null and is_instance_valid(e) and (e.get("is_boss") == true or e.get("elite") == true)
+	var big: bool = e != null and is_instance_valid(e) and (e.is_boss or str(e.elite) != "")
 	play("kill", null, (0.75 if big else 1.0) + minf(Style.combo, 30) * 0.006, 3.0 if big else 0.0); _tone(0.0)
 func _tone(v: float) -> void:             # kills play a rising scale in the key of the music
 	var c := maxi(Style.combo - 1, 0)

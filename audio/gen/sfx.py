@@ -306,19 +306,95 @@ def _(v): return room(sides(dirt(mix((riser(.28, 90, 1400, 'saw', .8, 5), .7), (
 @sfx('overdrive_end', 1)
 def _(v): return room(sides(mix((zap(1400, 45, .3, 1.1, 'saw', dec=.4), .6), (nsweep(1.0, 6000, 150, 2), .9), (thump(120, 35, .08, .5), 1))), 1.2, .4)
 @sfx('low_health', 1)
-def _(v): h = lambda a: lp1(thump(95, 38, .03, .22, g=2.2), 220) * a; return mix((h(1.0), 1), (h(.75), 1, .2))
+def _(v): h = lambda a: lp1(thump(95, 38, .03, .22, g=3.5), 600) * a; return mix((h(1.0), 1), (h(.75), 1, .2))
 @sfx('room_clear', 1)          # longer version comes from the stinger, this is the impact under it
 def _(v): return room(sides(mix((boomy(1.6, 1.8), 1.2), (glass(1.3, 30, 2000, 10000), .35), (nsweep(1.6, 8000, 200, 1.2, expd(secs(1.6), .5)), .6))), 2.2, .45)
 @sfx('wind', 1)                # loop: speed of the player
 def _(v): n = secs(4.0); i = np.arange(n); w = S.rng.standard_normal(n).astype(F); x = feq(w, (30, -40), (120, -6), (400, 0), (900, -4), (3000, -14), (12000, -34)); y = feq(S.rng.standard_normal(n).astype(F), (30, -40), (150, -8), (500, 0), (1100, -4), (3500, -14), (12000, -34)); m = (.8 + .2 * np.sin(2 * np.pi * 3 * i / n)).astype(F); return np.stack([x * .8 + y * .5, x * .5 + y * .8], 1) * m[:, None]
+# ------------------------------------------------ extras that the weapons and upgrades ask for
+def piano(ms, d=1.6):                 # struck strings with stretched overtones
+    o = np.zeros(secs(d), F); t = tt(len(o))
+    for m in ms:
+        f = mtof(m)
+        for k in range(1, 9): o += np.sin(2 * np.pi * f * k * (1 + .0004 * k * k) * t + R(0, 6)).astype(F) * np.exp(-t * (1.6 + k * .9)) / k ** 1.1
+    return mix((o * .4, 1), (nz(.03, 500, 3000, .006), .5))
+@sfx('pickup', 3)
+def _(v): return sides(mix((arp([7, 12 + 2 * v], .2, .04, .05, 'fm', 8000), .8), (whoosh(.15, 1500, 7000, .3), .4)))
+@sfx('achievement', 1)
+def _(v): return room(sides(mix((arp([0, 7, 12, 19, 24], .9, .07, .3, 'fm', 10000), .6), (arp([-12, 0, 7, 14, 19], 1.6, .0, .6, 'saw', 7000), .6, .35), (boomy(1.0, 1.2), .9, .35), (glass(1.0, 20, 4000, 12000), .25, .4))), 1.8, .5)
+@sfx('boss_shot', 3)
+def _(v): return room(sides(dirt(mix((zap(520, 60, .07, .45, idx=7, ratio=.75, dec=.13), 1), (boomy(.5, .7), .8), (zap(1900, 200, .04, .25, 'saw', dec=.06), .5)), 2.4)), .9, .35)
+@sfx('boss_immune', 3)
+def _(v): return room(sides(mix((metal(430 + 40 * v, .6, .13, 11, 5), .7), (bell([(1250, 1, 1), (1890, .6, .7)], .4, .08), .4), (click(3000), .8), (thump(260, 110, .015, .1), .6))), .7, .35)
+@sfx('zap', 4)
+def _(v): return sides(dirt(mix((crackle(.22, 240, 1000, 13000, .06), 1), (zap(3600, 500, .03, .18, idx=8, ratio=2.7, dec=.04), .7), (click(4000), .8)), 2.5))
+@sfx('thunder', 3)
+def _(v): return room(sides(dirt(mix((click(2500, .02), 1.5), (crackle(.5, 300, 400, 12000, .1), 1.3), (boomy(1.6, 1.8), 1.1, .02), (nz(1.6, 60, 900, .45), 1, .05)), 3)), 1.8, .45)
+@sfx('freeze', 3)
+def _(v): return room(sides(mix((glass(.6, 30, 3000, 12000), 1), (nsweep(.5, 3000, 9000, 3), .6), (bell([(1760, 1, 1), (2637, .7, 1), (4435, .5, .7)], .8, .18), .35))), 1.0, .45)
+@sfx('ghost', 3)
+def _(v): return room(sides(mix((growl([420, 640, 380], .8, 'uiu', 9, .1), .8), (nsweep(.8, 900, 3000, 6), .8))), 1.5, .6)
+@sfx('glitch', 5)
+def _(v): return sides(glitch(.25))
+@sfx('graze', 4)
+def _(v): return sides(mix((whoosh(.16, 1500, 9000, .4, 2), 1.2), (bell([(3136, 1, 1), (4699, .5, .7)], .15, .03), .35, .05)))
+@sfx('laser', 4)
+def _(v): return room(sides(dirt(mix((zap(2800, 420, .06, .3, 'saw', dec=.08), .8), (zap(1400, 200, .06, .3, idx=4, ratio=2.02, dec=.08), .8), (thump(220, 70, .02, .12), .6)), 2)), .5, .3)
+@sfx('mark', 2)
+def _(v): return sides(mix((arp([19, 24], .15, .045, .035, 'sq', 8000), .8), (click(4500), .6)))
+@sfx('void', 3)
+def _(v): return room(sides(dirt(mix((rev(nz(.25, 100, 2500, .08)), .8), (zap(300, 32, .12, .7, idx=6, ratio=.51, dec=.2), 1, .22), (growl([90, 60], .6, 'uo', 19), .6, .22)), 2)), 1.3, .5)
+@sfx('sonic', 2)
+def _(v): return room(sides(dirt(mix((click(1500, .02), 1.5), (boomy(.9, 1.1), 1.2), (whoosh(.8, 200, 7000, .08, .9), 1.3)), 2.4)), 1.2, .4)
+@sfx('star', 3)
+def _(v): return room(sides(mix(*[(bell([(mtof(84 + m), 1, 1), (mtof(96 + m), .5, .6)], .4, .1), .4, i * .03) for i, m in enumerate([0, 7, 12, 15 + v])])), 1.0, .5)
+@sfx('steam', 2)
+def _(v): return room(sides(mix((nz(.9, 2500, 13000, .25, .02), 1), (boomy(.5, .8), .9), (crackle(.6, 90), .4))), .9, .35)
+@sfx('bass', 3)
+def _(v): n = secs(.7); u = tt(n); w = .5 + .5 * np.cos(2 * np.pi * 9 * u); f = drop(110, 55, .05, n); x = saw(cyc(f), f / SR) + saw(cyc(f * 1.01) + .3, f / SR); return sides(dirt(mix((svf(x, 200 + 3500 * w ** 2, 3) * expd(n, .3), 1), (thump(160, 45, .03, .4), 1)), 3))
+@sfx('execute', 3)
+def _(v): return room(sides(dirt(mix((whoosh(.16, 1000, 9000, .8), 1.2), (metal(1500, .7, .14, 10), .5, .13), (boomy(.6, .9), 1.1, .13), (nz(.15, 500, 7000, .03), 1.1, .13)), 2.2)), .9, .35)
+@sfx('jackpot', 1)
+def _(v): return room(sides(mix(*[(arp([[12, 16, 19, 24][i % 4]], .12, .1, .04, 'sq', 8000), .5, i * .06) for i in range(14)], *[(bell([(R(3000, 6000), 1, 1), (R(5000, 9000), .6, .6)], .2, .05), .3, R(.1, 1.2)) for _ in range(22)], (arp([0, 4, 7, 12, 16], 1.0, 0, .4, 'saw', 8000), .5, .84), (boomy(.9, 1.1), .8, .84))), 1.2, .4)
+@sfx('rewind', 1)
+def _(v): a = mix((glitch(.8), .5), (zap(2500, 120, .2, .9, 'saw', dec=.35), .6), (nsweep(.9, 8000, 300, 2), .8)); return room(sides(mix((rev(a), 1), (boomy(.5, .8), .9, .88))), 1, .4)
+@sfx('chaos_dice', 3)
+def _(v): return sides(mix(*[(bell([(R(1200, 2600), 1, 1), (R(2600, 4200), .7, .6)], .06, .012), R(.5, 1), t) for t in np.cumsum(S.rng.uniform(.02, .09, 8))], *[(thump(300, 160, .01, .04), .5, i * .07) for i in range(5)]))
+@sfx('chaos_reel', 3)
+def _(v): return sides(mix((click(2600), 1), (arp([[0, 4, 7][v]], .09, .1, .025, 'sq', 7000), .7)))
+@sfx('chaos_bust', 1)
+def _(v): return room(sides(dirt(mix(*[(zap(mtof(58 - i), mtof(57.4 - i), .1, .2 if i < 3 else .6, 'saw', dec=.15 if i < 3 else .3), .8, i * .17) for i in range(4)]), 1.6)), .7, .3)
+@sfx('chaos_piano', 3)
+def _(v): return room(sides(dirt(mix((piano([36, 37, 43, 48, 49, 54, 61, 66, 72, 73], 2.2), 1), (boomy(.7, 1.1), 1), (crackle(.6, 60, 300, 4000, .2), .6)), 1.8)), 1.6, .4)
+@sfx('chaos_fish', 3)
+def _(v): return sides(mix((nz(.08, 500, 5000, .014), 1.2), (thump(420, 130, .02, .1), 1), (zap(500, 1100, .03, .12, 'sin', dec=.04), .7, .05), (whoosh(.14, 500, 3000), .5)))
+@sfx('rail_perfect', 1)
+def _(v): return room(sides(mix((bell([(2093, 1, 1), (3136, .8, .8), (4186, .5, .6)], .7, .16), .6), (click(5000), .8))), .9, .45)
+@sfx('rail_ready', 1)
+def _(v): return sides(mix((click(3800), .8), (arp([24], .1, .1, .025, 'sq', 9000), .6)))
+@sfx('saw_bounce', 4)
+def _(v): return sides(mix((metal(1250 + 130 * v, .3, .06, 8), .6), (click(4500), 1), (thump(280, 120, .01, .06), .5)))
+@sfx('saw_cut', 4)
+def _(v): n = secs(.14); return sides(dirt(mix((nz(.14, 1500, 10000, .05) * (.5 + .5 * np.sign(np.sin(2 * np.pi * 75 * tt(n)))).astype(F), 1.2), (thump(200, 80, .02, .1), .8)), 2.5))
+@sfx('blade_hit', 4)
+def _(v): return sides(dirt(mix((nz(.13, 1200, 9000, .022), 1.2), (whoosh(.12, 2000, 9000, .15), .9), (thump(230, 60, .02, .15), 1), (metal(2400, .2, .04, 5), .25)), 2.2))
+@sfx('swarm_lock', 2)
+def _(v): return sides(arp([19, 19], .06, .05, .02, 'sq', 9000))
+@sfx('singularity_pull', 2)
+def _(v): n = secs(.9); return sides(mix((nsweep(.9, 200, 1800, 3, (np.linspace(0, 1, n) ** 1.5).astype(F)), 1.1), (sub(38, 75, .9), .9), (crackle(.9, 50) * np.linspace(0, 1, n, dtype=F), .3)))
 # ------------------------------------------------ render
 LOOPS = {'wind'}
+DEEP = {'low_health', 'boss_slam', 'land', 'step', 'singularity', 'focus_on'}
 def punch(x):                        # loudest 50 ms, as the ear hears it
     k = kweight(pad0(ste(x))); w = secs(.05); c = np.cumsum((k ** 2).sum(1), dtype=np.float64); return 10 * np.log10((c[w:] - c[:-w]).max() / w + 1e-12)
 def finish(name, x):
     x = x.astype(F)
     if name not in LOOPS:
         x = hp1(x, 24, 1); e = np.abs(x) if x.ndim == 1 else np.abs(x).max(1); k = np.nonzero(e > e.max() * .0025)[0]; x = fade(x[:k[-1] + 1], .0002, min(.06, len(x) / SR * .2))
+        X = np.abs(np.fft.rfft(ste(x).mean(1), smooth_n(len(x)))) ** 2; f = np.fft.rfftfreq(smooth_n(len(x)), 1 / SR)
+        if name not in DEEP and X[f < 150].sum() > .5 * X.sum(): x = pad2(x, lambda y: feq(y, (40, -4), (110, -3.5), (260, 0), (1500, 2), (4500, 5), (12000, 4)))      # leave the sub to the music, cut through it with the crack
+        e = np.abs(x) if x.ndim == 1 else np.abs(x).max(1); m = e.max()
+        if len(x) > 2000 and e[:secs(.004)].max() > .3 * m: w = 1 + .7 * np.exp(-tt(len(x)) / .009); x = x * (w if x.ndim == 1 else w[:, None])          # harder attack
     g = db(-9 - punch(x)); x = x * g
     return limit(x, .93, .03, loop=name in LOOPS)
 def render(name):
@@ -330,7 +406,7 @@ if __name__ == '__main__':
     from multiprocessing import Pool
     w = sys.argv[1:]; names = [n for n in L if not w or any(n.startswith(a) for a in w)]
     if not w:
-        keep = {'%s_%d.wav' % (n, v) for n in L for v in range(L[n][0])} | {f for f in os.listdir(OUT) if f.startswith('st_')}
+        keep = {'%s_%d.wav' % (n, v) for n in L for v in range(L[n][0])} | {f.replace('.import', '') for f in os.listdir(OUT) if f.startswith('st_')}
         for f in os.listdir(OUT):
             if f.replace('.import', '') not in keep: os.remove(os.path.join(OUT, f))
     T = 0

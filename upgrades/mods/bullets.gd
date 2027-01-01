@@ -2,16 +2,17 @@
 class split extends Mod:
 	func hit(t, h: Hit) -> void:
 		if h.depth > 0 or not m.lucky(1.0, h): return
+		var o = Combat.nearest_enemy(t.center(), 30.0, [t]); var to: Vector3 = (o.center() - t.center()).normalized() * 2.0 if o else h.dir
 		for i in 1 + n:
-			var d := (h.dir + Vector3(randf_range(-1, 1), randf_range(-0.3, 1), randf_range(-1, 1))).normalized()
-			var b := m.shoot(t.center() + d * (t.radius + 0.2), d * 55.0, m.raw(h, t) * 0.3, id, Color(0.3, 1, 0.8), "shard", 6.0, 1, h.element)
-			if b: b.life = 1.2; if t is CollisionObject3D: b.hit_list.append(t)
+			var d := (to + Vector3(randf_range(-1, 1), randf_range(-0.3, 1), randf_range(-1, 1)) * 0.8).normalized()
+			var b := m.shoot(t.center() + d * (t.radius + 0.2), d * 55.0, m.raw(h, t) * 0.3, id, Color(0.3, 1, 0.8), "shard", 12.0, 1, h.element)
+			if b: b.life = 1.2; if not t.dead: b.hit_list.append(t)
 class boomerang extends Mod:
 	func hit(t, h: Hit) -> void:
 		if h.depth > 0 or not m.lucky(1.0, h): return
 		var d: Vector3 = p.center() - t.center(); var b := m.shoot(t.center() + d.normalized() * (t.radius + 0.3), d.normalized() * 60.0, m.raw(h, t) * 0.45 * (0.6 + 0.4 * n), id, Color(0.2, 0.9, 1), "ring", 0.0, 1, h.element)
 		if b == null: return
-		b.pierce = 99; b.radius = 0.6; b.life = d.length() / 60.0 + 0.05; b.size = 1.3; b.hit_list.append(t)
+		b.pierce = 1 + 2 * n; b.radius = 0.6; b.life = 1.6; b.size = 1.3; b.homing = 9.0; b.target = Combat.nearest_enemy(p.center(), 40.0, [t]); if not t.dead: b.hit_list.append(t)
 		if m.syn.has("fractalloop"):
 			b.on_hit = func(q: Shot, v, pos: Vector3, _nn):
 				if v and is_instance_valid(m): var c := m.shoot(pos + Game.up, Game.up * 30.0, q.damage * 0.5, "fractalloop", Color(0.2, 1, 0.8), "shard", 7.0, 2); if c: c.life = 1.5

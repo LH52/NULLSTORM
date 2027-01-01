@@ -4,6 +4,8 @@ class_name Effects extends Node
 const FILES := ["move", "elements", "boom", "bullets", "friends", "time_gravity", "fists", "attitude", "legendary", "corrupted", "core_mods"]
 const HOOKS := ["before", "hit", "kill", "mite", "fire", "volley", "shot", "tick", "draw", "hurt", "dash", "land", "jump", "slam", "parry", "melee", "hook", "wall", "slide", "focus", "od", "od_end", "rank",
 	"beat", "bar", "room", "clear", "wave", "spawn", "boom", "foeshot", "credits", "arc", "gone"]
+const NAMES := {"bass": "slam", "black_hole": "singularity", "coin": "pickup_credits", "crit": "hit_crit", "execute": "punch_hit", "flame": "sun", "freeze": "glass", "ghost": "summon", "glitch": "enemy_charge", "graze": "ui_hover", "jackpot": "card_legendary", "laser": "rail",
+	"mark": "ui_click", "moon_hit": "punch_hit", "release": "focus_off", "rewind": "revive", "rocket": "sun", "sonic": "jump_pad", "star": "double_jump", "steam": "shatter", "style_up": "rank_up", "thunder": "arc", "time_stop": "focus_on", "void": "collapse", "zap": "arc"}      ## what we ask for -> what the audio part has
 const SHOT_LIMIT := 280          ## our own extra projectiles stop here
 static var _classes := {}
 var p: Player
@@ -40,7 +42,7 @@ static func of(player: Player) -> Effects:
 	if e == null:
 		e = Effects.new(); e.name = "Effects"; e.p = player; e.s = player.stats; player.add_child(e)
 	return e
-static func scale_now() -> float: return 1.0 + 0.13 * Game.depth()
+static func scale_now() -> float: return 1.0 + 0.075 * Game.depth()
 func flat(x: float) -> float: return x * scale_now()
 func has(id: String) -> bool: return mods.has(id)
 func n(id: String) -> int: return mods[id].n if mods.has(id) else 0
@@ -211,7 +213,7 @@ func bleed(x: float, cause: String, deadly := false) -> void:
 func deadly_hit(cause: String) -> void: deadly = true; p.hurt(9999.0, p.center(), cause); deadly = false
 func sound(name_: String, pos = null, pitch := 1.0, volume := -4.0) -> void:      # the same sound at most every 60 ms
 	if now - _sound.get(name_, -1.0) < 0.06: return
-	_sound[name_] = now; Audio.play(name_, pos, pitch * randf_range(0.94, 1.06), volume)
+	_sound[name_] = now; Audio.play(NAMES.get(name_, name_), pos, pitch * randf_range(0.94, 1.06), volume)
 func aim_point(far := 60.0) -> Vector3:
 	return Combat.ray(p.aim_from(), p.aim_from() + p.aim_dir() * far).point
 func eye() -> Vector3: return p.get_global_transform_interpolated().origin + Game.up * 0.95      # smooth, for things that are drawn around the player
@@ -316,6 +318,7 @@ func _landed(t, h: Hit) -> void:
 	if not _ours(h) or h.depth > 2 or h.source == "upgrade:burn": return
 	for x in L.hit: x.hit(t, h)
 func _killed(e, h: Hit) -> void:
+	for b: Shot in Shots.list: if b.hit_list: b.hit_list.erase(e)      # Shots can not stand freed enemies in there
 	if p.dead or h == null or h.source == "world": return
 	for x in L.kill: x.kill(e, h)
 func _mite(pos: Vector3, h: Hit) -> void: if not p.dead: for x in L.mite: x.mite(pos, h)

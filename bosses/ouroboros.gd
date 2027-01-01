@@ -48,7 +48,7 @@ func part_hit(p: BossPart, hit: Hit) -> void:
 func strip(p: BossPart, quiet := false) -> void:
 	if p.has_meta("naked"): return
 	p.set_meta("naked", true); p.armor = 0.0; p.mult = 1.0; p.weak(1.6); naked += 1; melt(p.mesh, .35)
-	FX.explosion(p.global_position, color, 3.5 if quiet else 6.0); Audio.play("glass_break", p.global_position)
+	FX.explosion(p.global_position, color, 3.5 if quiet else 6.0); Audio.play("glass", p.global_position)
 	if not quiet:
 		for i in 8: bullet(p.global_position, Vector3(randfn(0, 1), randf_range(.2, 1.2), randfn(0, 1)).normalized() * 12.0, 8.0, Color(0, .9, 1), "shard", 2.2).drop = 10.0
 
@@ -79,7 +79,7 @@ func atk_spines() -> float:                       # a wave of bolts runs down th
 			var p: BossPart = s.segs[i]; after(.25 + i * .07, func(): p.set_i("charge", 1.6))
 			after(.9 + i * .07, func():
 				p.set_i("charge", 0.0)
-				if p.global_position.y > .5: ring_shots(p.global_position, 9, 17.0, i * .35, 2, i, -p.global_basis.z, 0.0, 10.0, Color(1, .1, .6), "bolt"); Audio.play("boss_shot", p.global_position, 1.0, -6.0))
+				if p.global_position.y > .5: ring_shots(p.global_position, 9, 17.0, i * .35, 2, i, -p.global_basis.z, 0.0, 10.0, Color(1, .1, .6), "bolt"); Audio.play("enemy_shoot", p.global_position, 1.0, -6.0))
 	return 1.6 + main.segs.size() * .07
 func atk_breath() -> float:                       # hovers and sweeps a beam across the arena
 	var s := main; s.to_trail(); var side := flat(s.pos).normalized(); var at := side * 46.0 + Vector3.UP * 15.0; s.speed = 36.0; s.turn = 3.0; s.goal = func(_d): return at

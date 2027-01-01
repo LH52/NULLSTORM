@@ -216,7 +216,7 @@ def neuro(tr, ns, r=.02, drive=2.2, hp_=110):
             R3 = sum(saw(ph * k + S.rng.random((M, 1)), dt * k) for k in (1, 1.007, .993)) * .5
             if sh == 'w': w = .5 - .5 * np.cos(2 * np.pi * st / 2); X = svf(R3 + np.sin(P + 2 * w * np.sin(2 * P)).astype(F), 150 + 3800 * w ** 2, 2.2)
             elif sh == 't': w = .5 - .5 * np.cos(2 * np.pi * st * .75); X = svf(R3 + np.sin(P + 3 * w * np.sin(P * 3)).astype(F), 180 + 4800 * w ** 2, 2.5)
-            elif sh == 'y': X = sum(svf(np.tanh(R3 * 2), a + (c - a) * np.sin(np.pi * u) ** 1.3, 7, 'bp') * g for a, c, g in ((300, 760, 1.3), (620, 1900, 1.1), (2200, 2900, .7))) * 1.2 + np.sin(P).astype(F) * .5
+            elif sh == 'y': X = sum(svf(np.tanh(R3 * 2), a + (c - a) * np.clip(np.sin(np.pi * u), 0, 1) ** 1.3, 7, 'bp') * g for a, c, g in ((300, 760, 1.3), (620, 1900, 1.1), (2200, 2900, .7))) * 1.2 + np.sin(P).astype(F) * .5
             elif sh == 'g': w = .5 - .5 * np.cos(2 * np.pi * st / 1.5); X = np.sin(P + (1.5 + 5 * w) * np.sin(P * 1.0 + 1.8 * np.sin(P * 2)) + .8 * w * np.sin(P * 7)).astype(F)
             elif sh == 'z': X = np.sin(P + 4 * np.exp(-t / .06) * np.sin(P * .5)).astype(F) + svf(R3, 400 + 5000 * np.exp(-t / .05), 2) * .8
             elif sh == 'm': X = np.sin(P + 5 * np.exp(-t / .09) * np.sin(P * 3.51) + 2 * np.sin(P * 1.005)).astype(F) * (.4 + .6 * np.exp(-t / .12))

@@ -39,7 +39,7 @@ class goldgun extends Mod:
 class makeitrain extends Mod:
 	func kill(e, h: Hit) -> void:
 		if h.source == "upgrade:makeitrain" and h.depth >= 2: return
-		var l0 := Shots.list.size(); m.star_burst(e.center(), 2 + 2 * n, 30.0, m.flat(20.0), id, Color(1, 0.8, 0.1), "disc", 7.0, clampi(h.depth + 1, 1, 2)); m.sound("coin", e.center())
+		var l0 := Shots.list.size(); m.star_burst(e.center(), 2 + 2 * n, 30.0, m.flat(14.0), id, Color(1, 0.8, 0.1), "disc", 7.0, clampi(h.depth + 1, 1, 2)); m.sound("coin", e.center())
 		if m.syn.has("capitalism"): for i in range(l0, Shots.list.size()): Shots.list[i].blast = 3.0
 class insurance extends Mod:
 	func _init() -> void: prio = 1
@@ -71,7 +71,7 @@ class meanstreak extends Mod:
 	func kill(_e, _h: Hit) -> void: c = mini(16, c + 1); m.add_dyn(id, "crit_chance", c * 0.015 * n)
 	func hurt(_a: float, _f: Vector3) -> void: c = 0; m.add_dyn(id, "crit_chance", 0.0)
 class applause extends Mod:
-	func rank(r: int) -> void: p.heal(5.0 * n); m.nova(9.0 + 2.0 * r, m.flat(50.0) * r * (0.5 + 0.5 * n), id, Color(1, 0.3, 0.9)); m.sound("style_up")
+	func rank(r: int) -> void: p.heal(5.0 * n); m.nova(9.0 + 2.0 * r, m.flat(35.0) * r * (0.5 + 0.5 * n), id, Color(1, 0.3, 0.9)); m.sound("style_up")
 class showoff extends Mod:
 	func tick(_d: float) -> void: m.dyn(id, "damage", 0.06 * n * Style.rank)
 class encore extends Mod:
@@ -82,7 +82,7 @@ class encore extends Mod:
 class stormshow extends Mod:
 	func beat(_i: int) -> void:
 		if not Style.active: return
-		for e in m.some(3 + 2 * n): var c: Vector3 = e.center(); FX.lightning(c + Game.up * 30.0, c, Color(0.7, 0.8, 1), 0.2); m.deal(e, m.flat(65.0), id, "shock"); m.sound("zap", c)
+		for e in m.some(3 + 2 * n): var c: Vector3 = e.center(); FX.lightning(c + Game.up * 30.0, c, Color(0.7, 0.8, 1), 0.2); m.deal(e, m.flat(50.0), id, "shock"); m.sound("zap", c)
 class metronome extends Mod:
 	func tick(_d: float) -> void:
 		var f: float = Audio.beat_phase(); m.more_dyn(id, 1.0 + 0.6 * n if f < 0.2 or f > 0.87 else 1.0)

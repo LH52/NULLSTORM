@@ -28,7 +28,7 @@ class tectonic extends Mod:
 	func slam(pos: Vector3, power: float) -> void:
 		for i in 1 + n: p.get_tree().create_timer(0.22 * (i + 1), false).timeout.connect(_wave.bind(pos, 9.0 + 4.5 * i, m.room, clampf(power, 0.7, 2.0)))
 	func _wave(pos: Vector3, r: float, room: int, k: float) -> void:
-		if is_instance_valid(m) and room == m.room: m.nova(r, m.flat(50.0) * k * s.v("slam_damage"), id, Color(1, 0.5, 0.1), "", 14.0, pos); m.sound("explode_small", pos, 0.6)
+		if is_instance_valid(m) and room == m.room: m.nova(r, m.flat(34.0) * k * s.v("slam_damage"), id, Color(1, 0.5, 0.1), "", 14.0, pos); m.sound("explode_small", pos, 0.6)
 class gravedigger extends Mod:
 	func kill(_e, h: Hit) -> void:
 		if h.source == "slam" or h.source == "melee" or h.source in ["upgrade:tectonic", "upgrade:knuckle"]: p.dash_charges = minf(s.v("dashes"), p.dash_charges + 1.0); p.heal(4.0 * n)

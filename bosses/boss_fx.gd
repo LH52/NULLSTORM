@@ -66,14 +66,14 @@ class Beam extends MeshInstance3D:
 
 class Wave extends MeshInstance3D:
 	var r := 1.0; var speed := 22.0; var max_r := 75.0; var dmg := 16.0; var high := 1.25; var color := Color(1, .3, .1)
-	var gap_at := 0.0; var gap_w := 0.0; var inward := false
+	var gap_at := 0.0; var gap_w := 0.0; var inward := false; var base := Vector3.ZERO
 	var boss: Boss; var done := false; var _used := false
 	func step(delta: float) -> void:
 		var old := r; r += speed * delta * (-1.0 if inward else 1.0)
 		if (not inward and r >= max_r) or (inward and r <= 2.0): done = true
 		scale = Vector3(maxf(r, 0.1), high * 1.9, maxf(r, 0.1)); set_instance_shader_parameter("rad", r); set_instance_shader_parameter("fade", clampf((max_r - r) / 9.0, 0.0, 1.0) if not inward else clampf((r - 2.0) / 5.0, 0.0, 1.0))
 		if _used or not BossFX.alive_player(): return
-		var p: Vector3 = Game.player.global_position - global_position; var feet := p.y * Game.up.y if Game.up.y > 0 else p.y + 1.8; var d := Vector2(p.x, p.z).length()
+		var p: Vector3 = Game.player.global_position - base; var feet := p.y * Game.up.y; var d := Vector2(p.x, p.z).length()
 		var lo := minf(old, r) - 0.5; var hi := maxf(old, r) + 0.5
 		if d > lo and d < hi and feet > -1.5 and feet < high and Game.player.can_be_hit():
 			if gap_w > 0.0 and absf(angle_difference(atan2(p.z, p.x), gap_at)) < gap_w: return
