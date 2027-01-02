@@ -42,6 +42,8 @@ func build() -> void:
 	tip = guns[1].tip
 	if beams.is_empty():
 		for i in 3: var b := WpnBeam.new(); add_child(b); beams.append(b)
+func in_left_hand() -> bool: return true
+func _gun(s: int) -> Dictionary: return guns[1 if free_hand() > .25 else s]      ## while the left hand is busy the right gun fires for both
 func _hx() -> float: return player.hand.position.x if player and player.hand else 0.28
 
 func animate(delta: float) -> void:
@@ -53,6 +55,7 @@ func animate(delta: float) -> void:
 		var base := Vector3(0.0 if s == 1 else -2.0 * h, 0, 0); var mid := Vector3(-h, 0.045, 0.02) + Vector3(cos(spin * .5), sin(spin * .5), 0) * m * .1
 		g.node.position = base.lerp(mid, mg) + Vector3(0, .012 * k, .07 * k + .02 * sin(t * 1.3 + s * 2) * .15)
 		g.node.rotation_degrees = Vector3(7.0 * k, lerpf(3.5 * m, 0.0, mg), lerpf(-8.0 * m, rad_to_deg(spin * .5) * .0 + 90.0 * m, mg))
+		if s == 0: var fr := smoothstep(0.0, 1.0, free_hand()); g.node.position += PlayerView.GUN_DOWN * fr; g.node.rotation_degrees.x -= 50.0 * fr
 		g.r1.rotation = Vector3(spin, spin * .6, 0); g.r2.rotation = Vector3(-spin * .7, 0, spin * 1.3)
 		if g.r3: g.r3.rotation = Vector3(spin * .4, spin * .9, 0)
 		g.star.scale = Vector3.ONE * (1.0 + .5 * k + .06 * sin(t * 20) + mg * .5); g.jet.scale = Vector3(1, 1, 1) * (1.0 + k * 1.2 + mg)
@@ -69,7 +72,7 @@ func tick(delta: float, fire: bool, _fn: bool, _a: bool, alt_now: bool) -> void:
 		if evolved: _pair()
 		else: _one(side); side = 1 - side
 func _one(s: int) -> void:
-	var g := guns[s]; tip = g.tip; _place_muzzle(); g.kick = 1.0; var n := shots()
+	var g := _gun(s); tip = g.tip; _place_muzzle(); g.kick = 1.0; var n := shots()
 	for i in n: _bolt(spread_dir(0.5, i, n), 1.0)
 	fired(false, 0.35); jolt(0.006, .3, .8 if s == 1 else -.8)
 func _bolt(dir: Vector3, mult: float) -> Shot:
@@ -82,7 +85,7 @@ func _pair() -> void:          ## both hands at once, linked by a blade of light
 	for i in n:
 		var d := spread_dir(0.3, i, n); var two := []
 		for s in 2:
-			tip = guns[s].tip; _place_muzzle(); guns[s].kick = 1.0; var q := _bolt(d, .85); q.pos += (b.x.rotated(d, ang) * (1.0 if s == 1 else -1.0)) * .5; q.off = muzzle.global_position - q.pos
+			var g := _gun(s); tip = g.tip; _place_muzzle(); g.kick = 1.0; var q := _bolt(d, .85); q.pos += (b.x.rotated(d, ang) * (1.0 if s == 1 else -1.0)) * .5; q.off = muzzle.global_position - q.pos
 			q.vel += b.x.rotated(d, ang) * (1.0 if s == 1 else -1.0) * 5.0; q.color = color if s == 1 else color2; q.pierce += 1; two.append(q)
 		if pairs.size() < 24:
 			var w: WpnBeam = pool.pop_back() if pool else null
@@ -123,6 +126,6 @@ func _overload(delta: float) -> void:
 		FX.impact(end, -d, color); player.recoil(.5); FX.shake(.12); flash = 1.0
 		if fmod(over, .21) < .07: sfx("pulse_alt", null, 1.0 + over * .3)
 func _draw_beam() -> void:
-	var a := (screen_point(guns[0].tip) + screen_point(guns[1].tip)) * .5; var d := player.aim_dir(); var e := wall(player.aim_from(), d, 200.0); var w := (.5 + .6 * fuel) * area() * (1.3 if evolved else 1.0)
+	var a := (screen_point(_gun(0).tip) + screen_point(guns[1].tip)) * .5; var d := player.aim_dir(); var e := wall(player.aim_from(), d, 200.0); var w := (.5 + .6 * fuel) * area() * (1.3 if evolved else 1.0)
 	beams[0].line(a, e, color, w * 2.4 * (1.0 + .15 * sin(t * 60)), null, 0.0, 1.1)
 	beams[1].line(a, e, color2, w * 1.0, null, w * 1.6, .9); beams[2].line(a, e, color, w * .8, null, w * 2.0, .9)

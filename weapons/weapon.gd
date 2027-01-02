@@ -72,6 +72,9 @@ func step(delta: float, in_hand: bool, fire := false, fire_now := false, alt := 
 	_place_muzzle()
 	if in_hand: tick(delta, fire, fire_now, alt, alt_now)
 	else: background(delta)
+func in_left_hand() -> bool: return false         ## true: a second gun sits in the left hand. That hand lets go of it to grapple or punch, see free_hand()
+## 0: the left hand holds its gun, 1: it is busy and the gun hangs out of sight
+func free_hand() -> float: return 1.0 - player.view.grip if is_instance_valid(player) and player.view else 0.0
 func ready_to_fire() -> bool: return cool <= 0.0 and not overheated
 ## Call for each shot: handles fire rate, heat, recoil, sound and the event
 func fired(alt := false, kick := 0.6, sound := "") -> void:

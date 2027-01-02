@@ -45,6 +45,8 @@ var _pose := ""                    ## "punch" "parry" "hook" "miss" "mantle" "sl
 var _pose_t := 0.0
 var _left := Transform3D(Basis(), LEFT)
 var _hooked := false
+var grip := 1.0                    ## 1: the left hand holds the second gun of a pair, 0: it is free for the grapple, a punch or a parry
+const GUN_DOWN := Vector3(-0.08, -0.5, 0.12)     ## where the left gun goes meanwhile, seen from its place
 var cable: PlayerCable
 var _marker: MeshInstance3D
 var _marker_a := 0.0
@@ -175,7 +177,9 @@ func _arms(dt: float, real: float, flat: float, local: Vector3) -> void:
 	_pulse = move_toward(_pulse, 0.0, real * 1.8)
 	var g := 1.0 + _pulse * 2.0 + (1.2 if p.focusing else 0.0)
 	right_arm.step(dt, g, "grip", p._parry); left_arm.step(dt, g + (1.5 if p._parry > 0.0 else 0.0), _finger_pose(), p._parry)
+func _holds() -> bool: return is_instance_valid(player.weapon) and player.weapon.in_left_hand()
 func _finger_pose() -> String:
+	if _pose == "" and _holds(): return "grip"
 	match _pose:
 		"punch", "slam": return "fist"
 		"parry": return "flat"
@@ -218,6 +222,10 @@ func _left_arm(dt: float, real: float, bob: Vector3) -> void:
 	pos += _push * 0.8 + Vector3(-_sway.x * 0.07, -_sway.y * 0.06, _wall * (0.16 if _pose == "" else 0.0))
 	var w := 1.0 - exp(-maxf(dt, real * 0.7) * rate)
 	_left.origin = _left.origin.lerp(pos, w); _left.basis = Basis(_left.basis.get_rotation_quaternion().slerp(Quaternion.from_euler(rot), w)); left_arm.transform = Transform3D(_left.basis.scaled(Vector3.ONE * 1.2), _left.origin)
+	if _holds():                                         # the mirror image of the right hand, and both move as one
+		grip = move_toward(grip, 1.0 if _pose == "" else 0.0, real * (7.0 if _pose == "" else 16.0)); var e := smoothstep(0.0, 1.0, grip)
+		var g := hand.transform * Transform3D(Basis(), Vector3(-2.0 * hand.position.x, 0, 0) + GUN_DOWN * (1.0 - e)); left_arm.transform = left_arm.transform.interpolate_with(g, e)
+	else: grip = 1.0
 	cable.update(left_arm.palm(), p.grapple_point() if p._g > 0 else cable.end, real)
 
 func _mark(real: float) -> void:                      ## shows which anchor the grapple will take

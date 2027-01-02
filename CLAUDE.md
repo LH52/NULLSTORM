@@ -1,6 +1,6 @@
 # NULLSTORM: guide for the agent
 
-First-person movement shooter roguelite. Godot 4.8, GDScript, Forward+, Jolt. Exported for Windows. Version 2.1.0.
+First-person movement shooter roguelite. Godot 4.8, GDScript, Forward+, Jolt. Exported for Windows. Version 2.1.1.
 Read `DESIGN.md` for the game flow and the code rules. **This file wins where the two disagree**: DESIGN.md is older, its "when in doubt: more speed" is out of date, `Swarm` no longer exists, and its "Working together" section (one copy per part, `tools/sync.sh`) is not used anymore.
 
 ## What the owner wants
@@ -17,6 +17,7 @@ These come from the owner's own playtests. Don't undo them.
 - **Normal hits don't move the player.** Only the BOXER and the bosses push.
 - **Grapple:** it must never leave you stuck under a platform, and a dash must not cut the cable. Every arena has pillars to grapple.
 - **Platforms stand out from the background.** They are pale and matt with near-white rims (`PLATE`/`LIP` in `world/shaders/arena.gdshaderinc`), and coloured lights may not dye them. Scenery you can't stand on goes through `back()` in `world/shaders/haze.gdshaderinc`.
+- **Never a third hand.** With a pair of guns the left hand holds the left one, and lets go only to grapple, punch or parry (`in_left_hand()` in `weapons/weapon.gd`).
 - **Icons look real.** Weapon and enemy pictures are photos of the 3D models, not line drawings.
 
 Version 2.1 has only been tested by bots on Linux. Feel, Windows and gamepad are unconfirmed, so don't claim otherwise.
@@ -98,6 +99,7 @@ Test scenes run headless like this (the picture modes need `play.sh` instead):
 | `weapons/test_weapons.gd` | `--mode=dps` or `crash`, `--only=`, `--evolved`; pictures: `--mode=look` |
 | `bosses/test_boss.gd` | `--boss=0..4 --phase=0..2 --atk=name --next=25`, `--ride` (a player who keeps climbing on), `--atk=open` (the spent pose), `--bosslog` |
 | `player/test_move.gd` | `--pace=2`; must report 0 failed |
+| `player/test_hands.gd` | `--weapon=pulse --evolved --out=DIR`, pictures of the left hand at rest, grappling, punching |
 | `upgrades/test_upgrades.gd` | none needed |
 | `ui/test_ui.gd` | `--page=weapons,tutsigns,ready,... --out=DIR`, pictures only |
 
