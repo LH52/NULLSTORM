@@ -119,6 +119,6 @@ DIR must exist. Run `play.sh` in the copy and `icons.py` in the main project. Fo
 3. Export to a new name: `godot --headless --path . --export-release Windows build/NEW.exe`.
 4. Test that file: `godot --headless --main-pack <full path>/build/NEW.exe --fixed-fps 60 -- --fresh --start --bot --log --quit=300`.
 5. `mv build/NEW.exe build/NULLSTORM.exe`. **This is live at once**: the owner's download page serves that file.
-6. Commit and push. `build/` is not in git.
+6. Commit. `build/` is not in git. A job on the server pushes every commit to GitHub within 10 minutes (the owner's wish), so commit only what is finished and may be public.
 
 **The GitHub repository is public.** Before each commit, read the diff for names, email addresses, network addresses, passwords and links to the owner's server. Use only what is made in code here: no downloaded models, sounds or fonts.
