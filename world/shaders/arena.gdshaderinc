@@ -38,6 +38,17 @@ void vertex(){
 	VERTEX = (VIEW_MATRIX * vec4(moved, 1.)).xyz;
 	NORMAL = normalize((VIEW_MATRIX * vec4(MODEL_NORMAL_MATRIX * NORMAL, 0.)).xyz);
 }
+#if SECTOR == 0
+const vec3 PLATE = vec3(.62, .66, .74); const vec3 LIP = vec3(1., .93, .80);      // pale steel against the cyan and pink city
+#elif SECTOR == 1
+const vec3 PLATE = vec3(.40, .64, .74); const vec3 LIP = vec3(.55, .93, 1.);      // ice against brown rock
+#elif SECTOR == 2
+const vec3 PLATE = vec3(.78, .68, .60); const vec3 LIP = vec3(1., .86, .70);      // warm clay against the green hive
+#elif SECTOR == 3
+const vec3 PLATE = vec3(.52, .62, .72); const vec3 LIP = vec3(.72, .92, 1.);      // cold ash against the fire
+#else
+const vec3 PLATE = vec3(.44, .70, .66); const vec3 LIP = vec3(.60, 1., .90);      // jade against the violet void
+#endif
 float ln_(float x, float w, float fw){ return smoothstep(w + fw, max(w - fw, 0.), abs(x)) * min(1., w / fw + .25); }
 float edge(vec2 UV_, vec2 UV2_){                      // metres to the nearest edge of this face
 	if (UV2_.x < .5){
@@ -122,20 +133,12 @@ void fragment(){
 	float live = .30 + w_wake * .5 + roll * (.5 + w_wake) + ripple * .9 + ring * 4. + overdrive * .6 + w_mad * (.6 + .6 * sin(R * .6 - world_time * 8.));
 	vec3 lc = mix(ca, cb, clamp(pt.z + w_mad * .5 * sin(world_time * 3. + R * .2), 0., 1.)); vec3 em = vec3(0.);
 	float aa = length(vec2(dFdx(ed), dFdy(ed))) + .002; float e1 = ln_(ed, .07, aa), e2 = exp(-ed * 3.5), e3 = exp(-ed * .9);
-	vec3 ec = mix(ca, cb, tint.a); ec = mix(ec, tint.rgb, step(.01, tint.r + tint.g + tint.b));
+	vec3 ec = LIP; ec = mix(ec, tint.rgb, step(.01, tint.r + tint.g + tint.b));
 	vec3 base; float metal, rough;
-#if SECTOR == 0
-	base = mix(vec3(.010, .011, .022), vec3(.024, .024, .045), pt.y); metal = .55; rough = .22 + pt.w * .9 + .25 * texture(noise_tex, p * .03).r;
-#elif SECTOR == 1
-	base = mix(vec3(.012, .010, .020), vec3(.045, .036, .050), pt.y); metal = .15; rough = .5 + pt.w;
-#elif SECTOR == 2
-	base = mix(vec3(.03, .04, .035), vec3(.24, .26, .27), pt.y); metal = .95; rough = .18 + pt.w; if (top) base *= .30;
-#elif SECTOR == 3
-	base = mix(vec3(.006, .004, .004), vec3(.050, .034, .030), pt.y); metal = .1; rough = .45 + pt.w;
-#else
-	base = mix(vec3(.006, .006, .012), vec3(.018, .017, .03), pt.y); metal = .6; rough = .09 + pt.w; if (kind == 2 || kind == 1){ base = vec3(.17, .165, .21) * pt.y; metal = .0; rough = .35; }
-#endif
-	float calm = top ? .55 : .8;
+	// Platforms are pale, matt and solid, in a color the background of that world does not have: you always see where you can land.
+	base = PLATE * (.62 + .38 * pt.y); metal = 0.; rough = clamp(.62 + pt.w, 0., 1.);
+	float face = top ? (n.y > 0. ? 1. : .34) : .46; if (kind == 2 && !top) face = .62;
+	float calm = top ? .30 : .45;
 	em += lc * pt.x * live * calm * (.35 + .65 * far) * 1.5;
 	float es = (kind == 2 ? .7 : 1.) * cu.z * (1. + beat * .5 * (.4 + w_wake) + ring * 2.);
 	em += ec * (e1 * 2.3 + e2 * .3 + e3 * .04) * es;
@@ -148,10 +151,10 @@ void fragment(){
 	if (kind == 2 && !top){                       // pillars: slow light climbing
 		float cl = fract((wpos.y - w_flow * 4.) / 14. + cu.y); em += ec * smoothstep(.93, 1., cl) * .55 * far * (1. + w_wake);
 	}
-	if (kind == 3){ base *= .55; em *= .6; }
+	if (kind == 3){ em *= .6; }
 	if (kind == 4){ em = ec * (2.6 + 2.2 * beat * (.3 + w_wake)) * (tint.a > 1.5 ? .5 : 1.); base = vec3(0.); }
 	if (kind == 5){                               // energy: hex weave that flows
-		vec2 q = p * 1.1; float f = abs(sin(q.x + q.y * .5) * sin(q.y - q.x * .5)); base = ec * .03; metal = 0.; rough = .3;
+		vec2 q = p * 1.1; float f = abs(sin(q.x + q.y * .5) * sin(q.y - q.x * .5)); base = ec * .5; em += ec * .11; metal = 0.; rough = .3;
 		em += ec * (smoothstep(.1, .0, f) * .35 + .07 + .25 * smoothstep(.8, 1., sin((p.x + p.y) * .5 - world_time * 5.))) * (.6 + live * .4);
 	}
 	if (cu.w > 0.){ float bl = .5 + .5 * sin(world_time * 22.); em = mix(em, vec3(1., .12, .02) * (1.2 + 2.5 * bl) * (.25 + e1 + e2 + step(.5, fract((p.x + p.y) * .5))*.5), clamp(cu.w, 0., 1.)); }
@@ -161,7 +164,14 @@ void fragment(){
 	}
 	float dk = w_dark; em *= mix(1., .12 + e1 * .9 + exp(-pd * .3) * .6, dk);
 	base *= 1. - dk * .8;
+	if (kind != 4 && kind != 5) em += base * face * (SECTOR == 3 ? .34 : .29) * (1. - .85 * glitch_col.a * .5);   // own light, so that no platform ever sinks into the dark
 	em *= .3 + .7 * smoothstep(1., 11., dist);          // what is right in front of the eyes must not blind
-	ALBEDO = base; METALLIC = metal; ROUGHNESS = clamp(rough, .06, 1.); SPECULAR = .5; EMISSION = clamp(em, vec3(0.), vec3(6.));
+	ALBEDO = base * (SECTOR == 3 ? .13 : .24); METALLIC = metal; ROUGHNESS = clamp(rough, .06, 1.); SPECULAR = .5; EMISSION = clamp(em, vec3(0.), vec3(6.));
 #endif
 }
+#ifndef T1
+void light(){                            // the colored lights of the world shape the platforms, but may not dye them
+	vec3 c = LIGHT_COLOR; if (LIGHT_IS_DIRECTIONAL) c = mix(vec3(dot(c, vec3(.3, .55, .15))), c, .18);
+	DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0., 1.) * ATTENUATION * c / PI;
+}
+#endif

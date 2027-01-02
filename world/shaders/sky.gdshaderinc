@@ -120,5 +120,5 @@ vec3 cube(vec3 d){                       // soft studio light for reflections
 void sky(){
 	if (AT_CUBEMAP_PASS) COLOR = cube(EYEDIR);
 	else if (PASS_LOW) COLOR = heavy(EYEDIR);
-	else COLOR = sharp(EYEDIR, LOW_COLOR.rgb);
+	else COLOR = back(sharp(EYEDIR, LOW_COLOR.rgb));
 }

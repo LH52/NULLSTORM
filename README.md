@@ -44,4 +44,4 @@ godot --headless --path . --export-release Windows build/NULLSTORM.exe
 
 ## State
 
-Version 1.2: the cable pulls you through platforms and works together with the dash, pillars to grapple in every arena, and only the BUMPER (and the Wardens) can push you. Since 1.1: a calmer default pace (Settings, Game, Pace: CALM, FAST, INSANE) and a tutorial with a weapon range. Tested with bots on Linux; not yet confirmed on a Windows PC or with a gamepad.
+Version 1.3: platforms are pale and matt with white rims, in a color their world does not have, and the background is darker, so you always see where you can land. Since 1.2: the cable pulls you through platforms and works together with the dash, pillars to grapple in every arena, and only the BUMPER (and the Wardens) can push you. Since 1.1: a calmer default pace (Settings, Game, Pace: CALM, FAST, INSANE) and a tutorial with a weapon range. Tested with bots on Linux; not yet confirmed on a Windows PC or with a gamepad.

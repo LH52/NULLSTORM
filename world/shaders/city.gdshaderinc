@@ -16,7 +16,7 @@ void fragment(){
 		vec3 wc = mix(hue, vec3(1., .78, .58), step(.80, h21(id * 1.3 + 5.)) * (1. - av)); col += wc * lit * (.35 + cu.w * .9) * (.6 + .7 * h21(id + 9.));
 		float e = hw - abs(u); float fe = fwidth(u) + .01; col += hue * smoothstep(.35 + fe, .1, e) * .9 * step(.45, fract(cu.x * 3.7)) * min(1., .5 / fe);
 		float band = abs(fract(lp.y / 42. + cu.x) - .5) * 42.; col += hue * smoothstep(.5 + fe, .1, band) * step(.6, fract(cu.x * 5.1)) * 1.3 * min(1., .6 / fe);
-		col += hue * exp(-tip * .25) * .5; col += accent_b.rgb * smoothstep(1., .96, lev) * smoothstep(.9, .96, lev) * w_wake * 1.5;
+		col += hue * exp(-tip * .25) * .12; col += accent_b.rgb * smoothstep(1., .96, lev) * smoothstep(.9, .96, lev) * w_wake * 1.5;
 	} else { float e = min(sz.x * .5 - abs(lp.x), sz.z * .5 - abs(lp.z)); col += hue * smoothstep(.8, .2, e) * 1.1 + hue * .03; }
 	float deep = cu.y > .5 ? 0. : smoothstep(-90., -330., wp.y); float fog = 1. - exp(-pow(dist / 430., 1.35)); col = mix(col, hz * 1.05, clamp(max(fog, deep * .92), 0., 1.));
-	ALBEDO = col * (1. - w_dark * .8); ALBEDO = clamp(ALBEDO, vec3(0.), vec3(14.)); }
+	ALBEDO = back(col) * (1. - w_dark * .8); ALBEDO = clamp(ALBEDO, vec3(0.), vec3(14.)); }

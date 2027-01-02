@@ -14,5 +14,5 @@ void fragment(){
 	vec3 to = wp - CAMERA_POSITION_WORLD; float dist = length(to); vec3 d = to / dist; vec3 n = normalize(wn); float cap = step(UV2.x, 1.5); float e = cap > .5 ? UV.x : 1. - abs(UV.x);
 	vec3 bn = n; if (cap > .5 && e < .12) bn = normalize(n + normalize(wp - mid + .001) * .5); vec3 r = reflect(d, bn); float f = pow(1. - clamp(dot(-d, bn), 0., 1.), 4.); vec3 col = env(r) * mix(vec3(.60, .64, .68), vec3(1.), f) * (.35 + .65 * cu.w);
 	float fe = fwidth(e) + .01; col += accent_a.rgb * (1. - cap) * smoothstep(1., .2, length(wp - mid) / 90.) * (.02 + pu * pu * .8) * (.5 + w_wake * .8 + beat * .4); col += accent_a.rgb * cap * smoothstep(.34 + fe, .30, e) * smoothstep(.28 - fe, .30, e) * step(.80, cu.x) * (.3 + pu * 1.4); col += vec3(.9, 1., .8) * cap * step(.965, cu.x) * smoothstep(.5, .6, e) * (.4 + .8 * pu);
-	float fog = 1. - exp(-sq(dist / 420.)); ALBEDO = mix(col, haze(d), fog) * (1. - w_dark * .8);
+	float fog = 1. - exp(-sq(dist / 420.)); ALBEDO = back(mix(col, haze(d), fog)) * (1. - w_dark * .8);
 }

@@ -21,5 +21,5 @@ void fragment(){
 	if (hot < .01) col = rock * (lam * vec3(1.5, 1.05, .62) + vec3(.030, .018, .060)) + vec3(1., .42, .08) * crack * (.5 + w_wake) * .9;
 	else { float m = smoothstep(.05, .9, hot + (b.r - .5) * .9); vec3 lava = mix(vec3(.5, .10, .55), vec3(1.6, .75, .18), smoothstep(.25, .9, hot + (a.r - .5))); col = rock * .25 * (lam + .1) + lava * (m * 1.3 + (1. - smoothstep(0., .06, b.g)) * .9) * (.8 + beat * .25 + w_wake * .5); }
 	col += vec3(.55, .30, .9) * pow(1. - abs(dot(n, normalize(-vd))), 4.) * .12;
-	ALBEDO = mix(col, haze(normalize(vd)), .10) * (1. - w_dark * .7);
+	ALBEDO = back(mix(col, haze(normalize(vd)), .10)) * (1. - w_dark * .7);
 }

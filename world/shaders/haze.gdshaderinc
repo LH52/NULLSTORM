@@ -27,3 +27,5 @@ vec3 haze(vec3 d){
 	return (vec3(.008, .006, .020) + vec3(.16, .10, .38) * exp(-abs(d.y + .05) * 4.) * .28 + vec3(.10, .03, .22) * pow(max(-d.z, 0.), 3.) * .3) * (1. + w_wake * .12) * (1. - w_dark * .85);
 }
 #endif
+// Everything you can NOT stand on goes through this last: darker and paler than the platforms, and no highlight as bright as their rims.
+vec3 back(vec3 c){ c = mix(vec3(dot(c, vec3(.3, .55, .15))), c, .86) * .66; float m = max(c.r, max(c.g, c.b)); return c * (m > .24 ? (.24 + (m - .24) * .38) / m : 1.); }

@@ -39,4 +39,4 @@ void fragment(){
 #else
 	float c = texture(noise_tex, (abs(ln.y) > .5 ? lp.xz : abs(ln.x) > .5 ? lp.zy : lp.xy) * .01 + cu.x).r; col = vec3(.30, .28, .40) * (key * key_col * .9 + .07) * (.5 + c) + key_col * fres * .25; col += hue * (smoothstep(.3 + fw, .05, ed) * 1.6 + smoothstep(.012, 0., abs(c - .5)) * .7) * cu.z * (.7 + beat * .4 + w_wake * .5);
 #endif
-	float fog = 1. - exp(-pow(dist / fade, 1.5)); ALBEDO = mix(col * gain, haze(d), clamp(fog, 0., 1.)) * (1. - w_dark * .75); ALBEDO = clamp(ALBEDO, vec3(0.), vec3(14.)); }
+	float fog = 1. - exp(-pow(dist / fade, 1.5)); ALBEDO = back(mix(col * gain, haze(d), clamp(fog, 0., 1.))) * (1. - w_dark * .75); ALBEDO = clamp(ALBEDO, vec3(0.), vec3(14.)); }
