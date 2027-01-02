@@ -27,8 +27,18 @@ static func form(id: String) -> Array:       ## [position texture, direction tex
 			for i in n:
 				if i < main:
 					var v := fib(i, main); var hole := 0.0
-					for h in [Vector3(0, .1, 1), Vector3(.85, .35, -.4), Vector3(-.85, .35, -.4), Vector3(0, -1, 0), Vector3(0, 1, .1)]: hole = maxf(hole, v.dot(h.normalized()))
-					var lip := smoothstep(.84, .9, hole); put.call(i, v * (18.0 + 1.6 * BossFace.g(hole - .88, .03) - lip * 2.5), v, s * (1.0 - .5 * lip), 1.0 if absf(hole - .885) < .012 else 0.0)
+					hole = v.dot(Vector3(0, -.05, 1).normalized()) - .035
+					for h in [Vector3(.85, .35, -.4), Vector3(-.85, .35, -.4), Vector3(0, -1, 0), Vector3(0, 1, .1)]: hole = maxf(hole, v.dot(h.normalized()))
+					var lip := smoothstep(.84, .9, hole); var out := 1.6 * BossFace.g(hole - .88, .03) - lip * 2.5; var k := 1.0 if absf(hole - .885) < .012 else 0.0; var z := 1.0
+					if v.z > .2:                         # a face: slanted eyes under a brow, teeth around the maw where the core burns
+						var ax := absf(v.x); var line := .22 + ax * .6; var in_eye := ax > .2 and ax < .66 and absf(v.y - line) < .085 * sin((ax - .2) / .46 * PI) + .012
+						if in_eye: k = 1.0; out = -1.0
+						else: out += 4.0 * BossFace.g(v.y - line - .17, .07) * smoothstep(.08, .25, ax) * smoothstep(.95, .7, ax)
+						var ma := atan2(v.y - .1, v.x); var md := Vector2(v.x, v.y - .1).length()
+						if md > .36 and md < .6 and v.y < .3: var tooth := pow(absf(cos(ma * 5.0)), 3.0); out += 5.5 * tooth * smoothstep(.6, .42, md); z = 1.0 - .3 * tooth; k = 0.0
+					var az := atan2(v.x, v.y); var spine := pow(maxf(0.0, cos(az * 4.5)), 10.0) * smoothstep(.45, .1, absf(v.z + .15)) * smoothstep(-.35, .2, v.y)       # the crown of spines
+					out += spine * 13.0; if spine > .8: k = 1.0
+					put.call(i, v * (18.0 + out), v, s * (1.0 - .5 * lip) * z, k)
 				else: var a := TAU * (i - main) / float(n - main) * 3.0; var k := i % 3; var q := Basis(Vector3(1, 0, .3).normalized(), .5 + k * 1.05) * Vector3(cos(a), 0, sin(a)); put.call(i, q * (25.0 + k * 2.2 + g.randf()), q, s * .7, 11.0 + k)
 		"face":
 			var nx := int(sqrt(n * .88 / 1.22)); var ny := int(n * .88 / nx)

@@ -1,6 +1,6 @@
 extends Foe
 ## ARCHANGEL: a white and gold archer with wide wings and a halo. Draws the bow while a line of light follows you; when the line turns white it stands still, then the arrow comes. Step out of the white line, or dash.
-const ROBE := Color("f2ecdd"); const GOLD := Color("f2b632"); const SKIN := Color("c98d63"); const BLUE := Color("2b6fd6")
+const ROBE := Color("b9b6c6"); const GOLD := Color("f2b632"); const SKIN := Color("c98d63"); const BLUE := Color("3a3560")
 var wings: Array[Node3D] = []
 var ring: Node3D
 var _line: MeshInstance3D
@@ -16,13 +16,15 @@ func build() -> void:
 	"pelvis": Kit.painted("angel_pelvis", func(k: Kit):
 		k.ink(ROBE, true); k.loft([[Vector3(0, .12, 0), .22, .17], [Vector3(0, -.15, 0), .3, .25], [Vector3(0, -.7, .1), .36, .32], [Vector3(0, -1.25, .28), .46, .4], [Vector3(0, -1.5, .4), .4, .34]], 14, 0, Vector3.BACK); k.ink(BLUE, true); k.loft([[Vector3(0, .1, -.16), .1, .04], [Vector3(0, -.5, -.27), .13, .04], [Vector3(0, -1.3, -.12), .17, .05]], 6, 0, Vector3.BACK); k.ink(GOLD, false, true); k.arc(.24, .045, .05, 0, TAU, 14, Transform3D(Basis().scaled(Vector3(1, 1, .8)), Vector3(0, .1, 0))); k.arc(.43, .03, .05, 0, TAU, 16, Transform3D(Basis(Vector3.RIGHT, -.35).scaled(Vector3(1.05, 1, .92)), Vector3(0, -1.28, .3)))),
 	"chest": Kit.painted("angel_chest", func(k: Kit): k.ink(GOLD, false, true); k.loft([[Vector3(0, .0, 0), .22, .17], [Vector3(0, .25, -.01), .29, .21], [Vector3(0, .5, -.01), .35, .23], [Vector3(0, .66, 0), .22, .17]], 10, .5, Vector3.BACK); k.ink(SKIN, true); k.tube_(Vector3(0, .66, 0), Vector3(0, .8, 0), .1, .09); k.ink(BLUE, false, false, .5); k.gem(Vector3(0, .42, -.24), Vector3(.07, .1, .05), 5); k.mirror = true; k.ink(ROBE, true); k.orb(Vector3(.38, .6, 0), Vector3(.17, .16, .18), 6, 9)),
-	"head": Kit.painted("angel_head", func(k: Kit): k.ink(SKIN, true); k.orb(Vector3(0, .12, 0), Vector3(.17, .21, .19), 9, 12); k.ink(GOLD, false, true); k.arc(.19, .03, .04, 0, TAU, 14, Transform3D(Basis(), Vector3(0, .22, .01))); k.ink(Color("5b3a1e"), true); k.orb(Vector3(0, .2, .07), Vector3(.2, .21, .19), 8, 11); k.tube_(Vector3(0, .1, .16), Vector3(0, -.3, .22), .13, .08); k.mirror = true; k.ink(Color(1, .95, .7), true, false, 1.0); k.orb(Vector3(.07, .13, -.165), Vector3(.035, .025, .03), 5, 7))}
-	Rig.make(self, {"s": 1.3, "hip": -.3}, m); ring = pivot(rig.head, Vector3(0, .65, .1)); part(ring, Kit.painted("angel_halo", func(k: Kit): k.ink(Color(1, .85, .35), false, false, 1.0); k.arc(.34, .03, .03, 0, TAU, 24)))
+	"head": Kit.painted("angel_head", func(k: Kit):
+		k.ink(GOLD, false, true); k.loft([[Vector3(0, -.12, .0), .08, .09], [Vector3(0, .04, -.03), .16, .18], [Vector3(0, .22, -.01), .18, .2], [Vector3(0, .36, .04), .1, .12], [Vector3(0, .42, .08), .0, .0]], 8, .5, Vector3.BACK); k.ink(ROBE, false, true); k.loft([[Vector3(0, .34, -.13), .05, .03], [Vector3(0, .15, -.22), .12, .04], [Vector3(0, -.14, -.16), .02, .02]], 4, 0, Vector3.BACK); k.neon(); k.box(Vector3(0, .1, -.262), Vector3(.025, .32, .03), .2); k.box(Vector3(0, .15, -.255), Vector3(.17, .025, .03), .2)
+		k.ink(GOLD.lightened(.2), false, true); k.mirror = true; for i in 3: k.blade([Vector3(.15, .2 + i * .07, .0), Vector3(.28 + i * .02, .36 + i * .1, .14), Vector3(.26, .58 + i * .12, .34)], .07, .35, Vector3.BACK, .9))}
+	Rig.make(self, {"s": 1.3, "hip": -.3}, m); ring = pivot(rig.head, Vector3(0, .65, .1)); part(ring, Kit.painted("angel_halo", func(k: Kit): k.neon(); k.arc(.36, .025, .025, 0, TAU, 20); k.ink(GOLD, false, true); for i in 8: var a := i * TAU / 8; var d := Vector3(cos(a), 0, sin(a)); k.spike(d * .38, d * (.72 if i % 2 else .55), .04, 4)))
 	for s in [-1.0, 1.0]:
 		for j in 2:
 			var w := pivot(rig.chest, Vector3(.16 * s, .72 - j * .22, .28)); wings.append(w); part(w, Kit.painted("angel_wing%d%d" % [j, s], func(k: Kit):
 				var l: float = [3.0, 2.0][j]; k.ink(ROBE, true); k.tube_(Vector3.ZERO, Vector3(l * .45 * s, l * .2, .05), .12, .09); k.tube_(Vector3(l * .45 * s, l * .2, .05), Vector3(l * .85 * s, l * .16, .1), .09, .05)
-				for q in 9: var t := (q + 1) / 9.0; var a := Vector3(l * .9 * t * s, l * (.24 * sin(t * 2.2)), .08); k.ink(ROBE.darkened(.06 * (q % 2)) if q % 3 else GOLD.lightened(.35)); k.blade([a, a + Vector3(.12 * s, -.35 - .35 * sin(t * 2.6), .06), a + Vector3((.2 + t * .35) * s, -.65 - .75 * sin(t * 2.4), .1)], .17, .12, Vector3.BACK, .8)))
+				for q in 9: var t := (q + 1) / 9.0; var a := Vector3(l * .9 * t * s, l * (.24 * sin(t * 2.2)), .08); k.ink(Color.BLACK if q % 3 == 1 else (ROBE if q % 2 else GOLD), false, q % 3 != 1, .75 if q % 3 == 1 else 0.0); k.blade([a, a + Vector3(.12 * s, -.35 - .35 * sin(t * 2.6), .06), a + Vector3((.2 + t * .35) * s, -.65 - .75 * sin(t * 2.4), .1)], .17, .12, Vector3.BACK, .8)))
 	_line = beam(Color(1, .25, .2)); _to = Vector3.ZERO
 func ai(delta: float) -> void:
 	_cool -= delta; var d := to_player(); var l := d.length()

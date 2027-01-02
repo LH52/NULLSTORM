@@ -1,7 +1,7 @@
 extends Foe
 ## TOTEM: three wooden faces on top of each other. One face turns to you, its eyes light up and it opens its mouth: red shoots spirals, blue full rings with a gap, yellow a sweeping fan. Hard as stone, but soft while it shoots.
-const PAINT := [Color("e0472f"), Color("2f8fe0"), Color("f2b632")]
-const WOOD := Color("9a6a3f")
+const PAINT := [Color("d8402a"), Color("2a84d8"), Color("dca028")]
+const WOOD := Color("4a4560")
 var faces: Array[Node3D] = []
 var jaws: Array[Node3D] = []
 var _cool := 1.5
@@ -16,10 +16,12 @@ func build() -> void:
 	_kind = randi() % 3
 	for i in 3:
 		var c: Color = PAINT[i]; var f := pivot(model, Vector3(0, 2.0 - i * 2.0, 0)); faces.append(f); part(f, Kit.painted("totem_face%d" % i, func(k: Kit):
-			k.ink(WOOD); k.drum(Vector3.ZERO, 1.25, 1.9, 10, Basis(Vector3.RIGHT, PI / 2)); k.ink(c); k.box(Vector3(0, .62, -1.05), Vector3(2.0, .32, .5), .2); k.ink(WOOD.darkened(.45)); k.box(Vector3(0, -.45, -1.1), Vector3(1.35, .7, .25), .15); k.ink(WOOD.lightened(.12)); k.box(Vector3(0, .1, -1.3), Vector3(.36, .75, .42), .25, Basis(), .6)
-			k.ink(c.lightened(.2)); k.arc(1.29, .05, .07, 0, TAU, 20, Transform3D(Basis(), Vector3(0, .92, 0))); k.arc(1.29, .05, .07, 0, TAU, 20, Transform3D(Basis(), Vector3(0, -.92, 0))); k.ink(Color("fff3da")); for q in 5: k.box(Vector3(-.5 + q * .25, -.2, -1.25), Vector3(.17, .22, .12), .2)
-			k.mirror = true; k.ink(Color("fff3da")); k.drum(Vector3(.55, .25, -1.12), .3, .2, 14); k.ink(c, false, false, 1.0); k.drum(Vector3(.55, .25, -1.24), .17, .06, 12); k.ink(c); k.blade([Vector3(1.05, .2, -.2), Vector3(1.75, .55 - i * .35, 0), Vector3(2.35, .75 - i * .75, .1)], .4, .25, Vector3.BACK, 1.0); k.ink(Color("fff3da")); k.box(Vector3(.98, -.05, -.85), Vector3(.1, .5, .08), .2, Basis(Vector3.UP, -.7))))
-		var j := pivot(f, Vector3(0, -.35, -1.0)); jaws.append(j); part(j, Kit.painted("totem_jaw%d" % i, func(k: Kit): k.ink(c.darkened(.15)); k.box(Vector3(0, -.25, -.25), Vector3(1.5, .4, .55), .2); k.ink(Color("fff3da")); for q in 4: k.box(Vector3(-.42 + q * .28, .02, -.4), Vector3(.18, .2, .12), .2)))
+			k.ink(WOOD, false, true); k.loft([[Vector3(0, -.95, 0), .95, .95], [Vector3(0, -.6, 0), 1.3, 1.3], [Vector3(0, .5, 0), 1.25, 1.25], [Vector3(0, .95, 0), .95, .95]], 8, .5, Vector3.BACK); k.ink(c, false, false, .9); k.drum(Vector3(0, .97, 0), .8, .12, 8, Basis(Vector3.RIGHT, PI / 2)); k.drum(Vector3(0, -.97, 0), .8, .12, 8, Basis(Vector3.RIGHT, PI / 2))
+			k.ink(c.darkened(.25), false, true); k.loft([[Vector3(0, .95, -.9), .5, .12], [Vector3(0, .5, -1.28), .95, .18], [Vector3(0, .1, -1.3), .6, .16], [Vector3(0, -.22, -1.42), .22, .12]], 6, .5, Vector3.BACK); k.ink(Color("0e0c16")); k.box(Vector3(0, -.45, -1.12), Vector3(1.4, .62, .25), .2); k.ink(c, false, false, .9); k.box(Vector3(0, -.5, -1.2), Vector3(1.1, .22, .16), .2)
+			k.ink(Color("c9cede"), false, true); for q in 5: k.spike(Vector3(-.52 + q * .26, -.12, -1.28), Vector3(-.5 + q * .25, -.48, -1.36), .1, 4)
+			k.mirror = true; k.ink(c, false, false, 1.0); k.box(Vector3(.5, .34, -1.38), Vector3(.62, .17, .14), .3, Basis(Vector3.UP, -.35) * Basis(Vector3.BACK, [.45, .15, -.25][i])); k.ink(c, false, true)
+			k.blade([Vector3(1.0, .2, -.2), Vector3(1.75, .55 - i * .35, 0), Vector3(2.5, .95 - i * .95, .1)], .4, .25, Vector3.BACK, 1.0); k.blade([Vector3(1.0, -.2, -.3), Vector3(1.5, -.1 - i * .3, -.2), Vector3(1.95, .05 - i * .6, -.1)], .25, .25, Vector3.BACK, 1.0)))
+		var j := pivot(f, Vector3(0, -.35, -1.0)); jaws.append(j); part(j, Kit.painted("totem_jaw%d" % i, func(k: Kit): k.ink(c.darkened(.15), false, true); k.box(Vector3(0, -.25, -.25), Vector3(1.5, .4, .55), .3); k.ink(Color("fff3da")); for q in 4: k.spike(Vector3(-.45 + q * .3, -.08, -.42), Vector3(-.45 + q * .3, .26, -.46), .1, 4)))
 	part(faces[0], Kit.painted("totem_crown", func(k: Kit): for i in 7: var a := (i - 3) * .38; k.ink(PAINT[i % 3]); k.blade([Vector3(sin(a) * .5, .9, 0), Vector3(sin(a) * 1.2, .9 + cos(a) * 1.1, .05), Vector3(sin(a) * 1.5, .9 + cos(a) * 2.0, .2)], .24, .15, Vector3.BACK, .8)))
 func ai(delta: float) -> void:
 	_cool -= delta; var d := to_player(); var l := d.length()

@@ -1,6 +1,6 @@
 # NULLSTORM: guide for the agent
 
-First-person movement shooter roguelite. Godot 4.8, GDScript, Forward+, Jolt. Exported for Windows. Version 2.1.1.
+First-person movement shooter roguelite. Godot 4.8, GDScript, Forward+, Jolt. Exported for Windows. Version 2.2.0.
 Read `DESIGN.md` for the game flow and the code rules. **This file wins where the two disagree**: DESIGN.md is older, its "when in doubt: more speed" is out of date, `Swarm` no longer exists, and its "Working together" section (one copy per part, `tools/sync.sh`) is not used anymore.
 
 ## What the owner wants
@@ -14,13 +14,15 @@ These come from the owner's own playtests. Don't undo them.
 - **No free damage on a boss.** Whoever stays on one gets a warning, then is thrown off (`_cling` in `bosses/boss.gd`).
 - **Bosses fight with structure.** The owner found 2.0's bosses random and chaotic. Attacks come in a fixed order with pauses, movement has weight, and big stays big. See "Changing a boss".
 - **Enemies must live long enough to attack.** In 2.0 they melted. The bot log prints how long they lived after the first hit; about 1 to 4 seconds is the aim.
+- **Dark neon design, no toys.** The owner liked the first Warden best, so everything follows it: dark forged plates, neon edges, glowing cores and cracks, in the enemy's own colour. No cartoon faces. The attack structure, signs and warnings are liked: change looks without touching them.
+- **Mobs are tough enough, the Choir was too hard.** Don't raise mob health or damage. The Choir's blows need two beats of warning.
 - **Normal hits don't move the player.** Only the BOXER and the bosses push.
 - **Grapple:** it must never leave you stuck under a platform, and a dash must not cut the cable. Every arena has pillars to grapple.
 - **Platforms stand out from the background.** They are pale and matt with near-white rims (`PLATE`/`LIP` in `world/shaders/arena.gdshaderinc`), and coloured lights may not dye them. Scenery you can't stand on goes through `back()` in `world/shaders/haze.gdshaderinc`.
 - **Never a third hand.** With a pair of guns the left hand holds the left one, and lets go only to grapple, punch or parry (`in_left_hand()` in `weapons/weapon.gd`).
 - **Icons look real.** Weapon and enemy pictures are photos of the 3D models, not line drawings.
 
-Version 2.1 has only been tested by bots on Linux. Feel, Windows and gamepad are unconfirmed, so don't claim otherwise.
+Version 2.2 has only been tested by bots on Linux. Feel, Windows and gamepad are unconfirmed, so don't claim otherwise.
 
 ## Where things are
 
@@ -44,7 +46,8 @@ Weapon and enemy ids are older than their titles: `husk` is the GHOUL, `razor` t
    - `SHOT` (orange crosshair): it fires.
    - `HELP` (violet star): it helps others.
 3. Add it to `LIST` in `enemy_db.gd`, `ACTS` in `test_enemies.gd` and `WHO` in `ui/screens/tutorial.gd`. Check `LIMIT` in `core/director.gd`.
-4. Take its portrait (see Pictures).
+4. Build the body with the helpers in `kit.gd`: `forged()` (dark plates), `neon()` (lamp in its own colour), `eyes()`, `core()`, `fins()`, `horns()`.
+5. Take its portrait (see Pictures).
 
 ## Changing a boss
 
@@ -54,6 +57,7 @@ Weapon and enemy ids are older than their titles: `husk` is the GHOUL, `razor` t
 - `settle()` is the resting pose between attacks, `tire(true)` the spent pose. In it, the weak point must be visible from the ground.
 - Move big things with `glide()`, never by setting a position.
 - Helpers appear only when a phase starts.
+- Faces come from `mask()` in `boss_face.gd` (King, Helios, Null).
 
 ## Keep in step
 
@@ -97,7 +101,7 @@ Test scenes run headless like this (the picture modes need `play.sh` instead):
 |---|---|
 | `enemies/test_enemies.gd` | `--battle [--mortal] [--flip] --each=7 --n=3 --only=husk,knight`, `--load=45`; pictures: `tools/sheet.sh DIR ids` |
 | `weapons/test_weapons.gd` | `--mode=dps` or `crash`, `--only=`, `--evolved`; pictures: `--mode=look` |
-| `bosses/test_boss.gd` | `--boss=0..4 --phase=0..2 --atk=name --next=25`, `--ride` (a player who keeps climbing on), `--atk=open` (the spent pose), `--bosslog` |
+| `bosses/test_boss.gd` | `--boss=0..4 --phase=0..2 --atk=name --next=25`, `--ride` (a player who keeps climbing on), `--atk=open` (the spent pose), `--bosslog`, `--bot --sting` (damage the bot takes per minute and per attack), `--seed` |
 | `player/test_move.gd` | `--pace=2`; must report 0 failed |
 | `player/test_hands.gd` | `--weapon=pulse --evolved --out=DIR`, pictures of the left hand at rest, grappling, punching |
 | `upgrades/test_upgrades.gd` | none needed |

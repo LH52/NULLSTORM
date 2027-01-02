@@ -1,6 +1,6 @@
 extends Foe
 ## BOMB: a round black bomb with legs, a fuse and bad intentions. Runs at you, stops, swells, explodes. Punch it: then it flies into the others and it is your bomb.
-const IRON := Color("2b2f3b"); const SHOE := Color("e8402a"); const R := 5.5
+const IRON := Color("454c60"); const SHOE := Color("c43a20"); const R := 5.5
 var ball: Node3D
 var fuse: Node3D
 var _fly_t := 0.0
@@ -9,10 +9,16 @@ func _init() -> void: title = "BOMB"; max_hp = 30.0; radius = 1.0; height = 1.15
 func build() -> void:
 	ball = pivot(model, Vector3(0, 1.45, 0))
 	part(ball, Kit.painted("bomb_ball", func(k: Kit):
-		k.ink(IRON, true, true); k.orb(Vector3.ZERO, Vector3(.88, .88, .88), 12, 18); k.smooth = false; k.ink(Color("59616e"), false, true); k.drum(Vector3(0, .9, 0), .28, .26, 12, Basis(Vector3.RIGHT, PI / 2)); k.ink(SHOE, false, true); k.arc(.885, .03, .09, 0, TAU, 24, Transform3D(Basis(), Vector3(0, -.32, 0)).scaled(Vector3(.95, 1, .95)))
-		k.mirror = true; k.ink(Color(1, .96, .85), true, false, .55); k.orb(Vector3(.3, .2, -.76), Vector3(.19, .24, .14), 8, 10); k.ink(Color("14060a"), true); k.orb(Vector3(.25, .17, -.89), Vector3(.075, .1, .04), 6, 8); k.ink(SHOE); k.box(Vector3(.31, .47, -.76), Vector3(.46, .11, .16), .25, Basis(Vector3.BACK, .42))
-		k.mirror = false; k.ink(Color("14060a")); k.box(Vector3(0, -.19, -.84), Vector3(.62, .2, .1), .25); k.ink(Color("fff3e0")); for i in 5: k.box(Vector3(-.23 + i * .115, -.15, -.895), Vector3(.095, .1, .04), .2)))
-	fuse = pivot(ball, Vector3(0, 1.02, 0)); part(fuse, Kit.painted("bomb_fuse", func(k: Kit): k.ink(Color("d9c08a"), true); k.tube_(Vector3.ZERO, Vector3(.08, .28, .1), .05, .05); k.tube_(Vector3(.08, .28, .1), Vector3(.25, .45, .2), .05, .045); k.ink(Color(1, .65, .1), true, false, 1.0); k.orb(Vector3(.28, .49, .22), Vector3(.11, .11, .11), 5, 7); for i in 6: var a := i * TAU / 6; k.spike(Vector3(.28, .49, .22), Vector3(.28 + cos(a) * .3, .49 + sin(a) * .3, .22), .04, 4)))
+		k.neon(); k.ball(Vector3.ZERO, .76, 6, 10); k.ink(IRON, false, true)
+		for j in 3:
+			for i in 6:
+				var a := (i + .5 * (j % 2)) * TAU / 6; var e := (j - 1) * .78; var d := Vector3(cos(a) * cos(e), sin(e), sin(a) * cos(e)); var w: float = .42 if j == 1 else .33; k.ink(IRON.lightened(.06 * (i % 3)), false, true); k.plate([Vector2(-w, -.3), Vector2(w, -.3), Vector2(w * (1.1 if j == 0 else .8), .3), Vector2(-w * (1.1 if j == 0 else .8), .3)], .16, .25, Transform3D(Basis.looking_at(d), d * .82))
+				if j == 1 and i != 4: k.spike(d * .85, d * 1.25, .09, 5)
+		k.ink(SHOE, false, true); k.arc(.93, .05, .06, 0, TAU, 12, Transform3D(Basis(), Vector3(0, .41, 0)).scaled(Vector3(.84, 1, .84))); k.arc(.93, .05, .06, 0, TAU, 12, Transform3D(Basis(), Vector3(0, -.41, 0)).scaled(Vector3(.84, 1, .84)))
+		k.drum(Vector3(0, .9, 0), .3, .26, 8, Basis(Vector3.RIGHT, PI / 2)); k.ink(Color("10131a"), false, true); k.box(Vector3(0, .06, -.9), Vector3(.8, .36, .16), .3); k.eyes(Vector3(.19, .08, -.99), Vector3(.27, .08, .05), .35, SHOE, -.1)))
+	fuse = pivot(ball, Vector3(0, 1.02, 0)); part(fuse, Kit.painted("bomb_fuse", func(k: Kit):
+		k.ink(Color("3a4054"), false, true); k.drum(Vector3(0, .1, 0), .1, .3, 6, Basis(Vector3.RIGHT, PI / 2)); for i in 3: var a := i * TAU / 3; k.blade([Vector3(cos(a) * .2, 0, sin(a) * .2), Vector3(cos(a) * .3, .28, sin(a) * .3), Vector3(cos(a) * .1, .62, sin(a) * .1)], .07, .5, Vector3(-sin(a), 0, cos(a)), 1.0)
+		k.ink(Color(1, .65, .1), false, false, 1.0); k.gem(Vector3(0, .42, 0), Vector3(.13, .24, .13))))
 	for s in [-1.0, 1.0]: var l := Leg.own(self, Vector3(.36 * s, .85, 0), Vector3(.42 * s, 0, 0), .42, .46, Rig.thigh(.42, .11, IRON), Rig.shin(.46, .12, IRON, SHOE), Vector3(.2 * s, 0, -1)); l.group = 0 if s < 0 else 1; l.stride = .55; l.time = .08; l.lift = .35
 func ai(delta: float) -> void:
 	var d := to_player(); var l := d.length()

@@ -4,7 +4,7 @@ class_name Boss extends Enemy
 ## Warden goes back to its resting pose (settle). After the last one of a round it is spent (tire): it sinks down, its weak point
 ## lies open and hits count far more. Then it gets up and the next round begins.
 ## The root stays at the world origin; parts move. Attacks are timed with after() and during(), which a phase change or death cancels.
-const HP := [12000.0, 30000.0, 56000.0, 115000.0, 200000.0, 700000.0, 1.1e6, 1.8e6, 2.8e6, 4.5e6]
+const HP := [12000.0, 30000.0, 44000.0, 115000.0, 200000.0, 700000.0, 1.1e6, 1.8e6, 2.8e6, 4.5e6]
 const ORIGIN := Vector3.ZERO
 const GOLD := Color(1, .82, .25)
 var title := "WARDEN"
@@ -49,6 +49,7 @@ var cling := 0.0              ## how long the player has been sitting on it
 var _shake_t := 0.0           ## warning before it throws the player off
 var _thrown := 0              ## it learns: less patience each time
 var floor_y := 0.0           ## The Null moves the floor
+var act_now := ""
 var force := ""               ## tests: always this attack
 
 # ---- for subclasses ----
@@ -184,7 +185,7 @@ func _attack() -> float:
 	act = l[mini(step, l.size() - 1)]
 	if force != "" and has_method("atk_" + force): act = force
 	if Dev.args.has("bosslog"): print("BOSS attack %s at %.1f" % [act, age])
-	return call("atk_" + act)
+	act_now = act; return call("atk_" + act)
 func score() -> Array: var r := rounds(); return r[round_i % r.size()] if r else []      ## the round that runs now
 func _next() -> void:                   ## attack, pause, attack, pause, ... spent
 	if force == "open": _spent(); return

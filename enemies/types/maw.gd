@@ -1,6 +1,6 @@
 extends Foe
 ## GLUTTON: a flying demon head, red, horned, all mouth. Opens wide and sucks you and your bullets in, then bites. What it ate, it spits back. Its throat is soft: shoot into it when it is open.
-const SKIN := Color("c22b3a"); const DARK := Color("5c1226"); const HORN := Color("f0dfb4")
+const SKIN := Color("8e2030"); const DARK := Color("3c1428"); const HORN := Color("b9bccb")
 var top: Node3D
 var low: Node3D
 var wings: Array[Node3D] = []
@@ -14,8 +14,8 @@ func build() -> void:
 		var s := []                                  # half a ball, open below
 		for i in 9: var a := PI * .5 * i / 8.0; s.append([Vector3(0, sin(a) * 1.85 - .1, -.8), cos(a) * 2.05, cos(a) * 2.0])
 		k.loft(s, 20, 0, Vector3.BACK); k.ink(DARK, true); k.orb(Vector3(0, .0, -.8), Vector3(1.9, .22, 1.85), 8, 18); k.ink(HORN); for i in 11: var a := PI * (-.05 + 1.1 * i / 10.0); k.spike(Vector3(cos(a) * 1.72, .0, -.85 - sin(a) * 1.7), Vector3(cos(a) * 1.62, -.62 - .22 * (i % 2), -.85 - sin(a) * 1.64), .2, 6)
-		k.ink(SKIN.darkened(.25), true); k.orb(Vector3(0, .5, -2.75), Vector3(.34, .24, .25), 7, 10); k.mirror = true; k.orb(Vector3(.2, .47, -2.85), Vector3(.14, .13, .14), 5, 7)
-		k.ink(Color(1, .85, .2), true, false, .9); k.orb(Vector3(.72, 1.0, -2.22), Vector3(.34, .27, .2), 8, 11); k.ink(Color("1a0508"), true); k.orb(Vector3(.67, .98, -2.41), Vector3(.07, .2, .05), 6, 8); k.ink(DARK); k.box(Vector3(.75, 1.33, -2.15), Vector3(.95, .22, .4), .25, Basis(Vector3.BACK, .42))
+		k.ink(DARK, false, true); k.loft([[Vector3(0, 1.95, -.4), .5, .16], [Vector3(0, 1.72, -1.5), .7, .2], [Vector3(0, 1.1, -2.45), .5, .16], [Vector3(0, .35, -2.95), .16, .1]], 6, .5); k.fins(Vector3(0, 1.9, -1.5), Vector3(0, 1.5, .8), Vector3(0, .9, .3), 5, .24, Vector3(0, 0, .4)); k.mirror = true; k.neon(); k.box(Vector3(.16, .55, -2.82), Vector3(.07, .2, .1), .3, Basis(Vector3.BACK, -.4))
+		k.ink(Color(1, .75, .2), false, false, 1.0); k.box(Vector3(.8, .95, -2.3), Vector3(.72, .17, .2), .3, Basis(Vector3.UP, -.35) * Basis(Vector3.BACK, .5)); k.box(Vector3(1.2, .68, -2.12), Vector3(.34, .1, .16), .3, Basis(Vector3.UP, -.5) * Basis(Vector3.BACK, .5)); k.ink(DARK, false, true); k.blade([Vector3(.3, .85, -2.6), Vector3(.95, 1.35, -2.25), Vector3(1.75, 2.0, -1.3)], .34, .4, Vector3.UP, 1.0)
 		k.ink(HORN, true); k.smooth = true; k.loft([[Vector3(1.0, 1.25, -.9), .42, .42], [Vector3(1.75, 1.75, -.95), .34, .34], [Vector3(2.35, 2.45, -1.1), .22, .22], [Vector3(2.3, 3.2, -1.4), .1, .1], [Vector3(2.1, 3.55, -1.6), 0, 0]], 10)))
 	low = pivot(model, Vector3(0, 0, .9)); part(low, Kit.painted("glutton_low", func(k: Kit):
 		k.ink(SKIN, true); var s := []

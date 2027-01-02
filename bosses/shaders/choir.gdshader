@@ -38,9 +38,10 @@ void fragment(){
 	vec2 w = fwidth(UV); vec2 eu = min(UV, 1.0 - UV) / max(w, vec2(1e-4)); float wm = max(w.x, w.y); float edge = (1.0 - smoothstep(.5, 2.2, min(eu.x, eu.y))) * COLOR.a * (1.0 - smoothstep(.05, .5, wm) * .8);
 	float top = COLOR.r; float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0); float sel = step(.8, rnd); float spec = kind > .5 && kind < 1.5 ? 1.0 : 0.0; if (kind > 10.5) spec = step(.9, fract(rnd * 7.31));
 	vec3 c = mix(col_a.rgb, col_b.rgb, sel * .7); vec3 red = vec3(.5, .1, 1.0); c = mix(c, red, anger * step(.55, fract(rnd * 3.7)));
-	ALBEDO = vec3(.03, .02, .04) + vec3(.5, .42, .5) * lit * (.6 + .4 * fract(rnd * 5.1)); METALLIC = .6; ROUGHNESS = .18 + .2 * rnd;
+	ALBEDO = vec3(.03, .03, .05) + vec3(.2, .2, .26) * lit * (.5 + .5 * fract(rnd * 5.1));      // dark chrome: only the edges, the eyes and the blows shine METALLIC = .6; ROUGHNESS = .18 + .2 * rnd;
 	float ring = smoothstep(.3, .34, length(lp.xz)) * (1.0 - smoothstep(.5, .54, length(lp.xz))) * top;
-	vec3 em = c * (.08 + lit * 1.5) * (edge * (.7 + 1.1 * beat) + fr * .35 + ring * (.15 + sel * .5 + beat * 1.1) + .22 + hot * 1.6 * (.4 + top)); em += mix(c, vec3(1.0), .5) * spec * (2.2 + 2.5 * beat);
+	float awake = .1 + .9 * step(.72, fract(rnd * 5.3));      // one in four sings aloud, the rest are its dark armor
+	vec3 em = c * (.08 + lit * 1.5) * (awake * (edge * (.7 + 1.1 * beat) + ring * (.3 + sel * .6 + beat * 1.3)) + fr * .2 + .02 + hot * 1.6 * (.4 + top)); em += mix(c, vec3(1.0), .5) * spec * (1.5 + 1.0 * beat);
 	EMISSION = mix(em, vec3(3.0), flash * .35);
 	if (ghost > 0.0){ ALBEDO *= 1.0 - ghost; EMISSION = mix(EMISSION, c * (fr * 2.0 + edge * 2.0), ghost); }
 }

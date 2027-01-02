@@ -1,6 +1,6 @@
 extends Foe
 ## RIFLEMAN: an orange trooper. Walks, drops on one knee, a red line shows where he aims, then three shots.
-const SUIT := Color("2c3444"); const ARMOR := Color("f08a1e"); const GUN := Color("59606e")
+const SUIT := Color("2c3444"); const ARMOR := Color("e07a1a"); const GUN := Color("59606e")
 var laser: MeshInstance3D
 var _cool := 1.5
 var _n := 0
@@ -13,13 +13,18 @@ static func trooper(key: String, suit: Color, armor: Color, eye: Color, weapon: 
 	"chest": Kit.painted(key + "chest", func(k: Kit):
 		k.ink(suit, true); k.loft([[Vector3(0, -.05, 0), .2, .15], [Vector3(0, .2, 0), .25, .18], [Vector3(0, .5, 0), .33, .21], [Vector3(0, .66, 0), .2, .15], [Vector3(0, .76, 0), .1, .1]], 12, 0, Vector3.BACK)
 		k.ink(armor, false, true); k.loft([[Vector3(0, .16, -.06), .24, .17], [Vector3(0, .3, -.07), .34, .22], [Vector3(0, .52, -.06), .38, .23], [Vector3(0, .66, -.02), .24, .16]], 8, .5, Vector3.BACK)
-		k.ink(armor.darkened(.5)); k.box(Vector3(0, .42, .25), Vector3(.42, .46, .2), .2); k.ink(eye, false, false, 1.0); k.box(Vector3(0, .47, -.302), Vector3(.12, .05, .03))
-		k.mirror = true; k.ink(armor, false, true); k.orb(Vector3(.42, .6, 0), Vector3(.19, .16, .2), 6, 8); k.smooth = false; k.ink(armor.lightened(.35), false, true); k.arc(.17, .02, .03, 0, TAU, 10, Transform3D(Basis(Vector3.BACK, -.5), Vector3(.45, .56, 0)))
+		k.ink(armor.darkened(.5)); k.box(Vector3(0, .42, .25), Vector3(.42, .46, .2), .2); k.core(Vector3(0, .46, -.28), .07); k.ink(armor.darkened(.3), false, true); k.box(Vector3(0, .2, -.2), Vector3(.2, .2, .12), .25)
+		k.mirror = true; k.ink(armor, false, true); k.smooth = false; k.loft([[Vector3(.3, .74, 0), .1, .16], [Vector3(.44, .7, 0), .17, .24], [Vector3(.56, .52, 0), .15, .2], [Vector3(.6, .36, 0), .05, .1]], 6, .5, Vector3.BACK); k.blade([Vector3(.46, .74, .02), Vector3(.6, .9, .06), Vector3(.64, 1.08, .2)], .09, .4, Vector3.BACK, .9); k.neon(); k.box(Vector3(.575, .5, -.14), Vector3(.04, .2, .05), .2, Basis(Vector3.BACK, .2))
 		if extra.is_valid(): k.mirror = false; extra.call(k)),
 	"head": Kit.painted(key + "head", func(k: Kit):
-		k.ink(armor, true, true); k.orb(Vector3(0, .15, 0), Vector3(.19, .21, .22), 9, 12); k.ink(suit, true); k.orb(Vector3(0, .05, -.06), Vector3(.15, .13, .18), 6, 10)
-		k.ink(Color("10131a")); k.box(Vector3(0, .15, -.16), Vector3(.31, .13, .14), .25); k.ink(eye, false, false, 1.0); k.box(Vector3(0, .155, -.225), Vector3(.25, .055, .03), .2)
-		k.ink(armor.darkened(.4)); k.box(Vector3(0, .33, .02), Vector3(.07, .1, .34), .3); k.mirror = true; k.ink(GUN, false, true); k.drum(Vector3(.19, .12, .02), .07, .07, 8, Basis(Vector3.UP, PI / 2)); k.box(Vector3(.1, .01, -.2), Vector3(.07, .08, .1), .3))}
+		k.ink(suit, true); k.orb(Vector3(0, .1, 0), Vector3(.15, .18, .17), 6, 8); k.ink(armor, false, true); k.loft([[Vector3(0, .2, .3), .07, .05], [Vector3(0, .22, .12), .19, .15], [Vector3(0, .22, -.08), .19, .15], [Vector3(0, .16, -.24), .12, .07], [Vector3(0, .12, -.3), .04, .03]], 6, .5)
+		k.ink(Color("10131a"), false, true); k.loft([[Vector3(0, .05, -.05), .17, .12], [Vector3(0, .02, -.2), .13, .1], [Vector3(0, -.04, -.31), .05, .05]], 6, .5)
+		match key:
+			"breacher": k.ink(armor.darkened(.3), false, true); k.box(Vector3(0, .0, -.18), Vector3(.3, .2, .22), .3); k.horns([Vector3(.16, .28, .02), Vector3(.34, .34, .0), Vector3(.42, .5, -.14)], .07); k.neon(); for i in 3: k.box(Vector3(0, .05 - i * .05, -.3), Vector3(.18, .018, .03))
+			"guard": k.ink(armor.lightened(.15), false, true); k.fins(Vector3(0, .34, -.18), Vector3(0, .32, .26), Vector3(0, .34, .1), 5, .1, Vector3(0, 0, .1))
+			"grenadier": k.mirror = true; k.ink(Color("3a4054"), false, true); k.drum(Vector3(.14, -.02, -.24), .08, .16, 8, Basis(Vector3.UP, -.5)); k.neon(); k.drum(Vector3(.17, -.02, -.32), .05, .03, 8, Basis(Vector3.UP, -.5)); k.mirror = false
+			_: k.ink(armor.lightened(.15), false, true); k.blade([Vector3(0, .32, -.16), Vector3(0, .46, .08), Vector3(0, .44, .44)], .13, .3, Vector3.RIGHT, .7); k.ink(GUN, false, true); k.drum(Vector3(.2, .17, -.1), .06, .22, 8); k.ink(eye, false, false, 1.0); k.drum(Vector3(.2, .17, -.22), .045, .03, 8)
+		k.eyes(Vector3(.085, .13, -.25), Vector3(.15, .035, .05), .35, armor.darkened(.35)))}
 static func rifle() -> Mesh:
 	return Kit.painted("rifle", func(k: Kit):
 		k.ink(GUN, false, true); k.box(Vector3(0, .05, -.25), Vector3(.1, .17, .62), .15); k.ink(Color("23272f"), false, true); k.drum(Vector3(0, .07, -.85), .035, .66, 8); k.drum(Vector3(0, .07, -1.15), .06, .16, 8); k.box(Vector3(0, .0, .22), Vector3(.08, .16, .34), .2); k.box(Vector3(0, -.13, -.32), Vector3(.07, .26, .12), .15, Basis(Vector3.RIGHT, .25)); k.box(Vector3(0, -.1, 0), Vector3(.06, .18, .08), .15)

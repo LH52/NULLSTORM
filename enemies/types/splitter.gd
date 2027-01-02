@@ -1,6 +1,6 @@
 extends Foe
 ## SLIME: a big hopping jelly with a face and a skull in its belly. Every landing throws a ring of drops over the floor. Falls into two when it dies, and then it is over.
-const JELLY := Color("25c9d8"); const LIGHT := Color("a6f6f0")
+const JELLY := Color("1f8fa0"); const LIGHT := Color("58e6f0")
 var level := 0
 var body: Node3D
 var _squash := 0.0
@@ -11,9 +11,10 @@ func build() -> void:
 	body = pivot(model)
 	part(body, Kit.painted("slime", func(k: Kit):
 		k.ink(JELLY, true); k.loft([[Vector3(0, .0, 0), 1.35, 1.35], [Vector3(0, .12, 0), 1.72, 1.72], [Vector3(0, .55, 0), 1.7, 1.66], [Vector3(0, 1.2, 0), 1.38, 1.34], [Vector3(0, 1.85, 0), .95, .92], [Vector3(0, 2.3, 0), .5, .5], [Vector3(.05, 2.65, .1), .16, .16], [Vector3(.1, 2.85, .2), 0, 0]], 18, 0, Vector3.BACK)
-		k.ink(LIGHT, true, false, .25); for q in [Vector3(-.95, 1.5, -.72), Vector3(-1.2, 1.05, -.75), Vector3(1.3, .5, .9), Vector3(.9, 1.55, .6), Vector3(-1.1, .8, 1.0)]: k.orb(q, Vector3(.17, .22, .12), 6, 8)
-		k.ink(Color("0b3a4a"), true); k.orb(Vector3(0, .72, -1.5), Vector3(.62, .3, .22), 7, 12); k.ink(Color("ff5d7e"), true); k.orb(Vector3(0, .58, -1.62), Vector3(.34, .12, .16), 6, 9); k.ink(Color("fff6df")); k.spike(Vector3(.3, .98, -1.58), Vector3(.3, .68, -1.72), .09, 5); k.spike(Vector3(-.3, .98, -1.58), Vector3(-.3, .68, -1.72), .09, 5)
-		k.mirror = true; k.ink(Color.WHITE, true, false, .4); k.orb(Vector3(.5, 1.38, -1.12), Vector3(.28, .33, .2), 8, 11); k.ink(Color("10202c"), true); k.orb(Vector3(.45, 1.34, -1.3), Vector3(.11, .15, .06), 6, 8)
+		k.ink(Color("0b1a26"), true); k.loft([[Vector3(0, .25, -1.45), .62, .2], [Vector3(0, .62, -1.58), .86, .24], [Vector3(0, .98, -1.38), .7, .2]], 8, .5, Vector3.BACK); k.neon(.9); k.box(Vector3(0, .62, -1.72), Vector3(1.15, .2, .2), .3)
+		k.ink(Color("cfe6ee"), false, true); for q in 7: var x := (q - 3) * .2; k.spike(Vector3(x, .96, -1.66 + absf(x) * .25), Vector3(x * .92, .5 - .1 * (q % 2), -1.84 + absf(x) * .25), .085, 4); k.spike(Vector3(x, .28, -1.68 + absf(x) * .25), Vector3(x * .92, .66, -1.8 + absf(x) * .25), .07, 4)
+		k.eyes(Vector3(.48, 1.4, -1.13), Vector3(.5, .13, .12), .5, JELLY.darkened(.45)); k.neon(); k.box(Vector3(0, 1.78, -.86), Vector3(.1, .34, .1), .3, Basis(Vector3.RIGHT, .5)); k.mirror = true
+		for q in [[.9, 1.45, .5, .5], [1.3, .9, -.1, .6], [.5, 1.9, .5, .6], [1.1, .8, 1.0, .7]]: var at := Vector3(q[0], q[1], q[2]); var d := Vector3(at.x, .9, at.z).normalized(); k.ink(LIGHT.darkened(.2), false, true); k.gem(at + d * .1, Vector3(.16, q[3], .16), 5, d)
 		for i in 7: var a := i * .48 + .15; k.ink(JELLY.darkened(.15), true); k.orb(Vector3(cos(a) * 1.55, .1, sin(a) * 1.55 - .1), Vector3(.35, .16, .35), 5, 8)))
 func ai(delta: float) -> void:
 	var d := to_player(); var l := d.length(); steer(Vector3.ZERO if is_on_floor() else flat(velocity), delta, 60.0); moving = flat(velocity); _hop = minf(_hop, 0.0); look(d, delta, 5.0)

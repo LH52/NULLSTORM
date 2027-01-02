@@ -1,6 +1,6 @@
 extends Foe
 ## MEDUSA: a pink jellyfish with one big eye. Binds up to four friends with light: they take almost no damage while it lives. Hides behind them. Kill it first.
-const BELL := Color("ff6fb5"); const SPOT := Color("ffd0ea"); const DEEP := Color("8a2f86")
+const BELL := Color("8a3470"); const SPOT := Color("ffd0ea"); const DEEP := Color("4a2460")
 var dome: Node3D
 var eye: Node3D
 var _links: Array = []         ## [foe, beam, bubble]
@@ -11,9 +11,12 @@ func build() -> void:
 	dome = pivot(model, Vector3(0, .3, 0))
 	part(dome, Kit.painted("medusa_bell", func(k: Kit):
 		k.ink(BELL, true); k.loft([[Vector3(0, 1.35, 0), 0, 0], [Vector3(0, 1.28, 0), .45, .45], [Vector3(0, 1.0, 0), .95, .95], [Vector3(0, .5, 0), 1.32, 1.32], [Vector3(0, .0, 0), 1.45, 1.45], [Vector3(0, -.2, 0), 1.32, 1.32], [Vector3(0, -.1, 0), 1.0, 1.0], [Vector3(0, .1, 0), 0, 0]], 20, 0, Vector3.BACK)
-		k.ink(SPOT, true, false, .35); for q in [[.5, 1.0, .2], [1.9, .8, .26], [3.1, 1.0, .18], [4.2, .7, .24], [5.5, .9, .2], [.1, .4, .16], [2.6, .35, .18]]: var r := 1.32 * sqrt(1.0 - pow(q[1] / 1.42, 2.0)) + .08; k.orb(Vector3(cos(q[0]) * r, q[1], sin(q[0]) * r), Vector3(q[2], q[2], q[2]), 5, 8)
-		k.ink(DEEP, true); for i in 14: var a := i * TAU / 14; k.orb(Vector3(cos(a) * 1.38, -.16, sin(a) * 1.38), Vector3(.24, .2, .24), 5, 8)))
-	eye = pivot(dome, Vector3(0, .45, -1.12)); part(eye, Kit.painted("medusa_eye", func(k: Kit): k.ink(Color("fff6f0"), true, false, .35); k.orb(Vector3.ZERO, Vector3(.48, .46, .34), 9, 14); k.ink(Color("28c7a0"), true, false, .6); k.orb(Vector3(0, 0, -.27), Vector3(.24, .24, .12), 7, 12); k.ink(Color("120a18"), true); k.orb(Vector3(0, 0, -.36), Vector3(.11, .15, .05), 6, 9); k.ink(DEEP, true); k.loft([[Vector3(-.5, .22, .02), .05, .05], [Vector3(-.25, .46, -.14), .11, .1], [Vector3(.25, .46, -.14), .11, .1], [Vector3(.5, .22, .02), .05, .05]], 8)))
+		k.ink(DEEP, false, true); for i in 7: var a := i * TAU / 7 + .2; var d := Vector3(cos(a), 0, sin(a)); k.blade([d * .35 + Vector3.UP * 1.3, d * 1.15 + Vector3.UP * .85, d * 1.56 + Vector3.UP * .1, d * 1.9 - Vector3.UP * .35], .3, .3, d.cross(Vector3.UP).cross(d), 1.0)
+		k.neon(); k.gem(Vector3(0, 1.45, 0), Vector3(.22, .5, .22)); for q in [[.5, 1.0, .2], [1.9, .8, .26], [3.1, 1.0, .18], [4.2, .7, .24], [5.5, .9, .2], [.1, .4, .16], [2.6, .35, .18]]: var r := 1.32 * sqrt(1.0 - pow(q[1] / 1.42, 2.0)) + .08; k.gem(Vector3(cos(q[0]) * r, q[1], sin(q[0]) * r), Vector3(q[2], q[2], q[2]) * .8)
+		k.ink(DEEP, true); for i in 14: var a := i * TAU / 14; k.spike(Vector3(cos(a) * 1.34, -.05, sin(a) * 1.34), Vector3(cos(a) * 1.42, -.6, sin(a) * 1.42), .17, 4)))
+	eye = pivot(dome, Vector3(0, .45, -1.12)); part(eye, Kit.painted("medusa_eye", func(k: Kit):
+		k.ink(DEEP, false, true); k.drum(Vector3(0, 0, .05), .56, .4, 10); k.ink(Color("0d0a18"), true); k.orb(Vector3(0, 0, -.1), Vector3(.45, .42, .26), 7, 10); k.neon(); k.arc(.33, .03, .03, 0, TAU, 14, Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 0, -.28))); k.ink(Color(.6, 1, .9), false, false, 1.0); k.gem(Vector3(0, 0, -.36), Vector3(.09, .28, .06), 4)
+		k.ink(DEEP.lightened(.15), false, true); k.mirror = true; k.blade([Vector3(0, .32, -.3), Vector3(.32, .46, -.24), Vector3(.72, .82, .0)], .17, .4, Vector3.UP, 1.0)))
 	for i in 8: var a := i * TAU / 8 + .3; var q := .95 if i % 2 else .5; var c := Cord.make(self, Vector3(cos(a) * q, .1, sin(a) * q), Vector3(cos(a) * .2, -1, sin(a) * .2), 3.6 if i % 2 else 2.6, .11 if i % 2 else .17, float(i % 2), 0.1); c.wave = .3; c.stiff = 7.0
 	for i in 4:
 		var b := beam(color, 1.0); var s := MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = 1; sp.height = 2; sp.radial_segments = 20; sp.rings = 10; s.mesh = sp; s.material_override = Kit.material("bubble"); s.top_level = true; s.visible = false; s.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(s)

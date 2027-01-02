@@ -40,7 +40,7 @@ var rocks: Array = []
 func _init() -> void: sector = 1; color = Color(1, .72, .15); enter_time = 5.5; death_time = 4.4; parry_reach = 12.0
 func build() -> void:
 	m_rock = BossFX.mat("armor", {"col_a": Color(1, .62, .1), "col_b": Color(.55, .1, 1), "base": Color(.16, .13, .17), "rock": 1.0})
-	var m_mask := BossFX.mat("armor", {"col_a": Color(1, .66, .12), "col_b": Color(.75, .2, 1), "base": Color(.5, .34, .18), "panel": .35})
+	var m_mask := BossFX.mat("armor", {"col_a": Color(1, .66, .12), "col_b": Color(.75, .2, 1), "base": Color(.3, .2, .1), "panel": .07})
 	for i in 7: var k := BossMesh.new(); k.rock(100 + i * 7, 1.0, 2, .3, Vector3(1, [1, .8, 1.15, .9, 1, .75, 1][i], [1, 1.1, .9, 1.25, 1.3, 1, .85][i]), 7, Color(0, 0, .7, .0)); rocks.append(k.commit())
 	var add := func(at: Vector3, r: float, aim := .4) -> int:
 		var i := frags.size(); var mesh: Mesh = rocks[i % rocks.size()]; var c := ConvexPolygonShape3D.new(); var pts := PackedVector3Array(); var src: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
@@ -55,6 +55,12 @@ func build() -> void:
 		for i in 6: arms[s].append(add.call(Vector3.ZERO, [6.4, 5.6, 5.8, 5.4, 5.8, 6.2][i]))
 		for i in 4: fists[s].append(add.call(Vector3.ZERO, [8.6, 4.0, 4.3, 4.0][i], 1.0))
 	for i in 9: body.append(add.call(Vector3.ZERO, randf_range(2.6, 4.2), .2))       # loose pieces 13..21
+	# gold grows out of the moon stone: shoulders, arms and knuckles
+	var m_gold := BossFX.mat("armor", {"col_a": Color(1, .66, .12), "col_b": Color(.75, .2, 1), "base": Color(.34, .22, .1), "panel": .05})
+	for i in body.slice(2, 9) + arms[0] + arms[1] + fists[0] + fists[1]:
+		var gk := BossMesh.new(); var gr := RandomNumberGenerator.new(); gr.seed = 50 + i; var sz: float = frags[i].size
+		for q in 5: var d := Vector3(gr.randfn(), gr.randfn(), gr.randfn()).normalized(); gk.crystal(Transform3D(BossFX.along(Vector3.ZERO, d), d * sz * .72), 5, sz * gr.randf_range(.1, .2), sz * gr.randf_range(.45, .95), sz * .2, Color(0, 0, .8, .8), Color(.12, 0, 1.2, .9))
+		BossFX.inst(gk.commit(), m_gold, frags[i].p)
 	var cs := SphereShape3D.new(); cs.radius = 4.6; core = BossPart.make(self, cs, false); core.size = 4.4; core.weak(2.4); core.aim = 3.0; model.add_child(core); core.position = Vector3(0, -40, -60)
 	core.mesh = BossFX.inst(BossFX.ball(4.0, 32), BossFX.mat("plasma", {"col_a": Color(1, .55, .1), "col_b": Color(.6, 0, 1), "scale": .5}), core)
 	var l := OmniLight3D.new(); l.light_color = Color(1, .6, .2); l.light_energy = 6.0; l.omni_range = 45.0; core.add_child(l)

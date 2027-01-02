@@ -1,6 +1,6 @@
 extends Foe
 ## MANTIS: a big green flying mantis with two scythes. Draws a line to you, lifts the scythes, cuts along the line, three times. Punch one cut back and it is done. Tired afterwards.
-const SHELL := Color("7fd334"); const DARK := Color("2f6b2a"); const STEEL := Color("e6ecf5")
+const SHELL := Color("4f8a2c"); const DARK := Color("2a4434"); const STEEL := Color("e6ecf5")
 var body: Node3D
 var head: Node3D
 var arms: Array[Node3D] = []
@@ -16,15 +16,17 @@ func build() -> void:
 	body = pivot(model)
 	part(body, Kit.painted("mantis_body", func(k: Kit):
 		k.ink(SHELL, true); k.loft([[Vector3(0, .95, -.5), 0, 0], [Vector3(0, .85, -.45), .15, .15], [Vector3(0, .3, -.25), .25, .24], [Vector3(0, -.1, .05), .3, .28], [Vector3(0, -.3, .35), .18, .18]], 11, 0, Vector3.BACK); k.ink(SHELL.darkened(.15), true); k.loft([[Vector3(0, -.25, .25), .1, .1], [Vector3(0, -.35, .6), .42, .36], [Vector3(0, -.5, 1.2), .46, .4], [Vector3(0, -.75, 1.9), .25, .22], [Vector3(0, -.9, 2.25), 0, 0]], 12)
-		k.ink(Color("f2e85a"), true); for i in 4: k.orb(Vector3(0, -.68 - i * .1, .7 + i * .33), Vector3(.3 - i * .035, .12, .1), 5, 9)
+		k.neon(); for i in 4: k.box(Vector3(0, -.08 - i * .1, .66 + i * .33), Vector3(.5 - i * .07, .05, .09), .2)
+		k.ink(SHELL.darkened(.2), false, true); k.loft([[Vector3(0, .98, -.42), .12, .1], [Vector3(0, .7, -.5), .3, .2], [Vector3(0, .3, -.38), .24, .16]], 6, .5, Vector3.BACK); k.core(Vector3(0, .58, -.68), .08)
 		k.mirror = true; k.ink(DARK, true); for i in 2: var z := .05 + i * .35; k.tube_(Vector3(.2, -.2, z), Vector3(.85, .1 - i * .1, z + .3), .07, .05); k.tube_(Vector3(.85, .1 - i * .1, z + .3), Vector3(1.05, -1.1, z + .7), .05, .03)))
 	head = pivot(body, Vector3(0, 1.0, -.55)); part(head, Kit.painted("mantis_head", func(k: Kit):
-		k.ink(SHELL, true); k.loft([[Vector3(0, .26, 0), .0, .0], [Vector3(0, .2, 0), .38, .2], [Vector3(0, .02, -.03), .26, .19], [Vector3(0, -.24, -.1), .09, .1], [Vector3(0, -.32, -.12), 0, 0]], 10, 0, Vector3.BACK); k.mirror = true; k.ink(Color(1, .12, .2), true, false, .7); k.orb(Vector3(.34, .17, -.07), Vector3(.17, .22, .18), 8, 10); k.ink(DARK); k.blade([Vector3(.1, .24, -.05), Vector3(.25, .7, -.2), Vector3(.5, 1.0, .1)], .035, .8, Vector3.BACK); k.spike(Vector3(.06, -.28, -.15), Vector3(.0, -.48, -.25), .04, 4)))
+		k.ink(SHELL, false, true); k.loft([[Vector3(0, .34, .1), .06, .06], [Vector3(0, .22, 0), .34, .18], [Vector3(0, .04, -.05), .24, .17], [Vector3(0, -.2, -.12), .09, .1], [Vector3(0, -.32, -.14), 0, 0]], 8, .5, Vector3.BACK); k.ink(Color(1, .12, .2), false, false, 1.0); k.mirror = true; k.loft([[Vector3(.22, .02, -.18), .02, .02], [Vector3(.32, .14, -.14), .07, .05], [Vector3(.44, .32, .0), .02, .02]], 4, 0, Vector3.BACK)
+		k.ink(DARK, false, true); k.blade([Vector3(.1, .28, -.02), Vector3(.28, .7, .0), Vector3(.5, 1.15, .4)], .05, .5, Vector3.BACK); k.blade([Vector3(.07, -.22, -.18), Vector3(.16, -.42, -.26), Vector3(.02, -.6, -.34)], .05, .5, Vector3.BACK, 1.0); k.neon(); k.box(Vector3(0.05, .12, -.235), Vector3(.02, .22, .03), .2, Basis(Vector3.BACK, .25))))
 	for s in [-1.0, 1.0]:
 		var a := pivot(body, Vector3(.3 * s, .6, -.45)); arms.append(a); part(a, Kit.painted("mantis_arm%d" % s, func(k: Kit):
-			k.ink(SHELL, true); k.tube_(Vector3.ZERO, Vector3(.35 * s, .5, -.45), .13, .1, .15); k.ink(DARK, true); k.tube_(Vector3(.35 * s, .5, -.45), Vector3(.3 * s, .55, -1.05), .11, .1); k.ink(STEEL, false, true); k.blade([Vector3(.3 * s, .7, -.95), Vector3(.32 * s, .4, -1.75), Vector3(.25 * s, -.3, -2.0), Vector3(.16 * s, -1.0, -1.75)], .035, 3.4, Vector3.UP, .8); k.ink(Color("c42f45")); for i in 4: k.spike(Vector3(.33 * s, .45 - i * .02, -.55 - i * .13), Vector3(.33 * s, .25, -.58 - i * .13), .04, 4)))
+			k.ink(SHELL, true); k.tube_(Vector3.ZERO, Vector3(.35 * s, .5, -.45), .13, .1, .15); k.ink(DARK, true); k.tube_(Vector3(.35 * s, .5, -.45), Vector3(.3 * s, .55, -1.05), .11, .1); k.ink(STEEL.darkened(.2), false, true); k.blade([Vector3(.3 * s, .7, -.95), Vector3(.32 * s, .4, -1.75), Vector3(.25 * s, -.3, -2.0), Vector3(.16 * s, -1.0, -1.75)], .04, 3.4, Vector3.UP, .8); k.neon(); k.blade([Vector3(.3 * s, .78, -1.0), Vector3(.32 * s, .48, -1.88), Vector3(.25 * s, -.3, -2.14), Vector3(.16 * s, -1.1, -1.85)], .02, 2.6, Vector3.UP, .8); k.ink(Color("c42f45")); for i in 4: k.spike(Vector3(.33 * s, .45 - i * .02, -.55 - i * .13), Vector3(.33 * s, .25, -.58 - i * .13), .04, 4)))
 		for j in 2:
-			var w := pivot(body, Vector3(.15 * s, .25, .05 + j * .12)); wings.append(w); part(w, Kit.painted("mantis_wing%d%d" % [j, s], func(k: Kit): var l: float = [2.5, 1.9][j]; k.ink(Color("c9f7a0") if j else Color("9be56a"), false, false, .22); k.blade([Vector3.ZERO, Vector3(l * .45 * s, .3, .5), Vector3(l * s, .2, 1.0 + j * .3)], .55, .03, Vector3(0, 1, -.2), .3); k.ink(DARK); k.blade([Vector3.ZERO, Vector3(l * .45 * s, .33, .3), Vector3(l * .95 * s, .22, .9 + j * .3)], .05, .6)))
+			var w := pivot(body, Vector3(.15 * s, .25, .05 + j * .12)); wings.append(w); part(w, Kit.painted("mantis_wing%d%d" % [j, s], func(k: Kit): var l: float = [2.5, 1.9][j]; k.neon(.45 if j else .3); k.blade([Vector3.ZERO, Vector3(l * .45 * s, .3, .5), Vector3(l * s, .2, 1.0 + j * .3)], .55, .03, Vector3(0, 1, -.2), .3); k.ink(DARK); k.blade([Vector3.ZERO, Vector3(l * .45 * s, .33, .3), Vector3(l * .95 * s, .22, .9 + j * .3)], .05, .6)))
 	_tell = beam(Color(1, .8, .1), .4)
 func ai(delta: float) -> void:
 	_cool -= delta; var d := to_player(); var l := d.length()

@@ -1,22 +1,24 @@
 extends Foe
 ## DIRE WOLF: as tall as you, blue-grey with a white mane. Runs around you in a circle, ducks, howls up and jumps for your throat from far away. Punch it in the jump.
-const FUR := Color("4f6080"); const MANE := Color("dfe8f5"); const DARK := Color("232a3a")
+const FUR := Color("48587c"); const MANE := Color("8fb4e0"); const DARK := Color("232a3a")
 var b: Beast
 var _cool := 1.0
 func _init() -> void: title = "DIRE WOLF"; max_hp = 62.0; radius = 1.05; height = 1.15; speed = 15.0; touch_damage = 0.0; credits = 3; color = Color(.45, .75, 1); poise = .35; climbs = 9.0
 func build() -> void:
 	b = Beast.make(self, {"y": 1.3, "front": .62, "back": .68, "gap": .27, "leg": [.66, .72], "neck": Vector3(0, .32, -.95), "jaw": Vector3(0, -.06, -.1), "tail": Vector3(0, .1, 1.0), "stride": .95, "time": .12, "lift": .4}, {
 	"body": Kit.painted("wolf_body", func(k: Kit):
-		k.ink(FUR, true); k.loft([[Vector3(0, .12, 1.1), 0, 0], [Vector3(0, .08, .95), .2, .22], [Vector3(0, .0, .55), .29, .3], [Vector3(0, -.02, .1), .27, .29], [Vector3(0, .02, -.45), .39, .44], [Vector3(0, .18, -.85), .28, .33], [Vector3(0, .28, -1.05), 0, 0]], 12)
-		k.ink(MANE); for i in 9: for j in 3: var a := (j - 1) * .75; var z := -.95 + i * .13; var r := .34 + .06 * sin(i * 1.3); var d := Vector3(sin(a), cos(a), 0); k.spike(Vector3(0, .12, z) + d * r * .8, Vector3(0, .18, z + .32) + d * (r + .26 - i * .018), .1, 4)
-		k.ink(DARK); k.loft([[Vector3(0, -.22, .7), .1, .1], [Vector3(0, -.28, 0), .18, .1], [Vector3(0, -.36, -.5), .2, .14]], 8)),
+		k.ink(FUR, true); k.loft([[Vector3(0, .12, 1.1), 0, 0], [Vector3(0, .08, .95), .2, .22], [Vector3(0, .0, .55), .29, .3], [Vector3(0, .02, .1), .22, .24], [Vector3(0, .02, -.45), .36, .42], [Vector3(0, .18, -.85), .26, .31], [Vector3(0, .28, -1.05), 0, 0]], 9)
+		k.ink(MANE.darkened(.35), false, true); k.loft([[Vector3(0, .22, -.2), .2, .16], [Vector3(0, .2, -.5), .44, .36], [Vector3(0, .3, -.9), .32, .28]], 6, .5); k.loft([[Vector3(0, .12, .95), .16, .16], [Vector3(0, .1, .65), .33, .3], [Vector3(0, .1, .35), .24, .22]], 6, .5)
+		k.neon(); for i in 5: k.blade([Vector3(0, .36, -.75 + i * .3), Vector3(0, .62, -.6 + i * .3), Vector3(0, .84 - .05 * i, -.25 + i * .3)], .09, .35, Vector3.RIGHT, .9)
+		k.mirror = true; k.ink(MANE.darkened(.35), false, true); for i in 3: k.blade([Vector3(.3, .22, -.75 + i * .2), Vector3(.48, .46, -.6 + i * .2), Vector3(.5, .6, -.2 + i * .22)], .11, .35, Vector3.UP, .9)
+		k.neon(); k.box(Vector3(.36, .02, -.42), Vector3(.05, .07, .4), .2)),
 	"head": Kit.painted("wolf_head", func(k: Kit):
-		k.ink(FUR, true); k.orb(Vector3(0, .1, 0), Vector3(.27, .25, .3), 9, 12); k.loft([[Vector3(0, .1, -.1), .2, .17], [Vector3(0, .06, -.4), .13, .12], [Vector3(0, .05, -.68), .1, .09], [Vector3(0, .05, -.74), .0, .0]], 10); k.ink(Color("0d0f14"), true); k.orb(Vector3(0, .12, -.7), Vector3(.06, .05, .05), 5, 7); k.mirror = true
-		k.ink(MANE, true); k.orb(Vector3(.2, .0, .0), Vector3(.13, .2, .22), 6, 8); k.ink(FUR.darkened(.2)); k.spike(Vector3(.16, .28, .08), Vector3(.25, .68, .14), .12, 4); k.ink(Color(1, .25, .1), true, false, 1.0); k.orb(Vector3(.13, .17, -.25), Vector3(.05, .035, .04), 5, 7)
-		k.ink(Color("f6f0dc")); for i in 4: k.spike(Vector3(.085 - i * .006, .0, -.36 - i * .1), Vector3(.085 - i * .006, -.13 - (.06 if i == 3 else 0.0), -.37 - i * .1), .03, 4)),
+		k.ink(FUR, true); k.loft([[Vector3(0, .1, .28), .1, .1], [Vector3(0, .12, .05), .25, .22], [Vector3(0, .12, -.2), .2, .17], [Vector3(0, .07, -.45), .11, .1], [Vector3(0, .05, -.72), .08, .07], [Vector3(0, .05, -.78), 0, 0]], 8, .5); k.ink(MANE.darkened(.35), false, true); k.loft([[Vector3(0, .3, .2), .05, .03], [Vector3(0, .31, -.02), .17, .06], [Vector3(0, .24, -.3), .1, .05], [Vector3(0, .15, -.74), .04, .03]], 6)
+		k.ink(Color(1, .25, .1), false, false, 1.0); k.mirror = true; k.box(Vector3(.155, .17, -.25), Vector3(.05, .045, .17), .3, Basis(Vector3.RIGHT, .35) * Basis(Vector3.UP, .3)); k.ink(MANE.darkened(.35), false, true); k.blade([Vector3(.15, .26, .1), Vector3(.24, .5, .2), Vector3(.27, .78, .42)], .11, .35, Vector3.BACK, .9); k.blade([Vector3(.22, .05, .05), Vector3(.34, .0, .25), Vector3(.36, -.02, .5)], .13, .3, Vector3.UP, .9)
+		k.ink(Color("e6ecf5"), false, true); for i in 4: k.spike(Vector3(.095 - i * .008, .0, -.36 - i * .1), Vector3(.095 - i * .008, -.13 - (.08 if i == 3 else 0.0), -.37 - i * .1), .03, 4)),
 	"jaw": Kit.painted("wolf_jaw", func(k: Kit): k.ink(DARK, true); k.loft([[Vector3(0, 0, .0), .14, .07], [Vector3(0, -.03, -.3), .1, .05], [Vector3(0, -.02, -.55), .06, .04], [Vector3(0, -.02, -.6), 0, 0]], 8); k.ink(Color("c4394d"), true); k.orb(Vector3(0, .03, -.28), Vector3(.06, .025, .22), 5, 7); k.mirror = true; k.ink(Color("f6f0dc")); for i in 3: k.spike(Vector3(.065, .0, -.28 - i * .11), Vector3(.065, .12, -.29 - i * .11), .024, 4)),
-	"tail": Kit.painted("wolf_tail", func(k: Kit): k.ink(FUR, true); k.loft([[Vector3.ZERO, .08, .08], [Vector3(0, -.05, .35), .16, .16], [Vector3(0, -.2, .75), .13, .13], [Vector3(0, -.32, 1.05), .0, .0]], 9); k.ink(MANE, true); k.orb(Vector3(0, -.24, .85), Vector3(.12, .1, .2), 6, 8)),
-	"thigh": Kit.painted("wolf_thigh", func(k: Kit): k.ink(FUR, true); k.tube_(Vector3.ZERO, Vector3(0, 0, -.66), .19, .09, .1)), "shin": Kit.painted("wolf_shin", func(k: Kit): k.ink(DARK, true); k.tube_(Vector3.ZERO, Vector3(0, 0, -.62), .09, .06, 0); k.ink(MANE, true); k.orb(Vector3(0, .05, -.68), Vector3(.11, .16, .07), 6, 8))})
+	"tail": Kit.painted("wolf_tail", func(k: Kit): k.ink(FUR, true); k.loft([[Vector3.ZERO, .08, .08], [Vector3(0, -.05, .35), .16, .16], [Vector3(0, -.2, .75), .13, .13], [Vector3(0, -.32, 1.05), .0, .0]], 9); k.neon(); k.blade([Vector3(0, -.12, .6), Vector3(0, -.2, 1.0), Vector3(0, -.1, 1.5)], .14, .3, Vector3.UP, .9)),
+	"thigh": Kit.painted("wolf_thigh", func(k: Kit): k.ink(FUR, true); k.tube_(Vector3.ZERO, Vector3(0, 0, -.66), .19, .09, .1, 7); k.neon(); k.drum(Vector3(0, 0, -.66), .09, .06, 8)), "shin": Kit.painted("wolf_shin", func(k: Kit): k.ink(DARK, true); k.tube_(Vector3.ZERO, Vector3(0, 0, -.62), .09, .06, 0); k.ink(MANE.darkened(.35), false, true); k.loft([[Vector3(0, .05, -.1), .07, .07], [Vector3(0, .05, -.25), .1, .1], [Vector3(0, .02, -.5), .07, .07]], 6, .5); k.box(Vector3(0, .05, -.67), Vector3(.2, .28, .1), .3); for i in 3: k.spike(Vector3((i - 1) * .07, .16, -.68), Vector3((i - 1) * .08, .32, -.72), .035, 4))})
 func ai(delta: float) -> void:
 	_cool -= delta; var d := to_player(); var l := d.length()
 	match state:

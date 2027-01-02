@@ -1,15 +1,15 @@
 extends Foe
 ## GRENADIER: a round green soldier with a sack of bombs. Keeps his distance, swings his arm back and throws three. Red circles on the floor show where they land.
 const Trooper := preload("res://enemies/types/lancer.gd")
-const SUIT := Color("33452f"); const ARMOR := Color("7fb23a"); const R := 4.2
+const SUIT := Color("33452f"); const ARMOR := Color("6fa02e"); const R := 4.2
 var _cool := 1.6
 var _n := 0
 func _init() -> void: title = "GRENADIER"; max_hp = 70.0; radius = 1.05; height = 1.3; speed = 6.5; touch_damage = 0.0; credits = 5; color = Color(.6, 1, .25); poise = .35; knock_resist = .2
 func build() -> void:
-	var bomb := Kit.painted("handbomb", func(k: Kit): k.ink(Color("23262e"), true, true); k.orb(Vector3(0, 0, -.16), Vector3(.17, .17, .17), 8, 10); k.ink(ARMOR, false, true); k.arc(.175, .03, .02, 0, TAU, 12, Transform3D(Basis(), Vector3(0, 0, -.16))); k.ink(Color(1, .35, .05), false, false, 1.0); k.box(Vector3(0, .17, -.16), Vector3(.07, .05, .07), .2))
+	var bomb := Kit.painted("handbomb", func(k: Kit): k.ink(Color("3a4054"), false, true); k.drum(Vector3(0, 0, -.16), .17, .3, 6); k.neon(); k.arc(.17, .02, .03, 0, TAU, 6, Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 0, -.16))); k.ink(Color(1, .35, .05), false, false, 1.0); k.box(Vector3(0, .17, -.16), Vector3(.07, .05, .07), .2))
 	var m := Trooper.trooper("grenadier", SUIT, ARMOR, Color(1, .9, .3), bomb, func(k: Kit):
-		k.ink(Color("6e5535")); k.box(Vector3(0, .4, .46), Vector3(.66, .7, .42), .22); k.ink(Color("4b3a24")); k.box(Vector3(0, .66, .46), Vector3(.7, .1, .46), .2); k.ink(Color("23262e"), true, true); for i in 3: k.orb(Vector3(-.2 + i * .2, .84, .46), Vector3(.13, .13, .13), 6, 8)
-		k.ink(ARMOR.darkened(.15), true); k.orb(Vector3(0, .2, -.14), Vector3(.42, .34, .3), 8, 12); k.ink(Color("4b3a24")); k.box(Vector3(.02, .38, -.3), Vector3(.1, .78, .08), .2, Basis(Vector3.BACK, .7)))
+		k.ink(Color("6e5535")); k.box(Vector3(0, .4, .46), Vector3(.66, .7, .42), .22); k.ink(Color("4b3a24")); k.box(Vector3(0, .66, .46), Vector3(.7, .1, .46), .2); for i in 3: k.ink(Color("3a4054"), false, true); k.drum(Vector3(-.24 + i * .24, .78, .5), .12, .42, 8, Basis(Vector3.RIGHT, PI / 2)); k.neon(); k.drum(Vector3(-.24 + i * .24, 1.0, .5), .09, .03, 8, Basis(Vector3.RIGHT, PI / 2))
+		k.ink(ARMOR.darkened(.15), false, true); k.loft([[Vector3(0, -.08, -.08), .28, .24], [Vector3(0, .12, -.16), .42, .32], [Vector3(0, .3, -.14), .4, .28]], 8, .5, Vector3.BACK); k.ink(Color("4b3a24")); k.box(Vector3(.02, .38, -.3), Vector3(.1, .78, .08), .2, Basis(Vector3.BACK, .7)))
 	Rig.make(self, {"s": 1.08, "hip": .9, "gap": .2, "stance": .16, "leg": [.44, .5], "wide": .42, "stride": .45}, m)
 func ai(delta: float) -> void:
 	_cool -= delta; var d := to_player(); var l := d.length()

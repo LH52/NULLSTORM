@@ -1,6 +1,6 @@
 extends Foe
 ## PYRO: a yellow fire suit with two tanks. His flame reaches ten meters and follows you slowly: run sideways or get behind him. Shoot the tanks on his back.
-const SUIT := Color("d8b01e"); const DARK := Color("40371c"); const TANK := Color("d8452a")
+const SUIT := Color("8a6a1c"); const DARK := Color("2e2c34"); const TANK := Color("c0401e")
 var _cool := 1.0
 var _dir := Vector3.FORWARD
 var _next := 0.0
@@ -11,10 +11,13 @@ func build() -> void:
 	var m := {"uarm": Rig.uarm(.46, .13, SUIT), "farm": Rig.farm(.46, .12, SUIT, DARK), "thigh": Rig.thigh(.5, .16, SUIT), "shin": Rig.shin(.54, .14, SUIT, DARK), "weapon": thrower,
 	"pelvis": Kit.painted("pyro_pelvis", func(k: Kit): k.ink(SUIT, true); k.orb(Vector3.ZERO, Vector3(.31, .22, .26)); k.ink(DARK); k.arc(.3, .05, .05, 0, TAU, 12, Transform3D(Basis().scaled(Vector3(1, 1, .85)), Vector3(0, .12, 0)))),
 	"chest": Kit.painted("pyro_chest", func(k: Kit):
-		k.ink(SUIT, true); k.loft([[Vector3(0, -.05, 0), .28, .24], [Vector3(0, .25, 0), .34, .28], [Vector3(0, .55, 0), .36, .26], [Vector3(0, .72, 0), .2, .18]], 12, 0, Vector3.BACK); k.ink(DARK); k.mirror = true; k.box(Vector3(.17, .36, -.24), Vector3(.08, .66, .08), .2); k.ink(TANK, true, true); k.tube_(Vector3(.19, .05, .42), Vector3(.19, .78, .42), .18, .18, 0, 11, Vector3.BACK)
-		k.smooth = false; k.ink(Color("f4ead0")); k.arc(.185, .02, .06, 0, TAU, 12, Transform3D(Basis(), Vector3(.19, .4, .42))); k.ink(Color("4a4f58"), false, true); k.drum(Vector3(.19, .98, .42), .06, .1, 8, Basis(Vector3.RIGHT, PI / 2))),
+		k.ink(SUIT, true); k.loft([[Vector3(0, -.05, 0), .28, .24], [Vector3(0, .25, 0), .34, .28], [Vector3(0, .55, 0), .36, .26], [Vector3(0, .72, 0), .2, .18]], 12, 0, Vector3.BACK); k.ink(DARK, false, true); k.loft([[Vector3(0, .12, -.08), .28, .2], [Vector3(0, .4, -.1), .36, .24], [Vector3(0, .64, -.04), .24, .18]], 6, .5, Vector3.BACK); k.core(Vector3(0, .38, -.33), .11); k.mirror = true; k.ink(TANK, true, true); k.tube_(Vector3(.19, .05, .42), Vector3(.19, .78, .42), .18, .18, 0, 11, Vector3.BACK)
+		k.smooth = false; k.neon(); for i in 3: k.arc(.185, .02, .03, 0, TAU, 10, Transform3D(Basis(), Vector3(.19, .22 + i * .2, .42)))
+		k.ink(SUIT, false, true); k.loft([[Vector3(.3, .74, 0), .1, .18], [Vector3(.46, .7, 0), .18, .26], [Vector3(.56, .46, 0), .08, .16]], 6, .5, Vector3.BACK); k.ink(Color("4a4f58"), false, true); k.drum(Vector3(.19, .98, .42), .06, .1, 8, Basis(Vector3.RIGHT, PI / 2))),
 	"head": Kit.painted("pyro_head", func(k: Kit):
-		k.ink(SUIT, true); k.orb(Vector3(0, .14, .02), Vector3(.25, .28, .26), 9, 12); k.ink(DARK); k.drum(Vector3(0, .16, -.2), .18, .12, 14); k.ink(Color(1, .55, .1), false, false, .75); k.drum(Vector3(0, .16, -.255), .145, .04, 14); k.ink(Color("2b2b2b"), false, true); k.drum(Vector3(0, -.05, -.27), .09, .16, 10); k.mirror = true; k.drum(Vector3(.14, -.02, -.2), .06, .14, 8, Basis(Vector3.UP, -.7)))}
+		k.ink(DARK, true); k.loft([[Vector3(0, -.14, .03), .17, .17], [Vector3(0, .05, .02), .23, .23], [Vector3(0, .26, .03), .2, .22], [Vector3(0, .38, .08), .09, .1]], 8, .5, Vector3.BACK); k.ink(SUIT, false, true); k.loft([[Vector3(0, .42, .18), .03, .04], [Vector3(0, .38, .0), .14, .08], [Vector3(0, .26, -.17), .18, .06], [Vector3(0, .2, -.24), .13, .03]], 6, .5)
+		k.ink(Color("3a4054"), false, true); k.loft([[Vector3(0, .0, -.14), .13, .12], [Vector3(0, -.04, -.26), .1, .1]], 6, .5); k.drum(Vector3(0, -.06, -.32), .085, .12, 8); k.neon(); k.drum(Vector3(0, -.06, -.385), .05, .02, 8); k.ink(Color("3a4054"), false, true); k.mirror = true; k.drum(Vector3(.16, -.08, -.2), .07, .2, 8, Basis(Vector3.UP, -.8)); k.drum(Vector3(.1, .12, -.2), .085, .1, 8, Basis(Vector3.UP, -.25))
+		k.neon(); k.drum(Vector3(.11, .12, -.255), .06, .03, 8, Basis(Vector3.UP, -.25)))}
 	Rig.make(self, {"s": 1.12, "hip": .98, "gap": .2, "stance": .14, "wide": .4, "arm": [.46, .48], "leg": [.5, .54]}, m)
 func ai(delta: float) -> void:
 	_cool -= delta; var d := to_player(); var l := d.length()

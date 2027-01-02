@@ -1,6 +1,6 @@
 extends Foe
 ## NECROMANCER: a floating skeleton in a violet hood with a staff. Lifts the staff and ghouls climb out of the floor. A strong hit breaks the spell. Blinks away when you come close.
-const ROBE := Color("5a2b96"); const TRIM := Color("e0b040"); const BONE := Color("efe6c8"); const SOUL := Color(.35, 1, .35)
+const ROBE := Color("46286e"); const TRIM := Color("8e7ab8"); const BONE := Color("c9cede"); const SOUL := Color(.35, 1, .35)
 var orb: Node3D
 var _cool := 1.5
 var _blink := 3.0
@@ -13,10 +13,15 @@ func build() -> void:
 	"pelvis": Kit.painted("necro_pelvis", func(k: Kit):
 		k.ink(ROBE, true); k.loft([[Vector3(0, .15, 0), .25, .2], [Vector3(0, -.2, 0), .34, .3], [Vector3(0, -.8, .08), .5, .46], [Vector3(0, -1.35, .2), .62, .58]], 16, 0, Vector3.BACK); k.ink(ROBE.darkened(.3)); for i in 12: var a := i * TAU / 12; var q := Vector3(cos(a) * .6, -1.3, .2 + sin(a) * .56); k.blade([q, q + Vector3(cos(a) * .06, -.3, sin(a) * .06), q + Vector3(cos(a) * .02, -.6 - .25 * (i % 2), sin(a) * .02 + .1)], .17, .15, Vector3(-sin(a), 0, cos(a)).cross(Vector3.UP), 1.0)
 		k.ink(TRIM, false, true); k.arc(.28, .04, .05, 0, TAU, 14, Transform3D(Basis().scaled(Vector3(1, 1, .85)), Vector3(0, .08, 0))); k.ink(BONE, true); k.orb(Vector3(0, .05, -.28), Vector3(.1, .11, .07), 6, 8)),
-	"chest": Kit.painted("necro_chest", func(k: Kit): k.ink(ROBE, true); k.loft([[Vector3(0, -.05, 0), .25, .2], [Vector3(0, .3, 0), .3, .22], [Vector3(0, .55, .02), .36, .25], [Vector3(0, .72, .03), .25, .22]], 12, 0, Vector3.BACK); k.ink(BONE); for i in 4: k.arc(.25 + .02 * i, .02, .025, -PI * .78, -PI * .22, 8, Transform3D(Basis().scaled(Vector3(1, 1, .9)), Vector3(0, .15 + i * .1, 0))); k.mirror = true; k.ink(TRIM, false, true); k.blade([Vector3(.25, .68, 0), Vector3(.55, .78, .02), Vector3(.8, .6, .05)], .17, .35)),
+	"chest": Kit.painted("necro_chest", func(k: Kit):
+		k.ink(ROBE, true); k.loft([[Vector3(0, -.05, 0), .25, .2], [Vector3(0, .3, 0), .3, .22], [Vector3(0, .55, .02), .36, .25], [Vector3(0, .72, .03), .25, .22]], 12, 0, Vector3.BACK); k.ink(BONE); for i in 4: k.arc(.25 + .02 * i, .02, .025, -PI * .78, -PI * .22, 8, Transform3D(Basis().scaled(Vector3(1, 1, .9)), Vector3(0, .15 + i * .1, 0)))
+		k.mirror = true; k.ink(TRIM, false, true); for i in 3: k.blade([Vector3(.24, .7 - i * .1, 0), Vector3(.55, .86 - i * .16, .02), Vector3(.9 - i * .06, 1.1 - i * .36, .1)], .15, .35, Vector3.BACK, 1.0)
+		k.mirror = false; k.ink(SOUL, false, false, 1.0); k.gem(Vector3(0, .32, -.18), Vector3(.09, .16, .08))),
 	"head": Kit.painted("necro_head", func(k: Kit):
-		k.ink(ROBE, true); k.orb(Vector3(0, .16, .08), Vector3(.28, .32, .28), 9, 13); k.spike(Vector3(0, .35, .15), Vector3(0, .5, .6), .18, 8); k.ink(ROBE.darkened(.3), true); k.arc(.235, .04, .07, 0, TAU, 16, Transform3D(Basis(Vector3.RIGHT, PI / 2).scaled(Vector3(1, 1, 1.2)), Vector3(0, .13, -.14)))
-		k.ink(BONE, true); k.orb(Vector3(0, .17, -.12), Vector3(.18, .19, .18), 8, 11); k.box(Vector3(0, -.03, -.18), Vector3(.18, .13, .16), .25); k.ink(Color("1a1020")); for i in 4: k.box(Vector3(-.055 + i * .037, -.02, -.265), Vector3(.008, .09, .01)); k.spike(Vector3(0, .1, -.29), Vector3(0, .16, -.28), .03, 3); k.mirror = true; k.ink(Color("1a1020"), true); k.orb(Vector3(.075, .17, -.265), Vector3(.06, .06, .04), 6, 8); k.ink(SOUL, true, false, 1.0); k.orb(Vector3(.075, .17, -.295), Vector3(.028, .028, .02), 5, 6))}
+		k.ink(ROBE, true); k.loft([[Vector3(0, -.12, .12), .2, .16], [Vector3(0, .12, .12), .3, .3], [Vector3(0, .34, .14), .22, .26], [Vector3(0, .52, .3), .08, .12], [Vector3(0, .6, .55), 0, 0]], 8, .5, Vector3.BACK)
+		k.ink(BONE, false, true); k.loft([[Vector3(0, .34, -.02), .1, .1], [Vector3(0, .24, -.1), .17, .15], [Vector3(0, .1, -.12), .15, .14], [Vector3(0, .0, -.15), .09, .1], [Vector3(0, -.24, -.2), .03, .03]], 8, .5, Vector3.BACK); k.ink(Color("120c1c")); k.mirror = true; k.box(Vector3(.075, .16, -.25), Vector3(.1, .08, .06), .3, Basis(Vector3.BACK, .35)); k.ink(SOUL, false, false, 1.0); k.box(Vector3(.075, .16, -.285), Vector3(.065, .03, .03), .3, Basis(Vector3.BACK, .35))
+		k.ink(BONE, false, true); k.horns([Vector3(.15, .3, .0), Vector3(.4, .36, .06), Vector3(.5, .62, .0), Vector3(.38, .9, -.14)], .07); k.mirror = false; for i in 5: var a := (i - 2) * .5; k.blade([Vector3(sin(a) * .17, .32, -cos(a) * .14), Vector3(sin(a) * .25, .52, -cos(a) * .17), Vector3(sin(a) * .24, .82 - absf(a) * .15, -cos(a) * .08)], .05, .4, Vector3.BACK, .9)
+		k.ink(SOUL, false, false, 1.0); k.gem(Vector3(0, .36, -.2), Vector3(.04, .07, .03), 4))}
 	Rig.make(self, {"s": 1.35, "hip": -.2, "wide": .36}, m); orb = rig.grip
 func ai(delta: float) -> void:
 	_cool -= delta; _blink -= delta; var d := to_player(); var l := d.length()

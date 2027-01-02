@@ -1,7 +1,7 @@
 extends Foe
 ## GARGOYLE: a stone demon with bat wings and fire in its cracks. Flies low and slowly. Throws one big ball of fire, or pulls its wings back and dives with the claws first: punch it then.
 const Maw := preload("res://enemies/types/maw.gd")
-const STONE := Color("7d7a8c"); const DARK := Color("4a4758"); const FIRE := Color(1, .5, .08)
+const STONE := Color("5c5a70"); const DARK := Color("38364a"); const FIRE := Color(1, .5, .08)
 var wings: Array[Node3D] = []
 var _cool := 1.5
 var _n := 0
@@ -15,9 +15,11 @@ func build() -> void:
 		k.ink(STONE, true); k.loft([[Vector3(0, -.05, 0), .25, .22], [Vector3(0, .25, 0), .36, .29], [Vector3(0, .52, .02), .48, .33], [Vector3(0, .7, 0), .32, .24], [Vector3(0, .82, -.02), .15, .14]], 12, 0, Vector3.BACK); k.ink(FIRE, false, false, 1.0); for q in [[Vector3(0, .55, -.33), Vector3(.1, .4, -.33)], [Vector3(.1, .4, -.33), Vector3(-.03, .28, -.31)], [Vector3(-.03, .28, -.31), Vector3(.05, .1, -.27)], [Vector3(.1, .4, -.33), Vector3(.28, .45, -.27)], [Vector3(-.03, .28, -.31), Vector3(-.24, .33, -.27)]]: k.loft([[q[0], .025, .03], [q[1], .025, .03]], 4)
 		k.ink(DARK); k.mirror = true; for i in 3: k.spike(Vector3(.42 + i * .05, .68 - i * .1, 0), Vector3(.62 + i * .1, .95 - i * .16, .08), .09, 5)),
 	"head": Kit.painted("garg_head", func(k: Kit):
-		k.ink(STONE, true); k.orb(Vector3(0, .13, -.04), Vector3(.23, .23, .25), 9, 12); k.orb(Vector3(0, -.02, -.2), Vector3(.18, .12, .16), 7, 10); k.ink(Color("2a0d0a")); k.box(Vector3(0, -.03, -.33), Vector3(.24, .07, .06), .2); k.mirror = true; k.ink(FIRE, true, false, 1.0); k.orb(Vector3(.1, .15, -.25), Vector3(.05, .035, .04), 5, 7); k.ink(STONE.lightened(.3)); k.spike(Vector3(.1, -.07, -.33), Vector3(.11, .07, -.38), .03, 4); k.ink(DARK, true); k.smooth = true; k.spike(Vector3(.15, .26, .0), Vector3(.35, .5, .45), .1, 7, Vector3(0, .2, 0)); k.smooth = false; k.ink(STONE); k.spike(Vector3(.2, .12, 0), Vector3(.52, .28, .12), .09, 4))}
+		k.ink(STONE, true); k.loft([[Vector3(0, .12, .26), .12, .12], [Vector3(0, .16, .04), .23, .21], [Vector3(0, .12, -.16), .2, .16], [Vector3(0, .0, -.32), .13, .1]], 8, .5); k.ink(DARK, false, true); k.loft([[Vector3(0, .36, .18), .06, .05], [Vector3(0, .32, -.04), .19, .08], [Vector3(0, .2, -.27), .15, .05], [Vector3(0, .05, -.42), .04, .04]], 6, .5); k.loft([[Vector3(0, -.1, -.08), .16, .06], [Vector3(0, -.15, -.26), .13, .05], [Vector3(0, -.12, -.4), .06, .03]], 6, .5)
+		k.ink(FIRE, false, false, 1.0); k.box(Vector3(0, -.065, -.27), Vector3(.2, .04, .18), .2); k.eyes(Vector3(.105, .13, -.28), Vector3(.12, .04, .05), .5, DARK); k.mirror = true; k.ink(Color("c9cede"), false, true); for i in 3: k.spike(Vector3(.12 - i * .035, -.02, -.3 - i * .05), Vector3(.12 - i * .035, -.13, -.32 - i * .05), .025, 4)
+		k.ink(DARK, false, true); k.horns([Vector3(.15, .28, .02), Vector3(.36, .44, .12), Vector3(.42, .74, .12), Vector3(.3, .98, -.02)], .09); k.blade([Vector3(.2, .1, .05), Vector3(.4, .16, .2), Vector3(.56, .3, .46)], .1, .35, Vector3.UP, .9))}
 	Rig.make(self, {"s": 1.35, "hip": -.35, "wide": .48, "arm": [.5, .56], "neck": .2, "head_z": -.06}, m)
-	for s in [-1.0, 1.0]: var w := pivot(rig.chest, Vector3(.25 * s, .8, .35)); wings.append(w); part(w, Maw.wing("garg", s, 2.5, DARK, Color("8a3b2e")))
+	for s in [-1.0, 1.0]: var w := pivot(rig.chest, Vector3(.25 * s, .8, .35)); wings.append(w); part(w, Maw.wing("garg", s, 2.5, DARK, Color("7a3020")))
 func ai(delta: float) -> void:
 	_cool -= delta; var d := to_player(); var l := d.length()
 	match state:

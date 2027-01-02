@@ -57,7 +57,8 @@ func _portraits() -> void:
 	for a in [[Vector3(-.7, 2.6, 0), Color(.9, .95, 1), 1.7], [Vector3(-.3, -.5, 0), Color(.8, .5, 1), .4]]: var l := DirectionalLight3D.new(); l.rotation = a[0]; l.light_color = a[1]; l.light_energy = a[2]; v.add_child(l)
 	for id in str(Dev.opt("only", ",".join(EnemyDB.LIST.keys()))).split(","):
 		var e: Foe = EnemyDB.make(id); v.add_child(e); e.set_physics_process(false); e.active = true; _e = [e]; await get_tree().create_timer(.5).timeout; e.model.scale = Vector3.ONE * e.full_scale; await get_tree().create_timer(.3).timeout
-		var m := e.center(); var big := maxf(e.radius * 2.0, e.height * 1.6) * (2.2 if id in ["eel", "titan", "maw"] else 1.25); cam.look_at_from_position(m + Vector3(.5, .2, -1.0).normalized() * big * 4.6, m)
+		var m := e.center(); var big := maxf(e.radius * 2.0, e.height * 1.6) * (3.6 if id == "eel" else 2.2 if id in ["titan", "maw"] else 1.25); cam.look_at_from_position(m + Vector3(.5, .2, -1.0).normalized() * big * 4.6, m)
+		if id == "eel": var f: Vector3 = e._vel.normalized(); var mid := m - f * 5.5; cam.look_at_from_position(mid + (f * .8 + f.cross(Vector3.UP) * .75 + Vector3.UP * .3).normalized() * 29.0, mid)      # it looks where it flies
 		for i in 3: await get_tree().process_frame
 		await RenderingServer.frame_post_draw; v.get_texture().get_image().save_png(str(Dev.opt("out", "user://")).path_join(id + ".png")); _e = []; e.queue_free(); await get_tree().process_frame
 	print("PORTRAITS DONE"); get_tree().quit()

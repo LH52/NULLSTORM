@@ -28,6 +28,7 @@ var rip := 9.0
 var anger := 0.0
 var want_gen := ["cloud", "sphere", "face", "spear", "hand", "hands", "drill", "wheels", "sponge", "fist"]
 const CORE := {"cloud": Vector3(0, 0, 0), "sphere": Vector3(0, 1.8, 17.5), "face": Vector3(0, 21.5, 7), "spear": Vector3(0, 0, 66), "hand": Vector3(0, 7.5, 2), "fist": Vector3(0, 8, 2), "hands": Vector3(0, 30, -6), "drill": Vector3(0, 42, 0), "wheels": Vector3.ZERO, "sponge": Vector3(0, 0, 0)}
+func hurt_mult() -> float: return super() * .85      # the owner found it far too hard: it teaches timing, it does not punish
 func _init() -> void: sector = 2; color = Color(1, .12, .65); enter_time = 5.0; death_time = 4.6
 func build() -> void:
 	mat = BossFX.mat("choir"); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = ChoirForms.mesh(); mm.instance_count = ChoirForms.count()
@@ -88,6 +89,7 @@ func animate(delta: float) -> void:
 		bodies[form].transform = now()
 		if form == "hands": for i in 2: bodies.hands.get_child(i).position.x = (9 + _pull) * (1 if i else -1)
 	for k in hooks.get(form, []): k.position = at * k.get_meta("at")
+	if form == "sphere" and opening <= 0.0 and mode == "fight": var d := flat(player_pos() - at.origin); if d.length() > 4.0: goal.basis = Basis(Vector3.UP, atan2(d.x, d.z)) * Basis(Vector3.RIGHT, .42)      # the face looks down at you
 	var c: Vector3 = CORE[form]
 	if form == "sphere" and opening <= 0.0: c = Basis(Vector3.UP, sin(clock * .7) * .5) * c
 	core.position = core.position.lerp(at * c, 1.0 - exp(-delta * 10.0)); (core.get_node("cage") as Node3D).rotate(Vector3(.3, 1, .1).normalized(), delta * 2.0); core_pos = at.origin
@@ -119,62 +121,62 @@ func tire(on: bool) -> void:                   # sinks to the floor, the golden 
 func _home(y := 26.0) -> Transform3D: return Transform3D(Basis(), Vector3(0, y, -14))
 func atk_pulse() -> float:                     # rings of voices with a door that turns
 	become("sphere", 2, _home(19)); var n := 30; var g := Game.rng.randi() % n; var w: int = [-1, 1].pick_random()
-	for k in 10: beats(3 + k, func():
-		ring_shots(at.origin + Vector3.DOWN * 9, n, 17.0, 0.0, 5, g + k * 2 * w, Vector3.UP, -.42 if k % 2 else -.3, 10.0, Color(1, .1, .6) if k % 2 else Color(1, .8, .3)); rip = 0.0; rip_at = at.origin; Audio.play("enemy_shoot", at.origin)
-		if k % 4 == 3: wave(Vector3(at.origin.x, 0, at.origin.z), 24.0); FX.shake(.3))
-	return 14.0 * bsec()
+	for k in 6: beats(3 + k * 2, func():
+		ring_shots(at.origin + Vector3.DOWN * 9, n, 14.0, 0.0, 8, g + k * 2 * w, Vector3.UP, -.42 if k % 2 else -.3, 10.0, Color(1, .1, .6) if k % 2 else Color(1, .8, .3)); rip = 0.0; rip_at = at.origin; Audio.play("enemy_shoot", at.origin)
+		if k % 3 == 2: wave(Vector3(at.origin.x, 0, at.origin.z), 20.0); FX.shake(.3))
+	return 15.0 * bsec()
 func atk_sing() -> float:                      # columns of light: marked on one beat, real on the next but one
-	become("face", 3, Transform3D(Basis(), Vector3(0, 30, -58))); Audio.play("boss_charge", at.origin); var bars := 9 + phase * 3; var side: int = Game.rng.randi() % 2
-	for k in bars: beats(4 + k, func():
+	become("face", 3, Transform3D(Basis(), Vector3(0, 30, -58))); Audio.play("boss_charge", at.origin); var bars := 5 + phase; var side: int = Game.rng.randi() % 2
+	for k in bars: beats(4 + k * 2, func():
 		mouth = 1.0 - mouth; var mark := (k + side) % 2; var px := player_pos()
 		for x in range(-3, 4): for z in range(-3, 4):
 			if posmod(x + z, 2) != mark or Vector2(x, z).length() > 3.7: continue
 			var p := Vector3(x * 13.0, 0, z * 13.0)
 			if p.distance_to(px) > 40.0 and (x + z * 3 + k) % 3: continue
-			beam(p + Vector3.DOWN, p + Vector3.UP * 70, 8.0, bsec() * 2.0, .2, 17.0, color).snd = "boss_laser" if x == 0 else "")
-	beats(5 + bars, func(): mouth = 0.0)
-	return (8.0 + bars) * bsec()
+			beam(p + Vector3.DOWN, p + Vector3.UP * 70, 7.0, bsec() * 2.0, .2, 12.0, color).snd = "boss_laser" if x == 0 else "")
+	beats(5 + bars * 2, func(): mouth = 0.0)
+	return (7.0 + bars * 2) * bsec()
 func _aim(from: Vector3, to: Vector3) -> Transform3D: return Transform3D(toward(to - from), from)
 func atk_spear() -> float:                     # aims for three beats, flies on the fourth
 	var a0 := randf() * TAU
 	for r in 3:
 		beats(1 + r * 7, func(): var a := a0 + r * 2.1; become("spear", 1.6, _aim(Vector3(cos(a) * 46, 26, sin(a) * 46), player_pos()), 8.0))
-		for k in 3: beats(3 + r * 7 + k * .9, func(): goal = _aim(at.origin, player_pos() + player_vel() * .3); follow = 12.0; Audio.play("boss_charge", at.origin, 1.0 + k * .2))
-		beats(5 + r * 7, func(): var to := floor_under(player_pos() + player_vel() * .25); goal = _aim(at.origin, to); follow = 30.0; set_meta("to", to); FX.telegraph_line(at.origin, to, 5.0, bsec(), color); FX.telegraph_circle(to, 8.0, bsec(), color))
-		beats(6 + r * 7, func(): var to: Vector3 = get_meta("to"); _dash(to); slam(to, 8.0, 26.0); ring_shots(to + Vector3.UP * 1.2, 16, 15.0))
+		for k in 2: beats(2.5 + r * 7 + k * .9, func(): goal = _aim(at.origin, player_pos() + player_vel() * .3); follow = 12.0; Audio.play("boss_charge", at.origin, 1.0 + k * .2))
+		beats(4 + r * 7, func(): var to := floor_under(player_pos() + player_vel() * .25); goal = _aim(at.origin, to); follow = 30.0; set_meta("to", to); FX.telegraph_line(at.origin, to, 5.0, 2 * bsec(), color); FX.telegraph_circle(to, 8.0, 2 * bsec(), color))
+		beats(6 + r * 7, func(): var to: Vector3 = get_meta("to"); _dash(to); slam(to, 8.0, 19.0); ring_shots(to + Vector3.UP * 1.2, 9, 12.0))
 	return 22.0 * bsec()
 func _dash(to: Vector3) -> void:
 	var from := at.origin; goal = _aim(from, to); goal.origin = to; follow = 40.0; FX.beam(from, to, color, 2.0, .3)
-	if BossFX.alive_player() and BossFX.player_dist(from, to) < 3.5: hit_player(26.0, from)
+	if BossFX.alive_player() and BossFX.player_dist(from, to) < 3.5: hit_player(19.0, from)
 func atk_hand() -> float:                      # the hand of god. Climb its back while it rests
 	become("hand", 2, Transform3D(Basis(), player_pos() + Vector3(0, 36, -6)))
 	for r in 3:
 		var fist := r == 2
-		for k in 3: beats(2 + r * 7 + k, func(): if form == "hand" or form == "fist": goal = Transform3D(Basis(Vector3.UP, sin(k * 1.5) * .3) * Basis(Vector3.RIGHT, -.25), player_pos() * Vector3(1, 0, 1) + Vector3(0, 34, -4)); follow = 7.0; Audio.play("countdown", at.origin))
+		for k in 2: beats(2 + r * 7 + k, func(): if form == "hand" or form == "fist": goal = Transform3D(Basis(Vector3.UP, sin(k * 1.5) * .3) * Basis(Vector3.RIGHT, -.25), player_pos() * Vector3(1, 0, 1) + Vector3(0, 34, -4)); follow = 7.0; Audio.play("countdown", at.origin))
 		if fist: beats(3 + r * 7, func(): become("fist", 1, null, 4.0))
-		beats(4.9 + r * 7, func(): set_meta("to", flat(at.origin)); FX.telegraph_circle(flat(at.origin) + Vector3.BACK * 5, 15.0, bsec(), color); goal = Transform3D(Basis(Vector3.RIGHT, .3), flat(at.origin) + Vector3.UP * 44))
+		beats(3.9 + r * 7, func(): set_meta("to", flat(at.origin)); FX.telegraph_circle(flat(at.origin) + Vector3.BACK * 5, 13.0, 2 * bsec(), color); goal = Transform3D(Basis(Vector3.RIGHT, .3), flat(at.origin) + Vector3.UP * 44))
 		beats(6 + r * 7, func():
-			var to: Vector3 = get_meta("to"); goal = Transform3D(Basis(), to + Vector3.UP * 4.5); follow = 34.0; after(.06, func(): slam(to + Vector3.BACK * 5, 15.0, 26.0); if fist: after(.3, func(): wave(to, 30.0))))
+			var to: Vector3 = get_meta("to"); goal = Transform3D(Basis(), to + Vector3.UP * 4.5); follow = 34.0; after(.06, func(): slam(to + Vector3.BACK * 5, 13.0, 19.0); if fist: after(.3, func(): wave(to, 22.0))))
 	return 23.0 * bsec()
 func atk_clap() -> float:
 	become("hands", 2, Transform3D(Basis(), flat(player_pos()) + Vector3.DOWN * 3)); pull = 26.0; var turns := [0.0, PI / 2, PI / 4]
 	for r in 3:
-		for k in 2: beats(2 + r * 5 + k, func(): pull = 26.0; goal = Transform3D(Basis(Vector3.UP, turns[r]), flat(player_pos()) + Vector3.DOWN * 3); follow = 6.0)
-		beats(4 + r * 5, func(): var d: Vector3 = goal.basis.x * 24.0; var o := flat(goal.origin); FX.telegraph_line(o - d, o + d, 22.0, bsec(), color); Audio.play("boss_charge", o))
+		for k in 2: beats(1.5 + r * 5 + k, func(): pull = 26.0; goal = Transform3D(Basis(Vector3.UP, turns[r]), flat(player_pos()) + Vector3.DOWN * 3); follow = 6.0)
+		beats(3 + r * 5, func(): var d: Vector3 = goal.basis.x * 24.0; var o := flat(goal.origin); FX.telegraph_line(o - d, o + d, 20.0, 2 * bsec(), color); Audio.play("boss_charge", o))
 		beats(5 + r * 5, func():
 			pull = 0.0; var o := flat(goal.origin); after(.1, func():
 				Audio.play("boss_slam", o); FX.shake(.9, o); FX.explosion(o + Vector3.UP * 8, color, 12.0); FX.ring(o + Vector3.UP * 12, color, 40, .5, goal.basis.x); var l := goal.affine_inverse() * player_pos()
-				if absf(l.x) < 9.0 and absf(l.z) < 13.0 and l.y < 44.0: hit_player(28.0, o); Game.player.impulse(goal.basis.z * 26.0 * (1 if l.z > 0 else -1) + Vector3.UP * 12)
-				for k in 3: ring_shots(o + Vector3.UP * (3 + k * 6), 20, 15.0, k * .2, 3, k * 5, goal.basis.x if k else Vector3.UP)))
+				if absf(l.x) < 9.0 and absf(l.z) < 10.0 and l.y < 44.0: hit_player(20.0, o); Game.player.impulse(goal.basis.z * 26.0 * (1 if l.z > 0 else -1) + Vector3.UP * 12)
+				ring_shots(o + Vector3.UP * 3, 10, 12.0, 0.0, 4)))
 	return 19.0 * bsec()
 func atk_drill() -> float:                     # bores into the floor and hunts you
 	var p := flat(player_pos()); become("drill", 2, Transform3D(Basis(), p + Vector3.UP * 30)); spin = 3.0; FX.telegraph_circle(p, 9.0, 3 * bsec(), color); var on := [false]
 	beats(3, func(): spin = 14.0; goal = Transform3D(Basis(), p + Vector3.DOWN * 4); follow = 20.0; after(.12, func(): slam(p, 10.0); on[0] = true))
 	during(13 * bsec(), func(_t, d: float):
 		if not on[0] or form != "drill": return
-		var v := flat(player_pos() - at.origin); goal.origin += v.normalized() * 9.5 * d; goal.origin = flat(goal.origin).limit_length(56) + Vector3.DOWN * 4; goal.basis = Basis(Vector3(v.z, 0, -v.x).normalized() if v.length() > .5 else Vector3.RIGHT, .14); FX.shake(.15, at.origin)
-		if v.length() < 7.0 and player_pos().y < 30: hit_player(16.0, at.origin); Game.player.impulse(v.normalized() * 26.0 + Vector3.UP * 9))
-	for k in 5: beats(5 + k * 2, func(): wave(flat(at.origin), 22.0, 60.0, 14.0); ring_shots(flat(at.origin) + Vector3.UP * 1.3, 14, 19.0, k * .3, 0, 0, Vector3.UP, .25, 9.0, null, "shard"); Audio.play("boss_slam", at.origin))
+		var v := flat(player_pos() - at.origin); goal.origin += v.normalized() * 7.5 * d; goal.origin = flat(goal.origin).limit_length(56) + Vector3.DOWN * 4; goal.basis = Basis(Vector3(v.z, 0, -v.x).normalized() if v.length() > .5 else Vector3.RIGHT, .14); FX.shake(.15, at.origin)
+		if v.length() < 7.0 and player_pos().y < 30: hit_player(12.0, at.origin); Game.player.impulse(v.normalized() * 26.0 + Vector3.UP * 9))
+	for k in 5: beats(5 + k * 2, func(): wave(flat(at.origin), 19.0, 60.0, 11.0); ring_shots(flat(at.origin) + Vector3.UP * 1.3, 8, 15.0, k * .3, 0, 0, Vector3.UP, .25, 9.0, null, "shard"); Audio.play("boss_slam", at.origin))
 	beats(14, func(): goal.origin.y = 24; on[0] = false)
 	return 16.0 * bsec()
 func atk_march() -> float:                     # a wall with a face crosses the arena. The way through is its mouth
@@ -184,15 +186,15 @@ func atk_march() -> float:                     # a wall with a face crosses the 
 		during(11 * bsec(), func(t: float, _d):
 			mouth = 1.3; var z := 62.0 * s - 124.0 * s * t / (11 * bsec()); goal = Transform3D(b, Vector3(sin(t * .8) * 9.0, y, z)); FX.shake(.12); var l := player_pos() - at.origin
 			if used[0] or absf(l.z) > 4.0 or absf(l.x) > 25.0 or l.y > 29: return
-			if absf(l.x) < 8.5 and l.y < -10.5: return          # inside the mouth
-			used[0] = true; hit_player(28.0, at.origin); Game.player.impulse(Vector3(0, 14, -30 * s))))
-	for k in 9: beats(5 + k, func(): for i in 2: var h := at * Vector3(-10 + 20 * i, 4, 9); bullet(h, (player_pos() - h).normalized() * 20.0, 10.0, Color(1, .8, .35), "star", 2.4))
+			if absf(l.x) < 10.5 and l.y < -9.5: return          # inside the mouth
+			used[0] = true; hit_player(20.0, at.origin); Game.player.impulse(Vector3(0, 14, -30 * s))))
+	for k in 4: beats(5 + k * 2, func(): for i in 2: var h := at * Vector3(-10 + 20 * i, 4, 9); bullet(h, (player_pos() - h).normalized() * 17.0, 8.0, Color(1, .8, .35), "star", 2.4))
 	return 17.0 * bsec()
 func atk_wheels() -> float:                    # the wheels turn, each ring fires from its eyes
 	become("wheels", 3, _home(25)); var w: float = [-1.0, 1.0].pick_random()
-	for i in 5: beam(Vector3.ZERO, Vector3.ONE, 1.6, 5.0 * bsec(), 11.0 * bsec(), 18.0, Color(1, .8, .35) if i % 2 else color, func(t: float) -> Array: var a := TAU * i / 5.0 + w * maxf(t, 0.0) * .55; return [at.origin, flat(at.origin) + Vector3(cos(a) * 75, 1.0 + 7.0 * float(i % 2) * absf(sin(t)), sin(a) * 75)]).snd = "boss_beam" if i == 0 else ""
-	for k in 12: beats(4 + k, func(): ring_shots(at.origin, 18, 15.0 + 5 * (k % 2), k * .17, 2, k * 3, Basis(Vector3.BACK, .35 * sin(k)) * Vector3.UP, -.5, 9.0, Color(1, .1, .25)))
-	beats(8, func(): wave(flat(at.origin), 26.0)); beats(12, func(): wave(flat(at.origin), 26.0))
+	for i in 4: beam(Vector3.ZERO, Vector3.ONE, 1.6, 5.0 * bsec(), 11.0 * bsec(), 13.0, Color(1, .8, .35) if i % 2 else color, func(t: float) -> Array: var a := TAU * i / 4.0 + w * maxf(t, 0.0) * .42; return [at.origin, flat(at.origin) + Vector3(cos(a) * 75, 1.0 + 7.0 * float(i % 2) * absf(sin(t)), sin(a) * 75)]).snd = "boss_beam" if i == 0 else ""
+	for k in 6: beats(4 + k * 2, func(): ring_shots(at.origin, 14, 13.0 + 3 * (k % 2), k * .17, 2, k * 3, Basis(Vector3.BACK, .35 * sin(k)) * Vector3.UP, -.5, 9.0, Color(1, .1, .25)))
+	beats(10, func(): wave(flat(at.origin), 21.0))
 	return 18.0 * bsec()
 func atk_sponge() -> float:                    # an endless cube falls again and again. Its tunnels are safe
 	become("sponge", 3, Transform3D(Basis(), Vector3(0, 60, 0)))
@@ -202,23 +204,23 @@ func atk_sponge() -> float:                    # an endless cube falls again and
 		beats(7 + r * 5, func():
 			var o: Vector3 = get_meta("to"); bodies.sponge.enable(false); goal.origin = o + Vector3.UP * 26; follow = 26.0
 			after(.12, func():
-				FX.shake(1.0); Audio.play("boss_slam", o); var l := (goal.affine_inverse() * player_pos()).abs(); wave(o, 26.0, 80.0)
+				FX.shake(1.0); Audio.play("boss_slam", o); var l := (goal.affine_inverse() * player_pos()).abs(); wave(o, 21.0, 80.0)
 				for q in 4: FX.explosion(o + Vector3(24 * (1 if q % 2 else -1), 0, 24 * (1 if q > 1 else -1)), color, 9.0)
-				if l.x < 28.5 and l.z < 28.5 and not (l.x < 11.5 or l.z < 11.5): hit_player(30.0, o); Game.player.impulse((flat(player_pos() - o).normalized() + Vector3.UP) * 24))
+				if l.x < 28.5 and l.z < 28.5 and not (l.x < 11.5 or l.z < 11.5): hit_player(21.0, o); Game.player.impulse((flat(player_pos() - o).normalized() + Vector3.UP) * 24))
 			after(.5, func(): if form == "sponge" and not dead and mode == "fight": goal.origin.y += 24; follow = 2.5))
 	return 21.0 * bsec()
 func atk_medley() -> float:                    # everything, faster
 	beats(1, func(): become("spear", 1.5, _aim(Vector3(40, 30, -30), player_pos()), 8.0))
 	beats(3, func(): var to := floor_under(player_pos()); set_meta("to", to); goal = _aim(at.origin, to); follow = 30.0; FX.telegraph_line(at.origin, to, 5.0, bsec(), color); FX.telegraph_circle(to, 8.0, bsec(), color))
-	beats(4, func(): _dash(get_meta("to")); slam(get_meta("to"), 8.0))
+	beats(4, func(): _dash(get_meta("to")); slam(get_meta("to"), 8.0, 17.0))
 	beats(5, func(): become("fist", 1.5, Transform3D(Basis(), flat(player_pos()) + Vector3(0, 38, -4)), 8.0))
-	beats(7, func(): var to := flat(player_pos()); set_meta("to", to); goal = Transform3D(Basis(), to + Vector3(0, 40, -5)); follow = 20.0; FX.telegraph_circle(to, 15.0, bsec(), color))
-	beats(8, func(): var to: Vector3 = get_meta("to"); goal.origin = to + Vector3(0, 4.5, -5); follow = 34.0; after(.06, func(): slam(to, 15.0, 26.0)))
+	beats(7, func(): var to := flat(player_pos()); set_meta("to", to); goal = Transform3D(Basis(), to + Vector3(0, 40, -5)); follow = 20.0; FX.telegraph_circle(to, 13.0, bsec(), color))
+	beats(8, func(): var to: Vector3 = get_meta("to"); goal.origin = to + Vector3(0, 4.5, -5); follow = 34.0; after(.06, func(): slam(to, 13.0, 19.0)))
 	beats(9, func(): become("hands", 1.5, Transform3D(Basis(Vector3.UP, PI / 2), flat(player_pos()) + Vector3.DOWN * 3), 8.0); pull = 26.0)
 	beats(11, func(): var o := flat(at.origin); FX.telegraph_line(o - Vector3(0, 0, 24), o + Vector3(0, 0, 24), 22.0, bsec(), color))
-	beats(12, func(): pull = 0.0; after(.1, func(): var o := flat(at.origin); slam(o + Vector3.UP * 4, 12.0, 28.0)))
+	beats(12, func(): pull = 0.0; after(.1, func(): var o := flat(at.origin); slam(o + Vector3.UP * 4, 12.0, 20.0)))
 	beats(13, func(): become("sphere", 1.5, _home(20), 30.0))
-	for k in 4: beats(15 + k * .5, func(): ring_shots(at.origin + Vector3.DOWN * 9, 34, 20.0, k * .05, 5, k * 4, Vector3.UP, -.4))
+	for k in 2: beats(15 + k * 2, func(): ring_shots(at.origin + Vector3.DOWN * 9, 28, 15.0, k * .05, 8, k * 4, Vector3.UP, -.4))
 	return 19.0 * bsec()
 
 func begin_shift(p: int) -> float:

@@ -1,6 +1,6 @@
 extends Foe
 ## DRAGON: a long jade dragon with antlers and a red mane. Swims around you, breathes fireballs, then rears up, opens its jaws and dives through you. Punch the head, or shoot the glowing pearl on its tail.
-const JADE := Color("1fb58f"); const BELLY := Color("f2cf63"); const MANE := Color("e8452e"); const IVORY := Color("fbf1d5")
+const JADE := Color("1c7f74"); const BELLY := Color("3a4a5c"); const MANE := Color("2fd0a8"); const IVORY := Color("cfe6ee")
 const N := 13
 const GAP := 1.05
 var _seg: Array[Node3D] = []
@@ -19,7 +19,7 @@ func build() -> void:
 	part(model, Kit.painted("dragon_head", func(k: Kit):
 		k.ink(JADE, true); k.loft([[Vector3(0, .1, 1.1), .55, .55], [Vector3(0, .2, .5), .78, .72], [Vector3(0, .25, -.1), .72, .6], [Vector3(0, .15, -.8), .5, .36], [Vector3(0, .12, -1.5), .42, .28], [Vector3(0, .1, -1.85), .25, .18], [Vector3(0, .1, -1.95), 0, 0]], 14); k.ink(BELLY, true); k.orb(Vector3(0, .32, -1.65), Vector3(.28, .17, .24), 7, 10)
 		k.ink(MANE); for i in 13: var a := -1.9 + i * .317; var d := Vector3(sin(a), cos(a), 0); k.spike(Vector3(0, .15, .55) + d * .6, Vector3(0, .15, 1.5 + .25 * (i % 2)) + d * 1.25, .2, 5); k.mirror = true
-		k.ink(MANE); k.spike(Vector3(.4, .55, -.45), Vector3(.75, .85, .2), .14, 5); k.ink(Color(1, .9, .3), true, false, .9); k.orb(Vector3(.48, .48, -.45), Vector3(.18, .17, .2), 8, 10); k.ink(Color("100a0a"), true); k.orb(Vector3(.58, .48, -.56), Vector3(.06, .12, .06), 5, 7)
+		k.ink(MANE); k.spike(Vector3(.4, .55, -.45), Vector3(.75, .85, .2), .14, 5); k.ink(Color(1, .9, .3), true, false, .9); k.smooth = false; k.box(Vector3(.5, .42, -.55), Vector3(.1, .09, .42), .3, Basis(Vector3.RIGHT, .35) * Basis(Vector3.UP, .35)); k.ink(JADE.darkened(.2), false, true); k.loft([[Vector3(.2, .75, .5), .05, .04], [Vector3(.42, .68, -.1), .22, .09], [Vector3(.4, .5, -.75), .13, .07], [Vector3(.2, .28, -1.7), .04, .04]], 6, .5)
 		k.ink(IVORY, true); k.smooth = true; k.tube_(Vector3(.35, .75, .2), Vector3(.7, 1.45, .8), .12, .09); k.tube_(Vector3(.7, 1.45, .8), Vector3(.8, 1.9, 1.5), .09, .04); k.tube_(Vector3(.62, 1.3, .7), Vector3(1.1, 1.75, .6), .07, .03); k.ink(IVORY); for i in 5: k.spike(Vector3(.4 - i * .05, .02, -.75 - i * .25), Vector3(.38 - i * .05, -.3 - (.12 if i == 4 else 0.0), -.8 - i * .25), .07, 5)))
 	for q in 2: var c := Cord.make(self, Vector3(.35 - .7 * q, .1, -1.6), Vector3(.9 - 1.8 * q, .2, .6), 2.8, .05, 1.0, 0.0); c.wave = .3
 	jaw = pivot(model, Vector3(0, -.1, .1)); part(jaw, Kit.painted("dragon_jaw", func(k: Kit): k.ink(BELLY, true); k.loft([[Vector3(0, -.1, .2), .5, .22], [Vector3(0, -.12, -.6), .42, .18], [Vector3(0, -.08, -1.4), .28, .12], [Vector3(0, -.05, -1.75), 0, 0]], 12); k.ink(Color("c42f45"), true); k.orb(Vector3(0, .06, -.8), Vector3(.22, .07, .65), 6, 9); k.ink(MANE); k.spike(Vector3(0, -.2, -1.0), Vector3(0, -.9, -.9), .16, 5); k.mirror = true; k.ink(IVORY); for i in 4: k.spike(Vector3(.33 - i * .05, .0, -.75 - i * .22), Vector3(.32 - i * .05, .28, -.8 - i * .22), .06, 5)))
@@ -29,7 +29,7 @@ func build() -> void:
 			if tail: k.ink(Color(1, .75, .3), true, false, 1.0); k.orb(Vector3(0, 0, .5), Vector3(.75, .75, .75), 9, 13); k.ink(MANE); for q in 9: var a := q * TAU / 9; k.spike(Vector3(cos(a) * .4, sin(a) * .4, .7), Vector3(cos(a) * 1.3, sin(a) * 1.3, 2.3), .26, 4)
 			else:
 				k.ink(JADE, true); k.loft([[Vector3(0, 0, -.85), .0, .0], [Vector3(0, 0, -.7), .62, .6], [Vector3(0, .02, -.1), .74, .7], [Vector3(0, 0, .55), .6, .58], [Vector3(0, 0, .7), .0, .0]], 13); k.ink(BELLY, true); k.orb(Vector3(0, -.3, -.05), Vector3(.52, .47, .6), 7, 11); k.ink(JADE.lightened(.25)); for q in 5: var a := (q - 2) * .55; k.spike(Vector3(sin(a) * .66, cos(a) * .62, -.2), Vector3(sin(a) * .8, cos(a) * .76, .35), .16, 3)
-				k.ink(MANE); k.blade([Vector3(0, .62, -.35), Vector3(0, 1.15, .05), Vector3(0, 1.25, .7)], .3, .2, Vector3.RIGHT)
+				k.ink(MANE); k.blade([Vector3(0, .62, -.35), Vector3(0, 1.15, .05), Vector3(0, 1.45, .8)], .3, .2, Vector3.RIGHT); k.neon(); k.arc(.74, .035, .06, 0, TAU, 10, Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 0, .48)))
 				if i in [2, 8]: k.mirror = true; k.ink(JADE, true); k.tube_(Vector3(.55, -.25, 0), Vector3(1.15, -.55, .35), .24, .16); k.tube_(Vector3(1.15, -.55, .35), Vector3(1.2, -1.15, -.1), .15, .11); k.ink(IVORY); for q in 3: k.spike(Vector3(1.2 + (q - 1) * .1, -1.2, -.15), Vector3(1.2 + (q - 1) * .2, -1.45, -.5), .07, 4)))
 		n.set_meta("f", 1.0 if tail else f)
 		if i % 2 == 0 or tail:       # the body can be hit too, less than the head; the tail more

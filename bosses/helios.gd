@@ -42,7 +42,7 @@ func build() -> void:
 	m_sun = BossFX.mat("sun"); m_cor = BossFX.mat("corona"); m_arm = BossFX.mat("tendril"); var s := SphereShape3D.new(); s.radius = 16; sun = BossPart.make(self, s, false); sun.size = 16; sun.mult = .75; sun.aim = .5; model.add_child(sun)
 	pivot = Node3D.new(); sun.add_child(pivot); sun.mesh = BossFX.inst(BossFX.ball(1.0, 64), m_sun, pivot); corona = BossFX.inst(BossFX.quad(2.0), m_cor, sun); corona.sorting_offset = -30
 	lamp = OmniLight3D.new(); lamp.light_color = Color(1, .5, .2); lamp.light_energy = 5; lamp.omni_range = 130; lamp.omni_attenuation = .7; sun.add_child(lamp)
-	var gold := BossFX.mat("armor", {"col_a": Color(1, .45, .05), "col_b": Color(1, .12, .02), "base": Color(.75, .42, .12), "panel": .3}); visage = Node3D.new(); pivot.add_child(visage); upper = BossFX.inst(BossFace.mask(1.0, 1, 26, 34), gold, visage); lower = BossFX.inst(BossFace.mask(1.0, 2, 26, 34), gold, visage); visage.scale = Vector3.ONE * .86; visage.position.z = .2
+	var gold := BossFX.mat("armor", {"col_a": Color(1, .45, .05), "col_b": Color(1, .12, .02), "base": Color(.42, .22, .07), "panel": .6}); visage = Node3D.new(); pivot.add_child(visage); upper = BossFX.inst(BossFace.mask(1.0, 1, 12, 16, .0), gold, visage); lower = BossFX.inst(BossFace.mask(1.0, 2, 12, 16, .0), gold, visage); visage.scale = Vector3.ONE * .86; visage.position.z = .2
 	var k := BossMesh.new()                       # the crown of blades around the mask
 	for i in 24:
 		var a := TAU * i / 24.0; var l: float = [1.15, .55, .8, .55][i % 4]; var b := Basis(Vector3.BACK, a); k.xf = Transform3D(b, b * Vector3(0, 1.17, .1)); var w := .12 if i % 2 else .17
@@ -51,7 +51,7 @@ func build() -> void:
 	var es := SphereShape3D.new(); es.radius = 6.5; eye_part = BossPart.make(self, es, false); eye_part.size = 6.5; eye_part.weak(1.8); eye_part.aim = 3.0; eye_part.mesh = sun.mesh; model.add_child(eye_part)
 	var cs := SphereShape3D.new(); cs.radius = 5; core = BossPart.make(self, cs, false); core.size = 5; model.add_child(core); core.mesh = BossFX.inst(BossFX.ball(4.0, 32), BossFX.mat("plasma", {"col_a": Color(.7, .9, 1), "col_b": Color(.3, .5, 1), "bright": 3.5}), core); core.enable(false); core.aim = 0.0; core.hide(); core_hook = hook(core); core_hook.enable(false)
 	for i in 7: arms.append(BossTendril.make(self, i, m_arm, 2.6, func(n: int) -> Vector3: var a := TAU * n / 7.0 + .3; return at + pivot.global_basis.orthonormalized() * Vector3(cos(a) * .9, sin(a) * .9, -.25) * size, func(n: int, c: float) -> Vector3: var a := TAU * n / 7.0 + .3 + sin(c * .5 + n) * .35; return at + pivot.global_basis.orthonormalized() * Vector3(cos(a), sin(a), .15 * sin(c + n * 2.0)) * size * (2.35 + .3 * sin(c * .9 + n * 1.3))))
-	for i in 6: _pillar(Vector3(cos(TAU * i / 6.0 + .5), 0, sin(TAU * i / 6.0 + .5)) * (23.0 + 8.0 * (i % 2)), i)
+	for i in 6: _pillar(Vector3(cos(TAU * i / 6.0), 0, sin(TAU * i / 6.0)) * (23.0 + 8.0 * (i % 2)), i)
 	var cl := CanvasLayer.new(); cl.layer = -1; add_child(cl); var cr := ColorRect.new(); cr.set_anchors_preset(Control.PRESET_FULL_RECT); cr.mouse_filter = Control.MOUSE_FILTER_IGNORE; heat = BossFX.mat("heat"); cr.material = heat; cl.add_child(cr)
 	var we := get_tree().root.find_children("*", "WorldEnvironment", true, false)
 	if we: env = we[-1].environment; env_old = [env.background_energy_multiplier, env.ambient_light_energy]

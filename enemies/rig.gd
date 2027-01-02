@@ -63,23 +63,26 @@ func _arm(i: int, ct: Transform3D, to: Vector3) -> Vector3:
 	_low[i].transform = Transform3D(Basis.looking_at(end - e, pole if absf((end - e).normalized().dot(pole.normalized())) < .98 else Vector3.BACK).scaled(Vector3.ONE * s), e); return end
 func muzzle(length: float) -> Vector3: return foe.model.global_transform * (grip.transform * Vector3(0, 0, -length * s))
 
-# ---- limbs. a: sleeve or skin, b: glove, boot or armor
+# ---- limbs: dark inside, armor in facets outside, light in the joints. a: sleeve or skin, b: glove, boot or armor
 static func uarm(l: float, r: float, a: Color, b := Color(0, 0, 0, 0)) -> Mesh:
 	return Kit.painted("ua%.2f%.2f%s%s" % [l, r, a.to_html(), b.to_html()], func(k: Kit):
-		k.ink(a, true); k.tube_(Vector3.ZERO, Vector3(0, 0, -l), r * 1.15, r * .9, .12)
-		if b.a > 0.0: k.ink(b, false, true); k.drum(Vector3(0, 0, -l * .5), r * 1.3, l * .42, 8))
+		k.ink(a, true); k.tube_(Vector3.ZERO, Vector3(0, 0, -l), r * 1.1, r * .75, .12, 7); k.neon(); k.drum(Vector3(0, 0, -l), r * .8, r * .55, 8)
+		if b.a > 0.0: k.ink(b, false, true); k.loft([[Vector3(0, r * .2, -l * .02), r * .9, r * .9], [Vector3(0, r * .35, -l * .22), r * 1.5, r * 1.55], [Vector3(0, r * .2, -l * .72), r * 1.05, r * 1.1]], 6, .5))
 static func farm(l: float, r: float, a: Color, b: Color, hard := false) -> Mesh:
 	return Kit.painted("fa%.2f%.2f%s%s%d" % [l, r, a.to_html(), b.to_html(), int(hard)], func(k: Kit):
-		k.ink(a, true); k.tube_(Vector3.ZERO, Vector3(0, 0, -l * .85), r, r * .8, .2)
-		if hard: k.ink(b, false, true); k.loft([[Vector3(0, 0, -l * .12), r * 1.15, r * 1.15], [Vector3(0, 0, -l * .3), r * 1.45, r * 1.45], [Vector3(0, 0, -l * .8), r * 1.15, r * 1.15]], 8); k.spike(Vector3(0, r * 1.1, -l * .1), Vector3(0, r * 2.4, l * .12), r * .5, 5)
-		k.ink(b if not hard else b.darkened(.35), true); k.orb(Vector3(0, 0, -l), Vector3(r * 1.15, r * 1.0, r * 1.4), 6, 9); k.tube_(Vector3(r * .7, 0, -l * .95), Vector3(r * .9, -r * .2, -l - r * 1.0), r * .42, r * .34, 0, 6))
+		k.ink(a, true); k.tube_(Vector3.ZERO, Vector3(0, 0, -l * .85), r * .9, r * .75, .2, 7)
+		if hard:
+			k.ink(b, false, true); k.loft([[Vector3(0, 0, -l * .1), r * 1.1, r * 1.1], [Vector3(0, r * .15, -l * .3), r * 1.5, r * 1.6], [Vector3(0, 0, -l * .82), r * 1.05, r * 1.05]], 6, .5)
+			k.blade([Vector3(0, r * .9, -l * .5), Vector3(0, r * 1.9, -l * .1), Vector3(0, r * 2.3, l * .32)], r * .75, .3, Vector3.RIGHT, .9); k.neon(); k.box(Vector3(0, r * 1.55, -l * .5), Vector3(r * .3, r * .3, l * .42), .2)
+		k.ink(b.darkened(.45), false, true); k.box(Vector3(0, 0, -l), Vector3(r * 2.1, r * 1.6, r * 2.3), .28); for i in 3: k.spike(Vector3((i - 1) * r * .7, -r * .2, -l - r), Vector3((i - 1) * r * .8, -r * .7, -l - r * 2.1), r * .34, 4); k.spike(Vector3(r, 0, -l), Vector3(r * 1.1, -r * .4, -l - r * 1.3), r * .36, 4))
 static func thigh(l: float, r: float, a: Color, b := Color(0, 0, 0, 0)) -> Mesh:
 	return Kit.painted("th%.2f%.2f%s%s" % [l, r, a.to_html(), b.to_html()], func(k: Kit):
-		k.ink(a, true); k.tube_(Vector3.ZERO, Vector3(0, 0, -l), r * 1.25, r * .9, .08)
-		if b.a > 0.0: k.ink(b, false, true); k.box(Vector3(0, r * .85, -l * .5), Vector3(r * 1.9, r * .9, l * .62), .25))
+		k.ink(a, true); k.tube_(Vector3.ZERO, Vector3(0, 0, -l), r * 1.2, r * .8, .08, 7); k.neon(); k.drum(Vector3(0, 0, -l), r * .85, r * .5, 8)
+		if b.a > 0.0: k.ink(b, false, true); k.loft([[Vector3(0, r * .5, -l * .05), r * .8, r * .7], [Vector3(0, r * .6, -l * .3), r * 1.35, r * 1.2], [Vector3(0, r * .5, -l * .85), r * .75, r * .7]], 6, .5))
 static func shin(l: float, r: float, a: Color, b: Color, hard := false) -> Mesh:
 	return Kit.painted("sh%.2f%.2f%s%s%d" % [l, r, a.to_html(), b.to_html(), int(hard)], func(k: Kit):
-		k.ink(a, true); k.tube_(Vector3.ZERO, Vector3(0, 0, -l * .9), r * .98, r * .7, .25)
-		k.ink(b, false, hard); k.loft([[Vector3(0, 0, -l * .38), r * 1.25, r * 1.25], [Vector3(0, 0, -l * .6), r * 1.1, r * 1.1], [Vector3(0, r * .1, -l + r * .5), r * 1.1, r * 1.25]], 8)
-		k.box(Vector3(0, r * .85, -l + r * .5), Vector3(r * 2.1, r * 3.9, r * 1.0), .3)
-		if hard: k.orb(Vector3(0, r * .8, 0), Vector3(r * .95, r * .6, r * 1.05), 5, 7))
+		k.ink(a, true); k.tube_(Vector3.ZERO, Vector3(0, 0, -l * .9), r * .85, r * .6, .25, 7)
+		k.ink(b, false, true); k.loft([[Vector3(0, r * .5, -l * .1), r * .5, r * .5], [Vector3(0, r * .45, -l * .3), r * 1.2, r * 1.25], [Vector3(0, r * .1, -l * .78), r * .8, r * .85], [Vector3(0, r * .1, -l + r * .5), r * .95, r * 1.1]], 6, .5)
+		k.loft([[Vector3(0, -r * 1.1, -l + r * .55), r * .8, r * .55], [Vector3(0, r * .7, -l + r * .65), r * 1.25, r * .9], [Vector3(0, r * 2.9, -l + r * .25), r * .55, r * .3]], 4, .5, Vector3.BACK)
+		k.neon(); k.box(Vector3(0, r * 1.5, -l * .42), Vector3(r * .3, r * .3, l * .36), .2)
+		if hard: k.ink(b.lightened(.2), false, true); k.blade([Vector3(0, r * 1.0, -l * .2), Vector3(0, r * 1.7, 0), Vector3(0, r * 1.6, l * .22)], r * .8, .4, Vector3.RIGHT, .9))

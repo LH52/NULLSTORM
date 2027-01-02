@@ -34,7 +34,12 @@ func paint(glow_ := 0.0, line_ := 1.0, tone_ := 1.0, alt_ := 0.0) -> Kit:
 
 ## Solid paint for everything that follows. glow 1 is a lamp or an eye
 func ink(c_: Color, smooth_ := false, metal_ := false, glow_ := 0.0) -> Kit:
+	if glow_ <= 0.0: c_ = forged(c_)
 	var q := c_.srgb_to_linear(); _ink = Color(q.r, q.g, q.b, glow_); inked = true; smooth = smooth_; metal = metal_; return self
+## Every paint goes through the same forge: dark, heavy colors, so that the neon is what shines
+static func forged(q: Color) -> Color: return Color.from_hsv(q.h, clampf(q.s * 1.08, 0, 1), q.v * lerpf(.62, .5, q.s)).lerp(Color(.07, .08, .13), .22)
+## Light in the color of the enemy itself (elites and the RIVAL change it)
+func neon(power := 1.0) -> Kit: ink(Color.BLACK, false, false, power); return self
 static func painted(key: String, f: Callable) -> ArrayMesh:
 	var m := made("ink:" + key, f); m.set_meta("ink", true); return m
 
@@ -76,11 +81,12 @@ func loft(rings: Array, sides := 6, phase := 0.0, side_up := Vector3.UP) -> Kit:
 			var a := TAU * (k + phase) / sides; l.append(r[0] + s * cos(a) * r[1] + h * sin(a) * r[2])
 		ls.append(l)
 	if smooth: _round(ls, rings); return self
+	var rl := rails if not inked or sides < 6 else (1 | 1 << sides / 2)        # painted armor shows two long seams, not a wire cage
 	for i in rings.size() - 1:
 		var g: float = rings[i][3] if rings[i].size() > 3 else -1.0; var ref: Vector3 = (rings[i][0] + rings[i + 1][0]) * 0.5
 		for k in sides:
 			var j := (k + 1) % sides
-			quad(ls[i][k], ls[i][j], ls[i + 1][j], ls[i + 1][k], ref, loops, bool(rails >> j & 1), loops, bool(rails >> k & 1), g)
+			quad(ls[i][k], ls[i][j], ls[i + 1][j], ls[i + 1][k], ref, loops, bool(rl >> j & 1), loops, bool(rl >> k & 1), g)
 	for e in [0, rings.size() - 1]:
 		if maxf(rings[e][1], rings[e][2]) > 0.004: cap(ls[e], rings[1 if e == 0 else e - 1][0], rings[e][3] if rings[e].size() > 3 and e > 0 else -1.0)
 	return self
@@ -100,7 +106,9 @@ func _round(ls: Array[PackedVector3Array], rings: Array) -> void:
 		ns.append(o)
 	for i in m - 1:
 		for k in s:
-			var j := (k + 1) % s; _patch([ls[i][k], ls[i][j], ls[i + 1][j], ls[i + 1][k]], [ns[i][k], ns[i][j], ns[i + 1][j], ns[i + 1][k]])
+			var j := (k + 1) % s
+			if inked: quad(ls[i][k], ls[i][j], ls[i + 1][j], ls[i + 1][k], (rings[i][0] + rings[i + 1][0]) * .5, false, false, false, false); continue      # cut like a gem, no round toys
+			_patch([ls[i][k], ls[i][j], ls[i + 1][j], ls[i + 1][k]], [ns[i][k], ns[i][j], ns[i + 1][j], ns[i + 1][k]])
 	for e in [0, m - 1]:
 		if maxf(rings[e][1], rings[e][2]) <= .004: continue
 		var out: Vector3 = ((rings[e][0] - rings[1 if e == 0 else e - 1][0]) as Vector3).normalized()
@@ -169,6 +177,24 @@ func ball(at: Vector3, r: float, rings := 5, sides := 10) -> Kit:
 	var s := []
 	for i in rings + 1: var a := PI * i / rings; s.append([at + Vector3.UP * -cos(a) * r, sin(a) * r, sin(a) * r])
 	return loft(s, sides, 0.0, Vector3.BACK)
+# ---- details that many bodies share
+## Two slanted slits of light under a heavy brow. at: the right eye, tilt: how angry
+func eyes(at: Vector3, sz: Vector3, tilt := .4, lid := Color("2a2f40"), turn := -.3) -> Kit:
+	var m := mirror; mirror = true; var b := Basis(Vector3.UP, turn) * Basis(Vector3.BACK, tilt); neon(); box(at, sz, .25, b, .5)
+	ink(lid, false, true); box(at + b * Vector3(sz.x * .08, sz.y * .95, -sz.z * .2), Vector3(sz.x * 1.35, sz.y * .8, sz.z * 2.0), .3, b); mirror = m; return self
+## A reactor: a dark ring around a light, looking along dir
+func core(at: Vector3, r: float, dir := Vector3.FORWARD, frame := Color("3a4054")) -> Kit:
+	var m := mirror; mirror = absf(at.x) > .001 and m; var b := Basis.looking_at(dir, Vector3.UP if absf(dir.y) < .9 else Vector3.BACK); ink(frame, false, true); drum(at, r * 1.45, r * .7, 8, b); neon(); drum(at + dir * r * .3, r * .95, r * .3, 8, b); mirror = m; return self
+## A row of fins or spikes from a to b, each pointing to out, the longest in the middle
+func fins(a: Vector3, b: Vector3, out: Vector3, count: int, w: float, sweep := Vector3.ZERO) -> Kit:
+	for i in count:
+		var t := i / maxf(1.0, count - 1.0); var q := a.lerp(b, t); var l := .55 + .45 * sin(t * PI); blade([q - out * .1, q + out * l * .55 + sweep * .25, q + out * l + sweep], w, .3, Vector3.RIGHT if absf(out.normalized().x) < .7 else Vector3.UP, .9)
+	return self
+func horns(pts: Array, r: float) -> Kit:          ## a pair of curved horns, both sides
+	var m := mirror; mirror = true; var s := []
+	for i in pts.size(): var t := float(i) / (pts.size() - 1); s.append([pts[i], r * (1.0 - t), r * (1.0 - t)])
+	loft(s, 6); mirror = m; return self
+
 ## One bone of a limb, along -z, from the joint at the origin
 static func bone(key: String, length: float, r: float, style := 0) -> ArrayMesh:
 	return made("bone%s%.2f%.2f%d" % [key, length, r, style], func(k: Kit):

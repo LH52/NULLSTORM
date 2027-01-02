@@ -5,7 +5,7 @@ var cam: Camera3D
 var t := 0.0
 var shape := ""
 func _ready() -> void:
-	var i := int(Dev.opt("boss", "0")); Game.new_run({"seed": 7}); Game.run.sector = i; Game.run.room = 3; Game.run["loop"] = int(Dev.opt("loop", "0"))
+	var i := int(Dev.opt("boss", "0")); Game.new_run({"seed": int(Dev.opt("seed", "7"))}); Game.run.sector = i; Game.run.room = 3; Game.run["loop"] = int(Dev.opt("loop", "0"))
 	Game.arena = Arena.new(); add_child(Game.arena); Game.arena.build(i, "boss", Game.rng); Game.arena.set_boss_mode(true)
 	var we: Array = Game.arena.find_children("*", "WorldEnvironment", true, false)
 	if we and not we[0].environment.glow_enabled:
@@ -38,8 +38,15 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(b): return
 	if Dev.opt("cam", "player") == "player" and not Dev.bot: var d: Vector3 = b.center() - Game.player.aim_from(); Game.player.yaw = atan2(-d.x, -d.z); Game.player.pitch = atan2(d.y, Vector2(d.x, d.z).length())
 var _ride_t := 0.0
+var _sting := [0.0, 0]          ## --sting (with --bot): how much damage the bot would have taken, its health is refilled at once
+var _who := {}
+func _stung() -> void:
+	var p: Player = Game.player; p.god = false
+	if p.hp < p.stats.v("max_hp") - .01: _sting[0] += p.stats.v("max_hp") - p.hp; _sting[1] += 1; var w := str(b.get("act_now")); _who[w] = _who.get(w, 0) + int(p.stats.v("max_hp") - p.hp); p.hp = p.stats.v("max_hp")
+	if int(t) % 30 == 0 and int(t) != int(t - get_physics_process_delta_time()): print("STING t=%d damage=%d hits=%d per minute=%d %s" % [t, _sting[0], _sting[1], _sting[0] / maxf(t, 1) * 60, _who])
 func _physics_process(_d: float) -> void:
 	if not is_instance_valid(b) or b.dead: return
+	if Dev.args.has("sting"): _stung()
 	if Dev.args.has("ride") and b.mode == "fight":                    # a player who sits down on the boss whenever possible
 		_ride_t -= _d; var on = b._ridden(); var l := b.parts.filter(func(x): return x.alive and x.get_rid() in b.solid_rids); if l.is_empty() or (b.get("core") and _ride_t <= 0.0 and randf() < .5): l = b.parts.filter(func(x): return x.alive and x.aim > .5)
 		if on == null and _ride_t <= 0.0 and l: _ride_t = .5; l.sort_custom(func(x, y): return x.global_position.y > y.global_position.y); var h: BossPart = l[0]; Game.player.teleport(Transform3D(Basis(), h.global_position + Vector3.UP * (h.size + 1.0)))
