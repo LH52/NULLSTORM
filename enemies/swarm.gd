@@ -43,6 +43,7 @@ func _mite_mesh() -> Mesh:                     ## UV.x: wing, UV.y: light
 	return s.commit()
 
 func spawn(pos: Vector3, count_: int, spread := 4.0) -> void:
+	count_ = ceili(count_ * Game.pace.count)
 	if count_ <= 0: return
 	var k := -1                                # small groups join a school nearby, big ones start their own
 	for i in _schools.size(): if _schools[i].n > 0 and _schools[i].at.distance_to(pos) < 25.0 and count_ < 15: k = i
@@ -174,7 +175,7 @@ func _think(delta: float, pl: Player, pc: Vector3, up: Vector3) -> void:
 		if _push[i] != Vector3.ZERO:
 			v = v.lerp(_push[i], .6); _push[i] *= .55
 			if _push[i].length_squared() < 4.0: _push[i] = Vector3.ZERO
-		else: v = v.lerp(want.limit_length(36.0), minf(1.0, step * 3.4))
+		else: v = v.lerp((want * Game.pace.enemy).limit_length(36.0), minf(1.0, step * 3.4))
 		if rays > 0 and (i * 7 + _tick) % 5 < 3:         # feelers
 			rays -= 1; q.from = p; q.to = p + v * .22; var r := space.intersect_ray(q)
 			if r: v = v.slide(r.normal) * .8 + r.normal * 7.0; _push[i] = v

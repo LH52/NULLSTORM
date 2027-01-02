@@ -319,8 +319,8 @@ func _turned(h: Vector3, to: Vector3, most: float) -> Vector3:
 	return h.rotated(_up, clampf(h.signed_angle_to(to, _up), -most, most))
 func _orient() -> void:
 	var f := flat_forward(); global_basis = Basis(f.cross(_up), _up, -f); up_direction = _up
-func _run() -> float: return RUN * stats.v("speed") * (1.12 if Style.active else 1.0)
-func _cap() -> float: return SOFT_CAP * stats.v("speed") * (1.12 if Style.active else 1.0)
+func _run() -> float: return RUN * Game.pace.move * stats.v("speed") * (1.12 if Style.active else 1.0)
+func _cap() -> float: return SOFT_CAP * Game.pace.move * stats.v("speed") * (1.12 if Style.active else 1.0)
 func _leave_ground(t := 0.08) -> void: _unground = t; _grounded = false; _coyote = 0.0
 func _cancel() -> void:
 	dashing = false; slamming = false; climbing = false; _lunge_t = 0.0; _stop_wall(); _stop_slide()
@@ -447,7 +447,7 @@ func _landed() -> void:
 		if fs.length() > h.length() and (Input.is_action_pressed("slide") or fs.dot(h) > 0.0): h = fs.normalized() * minf(s.length(), maxf(h.length(), _cap() * 1.3))
 	velocity = h
 	if Input.is_action_pressed("slide") and (_press.has("slide") or h.length() > 8.0 or _wish.length() > 0.3): _take("slide"); _start_slide()
-	if Input.is_action_pressed("jump") and h.length() > RUN * 0.9 and not _press.has("jump") and _bounce_t <= 0.0: _press["jump"] = 0.05      # holding jump keeps hopping
+	if Input.is_action_pressed("jump") and h.length() > RUN * Game.pace.move * 0.9 and not _press.has("jump") and _bounce_t <= 0.0: _press["jump"] = 0.05      # holding jump keeps hopping
 
 func _try_jump() -> void:
 	var boost := stats.v("jump"); var v := velocity.dot(_up); var h := _flat(velocity)
@@ -504,7 +504,7 @@ func _dash() -> void:
 	if (_stick.y < -0.5 or _wish.length() < 0.2) and absf(_stick.x) < 0.6:
 		if (not _grounded and absf(pitch) > 0.3) or pitch > 0.75: dir = aim                  # forward while looking up: fly up
 	if _grounded and dir.dot(_up) < 0.0: dir = _flat(dir).normalized()
-	var k := stats.v("dash_speed"); var flat := _flat(velocity).length()
+	var k: float = stats.v("dash_speed") * Game.pace.move; var flat := _flat(velocity).length()
 	_dash_dir = dir; _dash_v = maxf(DASH_SPEED * k, flat + 14.0); _dash_exit = maxf(flat, 25.0 * k)
 	dashing = true; _dash_t = DASH_TIME; invuln = maxf(invuln, DASH_TIME + 0.07); velocity = dir * _dash_v
 	if dir.dot(_up) > 0.15: _leave_ground(0.1)

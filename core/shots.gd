@@ -45,7 +45,7 @@ func _turn(m: PrimitiveMesh) -> Mesh:      # long side along -Z
 
 func fire(s: Shot) -> Shot:
 	if list.size() >= MAX: return s
-	if not s.friendly: s.damage *= Game.enemy_damage_mult()
+	if not s.friendly: s.damage *= Game.enemy_damage_mult(); s.vel *= Game.pace.shot; s.accel *= Game.pace.shot
 	list.append(s); return s
 func clear() -> void: list.clear()
 func clear_enemy(pos := Vector3.ZERO, radius := INF) -> int:      ## wipes enemy shots near a point

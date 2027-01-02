@@ -17,7 +17,7 @@ var _glitch := 0.0
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; modulate.a = 0.0
 	center = UiHudCenter.new(); calls = UiHudAnnounce.new()
-	for p in [UiHudVitals.new(), UiHudWeapon.new(), UiHudStyle.new(), UiHudTop.new(), UiHints.new(), calls, center, UiHudStats.new()]:
+	for p in [UiHudVitals.new(), UiHudWeapon.new(), UiHudStyle.new(), UiHudTop.new(), UiHints.new(), UiHudLesson.new(), calls, center, UiHudStats.new()]:
 		p.hud = self; parts.append(p); add_child(p)
 		if p.bent: p.material = warp
 	Events.player_hurt.connect(func(a, _p): _glitch = clampf(_glitch + a * 0.03, 0.25, 1.0); _vel += Vector2(randf_range(-1, 1), randf_range(-1, 1)) * (200.0 + a * 25.0))
@@ -43,4 +43,5 @@ func _process(delta: float) -> void:
 	_roll = UiKit.ease_to(_roll, clampf(-side * 0.0007, -0.025, 0.025) + p.wallrunning * 0.02, rt, 7.0); _glitch = UiKit.ease_to(_glitch, 0.0, rt, 7.0)
 	warp.set_shader_parameter("sway", _sway); warp.set_shader_parameter("roll", _roll); warp.set_shader_parameter("glitch", _glitch * UiKit.flash())
 	for q in parts:
+		if q is UiHudTop: q.visible = not Game.run.get("training", false)
 		q.t += rt; q.tick(rt); q.queue_redraw()

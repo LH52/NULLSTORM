@@ -36,6 +36,7 @@ static func make(name: String, b: WorldBuilder) -> void:
 		"monoliths": monoliths(b)
 		"shop": shop(b)
 		"boss": boss(b)
+		"training": training(b)
 		_: crossroads(b)
 
 # ---- helpers
@@ -331,6 +332,13 @@ static func shop(b: WorldBuilder) -> void:               # a small island at the
 	var d := b.disc(plate(b), Vector3.ZERO, 17, 0, 1.8); d.busy = true; b.disc(plate(b), at(PI, 25, 1.2), 9, 0, 1.4, hi(8)); b.ramp(at(PI, 15), at(PI, 18, 1.2), 6); b.start = at(0, 12); b.extent = 20
 	for i in 4: var a := PI + (i - 1.5) * 0.95; b.pillar("hex", at(a, 12.5), 0.9, 1.3, a)
 	for i in 5: var a := TAU * (i + 0.5) / 5; if absf(wrapf(a, -PI, PI)) > 0.5: b.disc(plate(b), at(a, b.rf(28, 36), b.rf(-5, 7)), b.rf(3, 5), 0, 1.0, hi(5))
+static func training(b: WorldBuilder) -> void:           # the tutorial: a roof to move on, a gap with two walls, and a roof with targets
+	var a := b.deck(Vector3(0, 0, 40), 54, 44, 0.0, 1.8); var c := b.deck(Vector3(0, 0, -49), 62, 62, 0.0, 1.8); a.busy = true; c.busy = true
+	b.deck(Vector3(-17, 3.6, 38), 11, 11, 0.0, 3.6, hi(6)).busy = true; b.grapple(Vector3(17, 12, 34)); b.grapple(Vector3(-17, 14, 30)); b.grapple(Vector3(0, 13, 0))
+	for s: float in [-1.0, 1.0]: b.wall(Vector3(s * 5.5, 4.0, 0), 40, 9, PI / 2)
+	b.ramp(Vector3(22, 0, 19), Vector3(22, 0, -19), 6.0); b.links.append([a.id, c.id])
+	for s: float in [-1.0, 1.0]: b.cover(Vector3(s * 18, 0, -42), 5, 2.4, 1.6, 0.0); b.pillar("box", Vector3(s * 28, 0, -76), 1.6, 9)
+	b.start = Vector3(0, 0, 56); b.extent = 82.0
 static func boss(b: WorldBuilder) -> void:               # flat and wide, a few pillars, high places at the rim
 	var m: String = plate(b); var mid := b.disc(m, Vector3.ZERO, 30, 0, 2.2); mid.busy = true; var n := 16
 	for i in n:

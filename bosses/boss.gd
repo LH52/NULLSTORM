@@ -56,7 +56,7 @@ func _ready() -> void:
 	collision_layer = 0; collision_mask = 0; motion_mode = MOTION_MODE_FLOATING; flying = true; is_boss = true; touch_damage = 0.0; knock_resist = 1.0; credits = 120 + sector * 60; active = true
 	global_transform = Transform3D(); process_priority = 5
 	model = Node3D.new(); add_child(model); haz = Node3D.new(); add_child(haz)
-	max_hp = hp_for(sector); hp = max_hp; radius = 5.0; _budget = max_hp * 0.1
+	max_hp = hp_for(sector) * Game.pace.boss; hp = max_hp; radius = 5.0; _budget = max_hp * 0.1
 	Game.enemies.append(self)
 	build(); reset_physics_interpolation()
 	Events.beat.connect(_on_beat); Events.enemy_spawned.emit(self)
@@ -86,7 +86,7 @@ func _tick(delta: float) -> void:
 			if mode_t >= enter_time: mode = "fight"; mode_t = 0.0; invulnerable = false; busy = 0.6
 		"fight":
 			stagger -= delta; busy -= delta * (0.0 if stagger > 0.0 else 1.0)
-			if busy <= 0.0 and BossFX.alive_player(): busy = _attack() / speed_mult
+			if busy <= 0.0 and BossFX.alive_player(): busy = _attack() / speed_mult + Game.pace.rest
 			_adds(delta)
 		"shift":
 			if mode_t >= mode_len: mode = "fight"; mode_t = 0.0; invulnerable = false; busy = 0.8; end_shift(phase)

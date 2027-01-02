@@ -8,12 +8,12 @@ func _ready() -> void:
 	Events.mite_killed.connect(func(_p, h): _add(h, 0.06))
 func _add(h: Hit, x: float) -> void:
 	var p := Game.player
-	if h == null or not is_instance_valid(p) or not Game.run: return
+	if h == null or not is_instance_valid(p) or not Game.run or Game.run.get("training"): return
 	var w: Weapon = null
 	for k in p.weapons: if h.source.begins_with(k.id): w = k
 	if w == null: w = p.weapon if h.source.begins_with("upgrade") else null      # what the build kills counts for the weapon in hand
 	if w == null or w.level >= 5: return
-	points[w.id] = points.get(w.id, NEED[w.level - 1]) + x
+	points[w.id] = points.get(w.id, NEED[w.level - 1]) + x / Game.pace.count      # fewer enemies, each worth more
 	if points[w.id] < NEED[w.level]: return
 	points[w.id] = NEED[w.level]; w.level += 1
 	Audio.play("evolve"); FX.ring(p.center(), w.color, 9.0, 0.5, Game.up); Style.add(40.0, "%s LV %d" % [w.title, w.level])

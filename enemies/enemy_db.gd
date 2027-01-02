@@ -21,4 +21,4 @@ const LIST := {
 	"maw": {"path": "res://enemies/types/maw.gd", "title": "MAW", "kind": "air", "cost": 13, "from": 16, "weight": 2.5},
 }
 static func make(id: String) -> Enemy:
-	var e: Enemy = load(LIST[id].path).new(); e.id = id; return e
+	var e: Enemy = load(LIST[id].path).new(); e.id = id; e.speed *= Game.pace.enemy; return e

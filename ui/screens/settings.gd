@@ -2,6 +2,7 @@ class_name UiSettings extends UiScreen
 ## All settings. Everything works at once; saved when the page closes
 const PAGES := ["GAME", "VIDEO", "SOUND", "CONTROLS"]
 const ROWS := {
+	"pace": ["Pace", "list", "CALM: slower, fewer enemies, less shaking. INSANE: everything at once. New enemies follow it at once.", ["CALM", "FAST", "INSANE"]],
 	"fov": ["Field of view", "slider", "Wider feels faster.", 80.0, 130.0, 1.0], "crosshair": ["Crosshair", "list", "The mark in the middle.", ["CROSS", "DOT", "RING", "CLAW", "FRAME"]],
 	"damage_numbers": ["Damage numbers", "switch", "Show the numbers that fly off enemies."], "shake": ["Camera shake", "slider", "How hard explosions shake the picture.", 0.0, 1.5, 0.05],
 	"flash": ["Flashes and strobing", "slider", "For light-sensitive people: turn this down to remove bright flashes, strobing and glitches. 0% turns them off.", 0.0, 1.0, 0.05],
@@ -11,7 +12,7 @@ const ROWS := {
 	"master": ["Main volume", "slider", "Everything together.", 0.0, 1.0, 0.05], "music": ["Music", "slider", "The storm moves with it.", 0.0, 1.0, 0.05], "sfx": ["Effects", "slider", "Weapons, hits, explosions.", 0.0, 1.0, 0.05],
 	"sens": ["Mouse speed", "slider", "How far a hand movement turns you.", 0.1, 4.0, 0.05], "pad_sens": ["Gamepad speed", "slider", "How fast the right stick turns you.", 0.2, 3.0, 0.05], "invert_y": ["Invert up and down", "switch", "Like an airplane."],
 }
-const SETS := [["fov", "crosshair", "damage_numbers", "shake", "flash", "motion_blur", "speed_lines"], ["quality", "render_scale", "fullscreen", "vsync", "max_fps"], ["master", "music", "sfx"], ["sens", "pad_sens", "invert_y"]]
+const SETS := [["pace", "fov", "crosshair", "damage_numbers", "shake", "flash", "motion_blur", "speed_lines"], ["quality", "render_scale", "fullscreen", "vsync", "max_fps"], ["master", "music", "sfx"], ["sens", "pad_sens", "invert_y"]]
 const FPS := [0, 60, 120, 144, 165, 240]
 var page := 0
 var tabs: Array[UiButton] = []

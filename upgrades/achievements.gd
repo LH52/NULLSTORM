@@ -45,7 +45,7 @@ func _ready() -> void:
 	Events.boss_killed.connect(_boss); Events.upgrade_taken.connect(_upgrade); Events.player_slammed.connect(_slammed); Events.run_ended.connect(_end)
 static func has(id: String) -> bool: return Save.meta.achievements.has(id)
 static func give(id: String) -> void:
-	if has(id): return
+	if has(id) or Game.run.get("training"): return
 	Save.meta.achievements[id] = true; Save.meta.stardust += LIST[id].dust; Save.store()
 	Events.announce.emit("", "%s   +%d STARDUST" % [LIST[id].title, LIST[id].dust], Color(0.7, 0.9, 1)); Audio.play("card_rare")
 func _kill(e, h: Hit) -> void:

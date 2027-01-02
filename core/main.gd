@@ -12,6 +12,7 @@ const ROOM_KINDS := {
 const ROOMS_PER_SECTOR := 3
 var ui: UI
 var director: Director
+var training: Training         ## the tutorial, while it runs
 var token := 0                 ## grows with each run, so that an old run's waiting code stops
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
@@ -40,10 +41,24 @@ func pause(on: bool) -> void:
 func menu() -> void:
 	token += 1; _wipe(); state(Game.State.MENU); ui.show_hud(false); ui.show_menu(); Audio.music("menu")
 func _wipe() -> void:
+	if is_instance_valid(training): training.queue_free(); training = null
 	director.stop(); Shots.clear(); Swarm.clear(); FX.clear()
 	if is_instance_valid(Game.arena): Game.arena.queue_free(); Game.arena = null
 	if is_instance_valid(Game.player): Game.player.queue_free(); Game.player = null
 	Game.enemies.clear(); Game.up = Vector3.UP
+## The tutorial: one chapter in the practice place. Nothing is saved; leaving is just menu()
+func start_training(chapter: String) -> void:
+	token += 1; var me := token
+	await ui.fade(true, 0.3)
+	if me != token: return
+	_wipe(); Game.new_run({}); Game.run["training"] = true
+	Game.player = Player.new(); Game.player.process_mode = PROCESS_MODE_PAUSABLE; add_child(Game.player); Cores.apply("vanguard", Game.player)
+	if chapter != "range": Game.player.give_weapon("pulse")
+	Game.player.god = true; Game.player.hp = Game.player.stats.v("max_hp"); ui.show_hud(true); Events.run_started.emit()
+	Game.arena = Arena.new(); Game.arena.process_mode = PROCESS_MODE_PAUSABLE; add_child(Game.arena); Game.arena.build(0, "rest", Game.rng, "training")
+	Game.player.teleport(Training.start_point(chapter)); training = Training.new(); training.main = self; training.chapter = chapter; add_child(training)
+	state(Game.State.PLAY); Audio.music("shop"); ui.fade(false, 0.5)
+func next_chapter(now: String) -> void: start_training({"move": "fight", "fight": "range"}.get(now, "move"))
 func start_run(config: Dictionary) -> void:
 	token += 1; var me := token
 	await ui.fade(true, 0.3)
@@ -181,7 +196,7 @@ func _item(card: Dictionary, price: int, act: Callable) -> Dictionary:
 	return it
 var _change := 0.0             ## parts of a credit, kept for the next kill
 func _pay(e, _h) -> void:      ## later sectors have many more enemies, so each one pays less; prices still grow
-	_change += e.credits * (2 if Game.arena and Game.arena.kind == "horde" else 1) * Game.player.stats.v("credits") / (1.0 + Game.depth() * 0.12)
+	_change += e.credits * (2 if Game.arena and Game.arena.kind == "horde" else 1) * Game.player.stats.v("credits") / (1.0 + Game.depth() * 0.12) / Game.pace.count
 	var n := int(_change); _change -= n
 	if n > 0: Game.add_credits(n)
 func _died() -> void:
@@ -189,6 +204,7 @@ func _died() -> void:
 	await get_tree().create_timer(2.4, true, false, true).timeout
 	if me == token: finish(false)
 func abandon() -> void:
+	if Game.run.get("training"): menu(); return
 	token += 1; ui.show_pause(false); finish(false)
 func finish(won: bool) -> void:
 	director.stop(); state(Game.State.WON if won else Game.State.DEAD); get_tree().paused = true; ui.show_hud(false); var r: Dictionary = Game.run; var m: Dictionary = Save.meta

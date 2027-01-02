@@ -44,4 +44,4 @@ godot --headless --path . --export-release Windows build/NULLSTORM.exe
 
 ## State
 
-Version 1.0. Tested with bots on Linux; not yet confirmed on a Windows PC or with a gamepad.
+Version 1.1: a calmer default pace (Settings, Game, Pace: CALM, FAST, INSANE) and a tutorial with a weapon range. Tested with bots on Linux; not yet confirmed on a Windows PC or with a gamepad.

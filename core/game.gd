@@ -26,11 +26,19 @@ func new_run(config: Dictionary) -> void:
 	run = {"seed": s, "sector": 0, "room": 0, "time": 0.0, "kills": 0, "credits": 0, "upgrades": {}, "collapse": config.get("collapse", 0), "weapon": config.get("weapon", "pulse"),
 		"core": config.get("core", "vanguard"), "damage": 0.0, "best_rank": 0, "top_speed": 0.0, "parries": 0, "loop": 0, "stardust": 0, "rerolls": 1, "killed_by": ""}
 
+## How wild the game is (setting "pace"). time: everything; move: the player; enemy, shot: their speed; count: how many; hurt: their damage; rest: seconds between attacks of a boss; fx: shaking, glitches, zoom; boss: health of a Warden
+const PACES := [
+	{"time": 0.84, "move": 0.84, "enemy": 0.68, "shot": 0.74, "count": 0.55, "hurt": 0.75, "rest": 0.9, "fx": 0.4, "boss": 0.78},
+	{"time": 0.93, "move": 0.93, "enemy": 0.85, "shot": 0.88, "count": 0.78, "hurt": 0.9, "rest": 0.4, "fx": 0.7, "boss": 0.9},
+	{"time": 1.0, "move": 1.0, "enemy": 1.0, "shot": 1.0, "count": 1.0, "hurt": 1.0, "rest": 0.0, "fx": 1.0, "boss": 1.0},
+]
+var pace: Dictionary:
+	get: return PACES[clampi(int(Save.setting("pace")), 0, 2)]
 func playing() -> bool: return state == State.PLAY
 func depth() -> float:               ## 0 at the start, +1 for each room, keeps growing in endless loops
 	return run.get("loop", 0) * 20.0 + run.get("sector", 0) * 4.0 + run.get("room", 0) if run else 0.0
 func enemy_hp_mult() -> float: return (1.0 + depth() * 0.16 + pow(depth() * 0.09, 2.4)) * (1.0 + run.get("collapse", 0) * 0.12)
-func enemy_damage_mult() -> float: return (1.0 + depth() * 0.045) * (1.0 + run.get("collapse", 0) * 0.1)
+func enemy_damage_mult() -> float: return pace.hurt * (1.0 + depth() * 0.045) * (1.0 + run.get("collapse", 0) * 0.1)
 func add_credits(n: int) -> void:
 	run.credits += n
 	Events.credits_changed.emit(run.credits)
@@ -48,7 +56,7 @@ func _process(_d: float) -> void:
 	if state != State.PLAY and state != State.DEAD: want = 1.0
 	var real := get_process_delta_time() / maxf(Engine.time_scale, 0.001)
 	_scale = want if want < _scale else lerpf(_scale, want, 1.0 - exp(-real * 14.0))
-	Engine.time_scale = clampf(_scale, 0.02, 1.0)
+	Engine.time_scale = clampf(_scale * (pace.time if state == State.PLAY else 1.0), 0.02, 1.0)
 	if state == State.PLAY and run: run.time += real
 	RenderingServer.global_shader_parameter_set("world_time", fmod(Time.get_ticks_msec() / 1000.0, 3600.0))
 	if is_instance_valid(player): RenderingServer.global_shader_parameter_set("player_pos", player.global_position)

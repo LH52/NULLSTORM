@@ -10,15 +10,15 @@ func build() -> void:
 	_vp = SubViewport.new(); _vp.transparent_bg = true; _vp.disable_3d = true; _vp.size_2d_override = Vector2i(1160, 300); _vp.size_2d_override_stretch = true; _vp.render_target_update_mode = SubViewport.UPDATE_ONCE; add_child(_vp)
 	_word = Control.new(); _word.size = Vector2(1160, 300); _vp.add_child(_word); _word.draw.connect(func(): UiKit.text(_word, Vector2(580, 206), "NULLSTORM", 148, Color.WHITE, UiKit.DISP, UiKit.C))
 	_logo = TextureRect.new(); _logo.texture = _vp.get_texture(); _logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _logo.mouse_filter = MOUSE_FILTER_IGNORE; _logo.material = UiKit.shader("logo"); _logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR; add_child(_logo)
-	for d in [["START", "", _start], ["LOADOUT", "Cores, weapons, permanent power", func(): ui.push(UiLoadout.new())], ["RECORDS", "What you have done so far", func(): ui.push(UiRecords.new())], ["SETTINGS", "", func(): ui.push(UiSettings.new())], ["QUIT", "The Null can wait", _quit]]:
-		var b := UiButton.new(d[0], "menu", Vector2(620, 68)); b.sub = d[1]; b.font_size = 42; b.pressed.connect(d[2]); add_child(b); items.append(b)
+	for d in [["START", "", _start], ["TUTORIAL", "Learn to move, fight and use every weapon", func(): ui.push(UiTutorial.new())], ["LOADOUT", "Cores, weapons, permanent power", func(): ui.push(UiLoadout.new())], ["RECORDS", "What you have done so far", func(): ui.push(UiRecords.new())], ["SETTINGS", "", func(): ui.push(UiSettings.new())], ["QUIT", "The Null can wait", _quit]]:
+		var b := UiButton.new(d[0], "menu", Vector2(620, 62)); b.sub = d[1]; b.font_size = 42; b.pressed.connect(d[2]); add_child(b); items.append(b)
 	items[0].font_size = 58; items[0].size.y = 88; items[0].color = UiKit.MAGENTA; first = items[0]; ring(items); Events.beat.connect(_on_beat)
 func _on_beat(i: int) -> void: if i % 16 == 0: _burst = maxf(_burst, 0.5)
 func layout() -> void:
 	var x := margin(); _logo.size = Vector2(1160, 300); _logo.position = Vector2(x - 74, size.y * 0.5 - 430); var k := clampf(size.x / 1920.0 * get_viewport().get_stretch_transform().get_scale().x * 1.3, 0.8, 2.6)
 	_vp.size = Vector2i(Vector2(1160, 300) * k); _vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var y := size.y * 0.5 - 70
-	for b in items: b.position = Vector2(x - 14, y); y += b.size.y + 6
+	for b in items: b.position = Vector2(x - 14, y); y += b.size.y + 4
 	items[0].sub = ""
 func set_active(x: bool) -> void:
 	super(x)

@@ -1,0 +1,61 @@
+class_name UiTutorial extends UiScreen
+## The tutorial page: play a chapter, or read how everything works
+const PAGES := [["move", "MOVEMENT"], ["fight", "FIGHTING"], ["range", "WEAPON RANGE"], ["run", "HOW A RUN WORKS"], ["keys", "ALL KEYS"]]
+const RUN := [
+	["depth", "THE WAY", "Five worlds. In each one you clear three rooms, then a Warden waits. Beat the last Warden and you win. When you die, the run is over."],
+	["fight", "ROOMS", "After each room you fly through a portal. The portal says what comes next: a normal fight, stronger enemies, a flood, a market, a weapon or a cursed upgrade."],
+	["evolve", "UPGRADES", "After a fight you choose one of three cards. They last for this run and add up, so choose cards that fit together. Red cards are strong but have a price."],
+	["weapon", "WEAPONS", "You carry up to four. A weapon gets stronger the more you use it. At level 5 a card can appear that turns it into its final form."],
+	["style", "STYLE", "Kill fast and in different ways: your rank climbs, and Overdrive charges. Getting hit costs rank."],
+	["heal", "HEALTH", "Punch kills and parries heal you, and a cleared room too. Fallen off the edge? You are put back for a little health."],
+	["dust", "STARDUST", "You keep it after every run, also when you lose. Spend it in the loadout on new weapons, cores and permanent power."],
+	["clock", "TOO FAST?", "Settings, Game, Pace. Calm is slower and has fewer enemies. Insane is everything at once."],
+]
+var items: Array[UiButton] = []
+var look := 0
+func build() -> void:
+	dark = 0.8
+	for i in PAGES.size():
+		var b := UiButton.new(PAGES[i][1], "menu", Vector2(470, 70)); b.font_size = 36; b.focused.connect(func(): look = i); b.pressed.connect(_go.bind(i)); add_child(b); items.append(b)
+	first = items[0]; ring(items)
+func layout() -> void:
+	for i in items.size(): items[i].position = Vector2(margin() - 14, 232 + i * 78)
+func set_active(x: bool) -> void:
+	super(x)
+	if x and ui.back: ui.back.goal = Vector2(1.5, 0.35); ui.back.near = 1.4
+func _go(i: int) -> void:
+	if i > 2: return
+	for b in items: b.disabled = true
+	Audio.play("portal_enter"); ui.get_parent().start_training(PAGES[i][0])
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.01, 0, 0.03, 0.55)); head("TUTORIAL", "NOTHING HERE COUNTS. YOU CAN LEAVE AT ANY MOMENT WITH %s" % Controls.label("pause"), UiKit.GREEN)
+	var x := margin() + 510; var r := Rect2(x, 232, size.x - margin() - x, size.y - 340); var id: String = PAGES[look][0]; var c: Color = [UiKit.CYAN, UiKit.MAGENTA, UiKit.GOLD, UiKit.VIOLET, UiKit.GREEN][look]; UiKit.panel(self, r, c, 0.95)
+	var p := r.position + Vector2(36, 0); var w := r.size.x - 72
+	if id in ["move", "fight", "range"]:
+		var d: Dictionary = Training.CHAPTERS[id]; UiIcons.draw(self, d.icon, Rect2(p + Vector2(0, 30), Vector2(56, 56)), c); UiKit.text(self, p + Vector2(76, 72), d.title, 40, UiKit.ICE, UiKit.ITALIC); UiKit.label(self, p + Vector2(w, 68), d.time, 15, UiKit.DIM, UiKit.R)
+		UiKit.para(self, p + Vector2(0, 104), d.text, w, 22, UiKit.DIM, UiKit.BODY)
+		if id == "range": _weapons(Rect2(p + Vector2(0, 176), Vector2(w, r.size.y - 196)))
+		else: _lessons(id, Rect2(p + Vector2(0, 176), Vector2(w, r.size.y - 196)), c)
+	elif id == "run": _run(Rect2(p + Vector2(0, 26), Vector2(w, r.size.y - 46)), c)
+	else: _keys(Rect2(p + Vector2(0, 30), Vector2(w, r.size.y - 50)), c)
+	UiKit.foot(self, size, margin(), ([["ENTER", "Start"]] if look < 3 else []) + [["ESC", "Back"]])
+func _lessons(id: String, r: Rect2, c: Color) -> void:
+	var l: Array = Training.LESSONS[id]; var h := minf(58.0, r.size.y / l.size())
+	for i in l.size():
+		var y := r.position.y + i * h; UiKit.label(self, Vector2(r.position.x, y + h * 0.62), str(i + 1), 16, c); UiKit.text(self, Vector2(r.position.x + 44, y + h * 0.66), l[i][1], 24, UiKit.ICE)
+		var kx := r.end.x; for k in range(l[i][2].size() - 1, -1, -1): var s := Controls.label(l[i][2][k]); kx -= maxf(32.0, UiKit.width(s, 16) + 22.4); UiKit.key(self, Vector2(kx, y + h * 0.5 - 16), s, 32, c); kx -= 8
+func _weapons(r: Rect2) -> void:
+	var h := r.size.y / 5.0; var w := (r.size.x - 30) / 2; var i := 0
+	for id in WeaponDB.LIST:
+		var d: Dictionary = WeaponDB.LIST[id]; var p := r.position + Vector2((i % 2) * (w + 30), (i / 2) * h); UiIcons.draw(self, "weapon:" + id, Rect2(p + Vector2(0, 4), Vector2(40, 40)), d.color.lightened(0.2)); UiKit.text(self, p + Vector2(56, 24), d.title, UiKit.fit(d.title, w - 60, 22), UiKit.ICE)
+		UiKit.para(self, p + Vector2(56, 34), d.text, w - 60, 17, UiKit.DIM, UiKit.BODY, UiKit.L, 2); i += 1
+func _run(r: Rect2, c: Color) -> void:
+	var h := r.size.y / 4.0; var w := (r.size.x - 40) / 2
+	for i in RUN.size():
+		var p := r.position + Vector2((i % 2) * (w + 40), (i / 2) * h); UiIcons.draw(self, RUN[i][0], Rect2(p + Vector2(0, 2), Vector2(38, 38)), c.lightened(0.3)); UiKit.text(self, p + Vector2(54, 31), RUN[i][1], 26, UiKit.ICE, UiKit.ITALIC)
+		UiKit.para(self, p + Vector2(54, 44), RUN[i][2], w - 54, 18, UiKit.DIM, UiKit.BODY)
+func _keys(r: Rect2, c: Color) -> void:
+	var l := Controls.NAMES.keys() + ["pause"]; var half := ceili(l.size() / 2.0); var h := minf(50.0, r.size.y / half); var w := (r.size.x - 60) / 2
+	for i in l.size():
+		var p := r.position + Vector2((i / half) * (w + 60), (i % half) * h); var s := Controls.label(l[i]); var kw := maxf(32.0, UiKit.width(s, 16) + 22.4)
+		UiKit.text(self, p + Vector2(0, h * 0.5 + 7), Controls.NAMES.get(l[i], "Pause"), 21, UiKit.ICE, UiKit.BODY); UiKit.key(self, p + Vector2(w - kw, h * 0.5 - 16), s, 32, c)

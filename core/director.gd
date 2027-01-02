@@ -16,12 +16,12 @@ var event_wave := -1
 func start(kind_: String) -> void:
 	kind = kind_; var d := Game.depth()
 	waves = {"fight": 3, "horde": 4, "elite": 3, "trial": 2}.get(kind, 3) + int(d / 9.0)
-	alive_cap = mini(44, int(13 + d * 1.5)) + (8 if kind == "horde" else 0)
+	alive_cap = maxi(6, int((mini(44, int(13 + d * 1.5)) + (8 if kind == "horde" else 0)) * Game.pace.count))
 	event_wave = Game.rng.randi_range(1, waves - 1) if d >= 1.0 and waves > 1 else -1
 	wave = 0; running = true; _next()
 func _next() -> void:
 	wave += 1; _wave_t = 0.0; var d := Game.depth()
-	budget = (16.0 + d * 6.5) * (0.75 + 0.3 * wave) * (1.35 if kind == "horde" else 1.0) * (1.0 + Game.run.collapse * 0.08)
+	budget = (16.0 + d * 6.5) * (0.75 + 0.3 * wave) * (1.35 if kind == "horde" else 1.0) * (1.0 + Game.run.collapse * 0.08) * Game.pace.count
 	left.clear(); var pool := []
 	for id in EnemyDB.LIST:
 		if EnemyDB.LIST[id].weight > 0.0 and EnemyDB.LIST[id].from <= d: pool.append(id)
@@ -72,9 +72,9 @@ func _process(delta: float) -> void:
 		for e in Game.enemies:
 			if is_instance_valid(e) and not e.dead and e.center().distance_to(Game.player.center()) > 30.0: e.global_position = Game.arena.spawn_point("air" if e.flying else "ground"); e.reset_physics_interpolation(); FX.spawn_in(e.global_position, e.color, e.radius)
 	if left and _t <= 0.0 and alive < alive_cap:
-		_t = 0.12 if alive < alive_cap * 0.5 else 0.5
+		_t = (0.12 if alive < alive_cap * 0.5 else 0.5) / pow(Game.pace.count, 2.0)
 		spawn(left.pop_back())
-	elif left.is_empty() and ((wave < waves and ((alive <= 2 + wave and Swarm.count() < (70 if kind == "horde" else 30)) or (_wave_t > 40.0 and alive < alive_cap * 0.5))) or (alive == 0 and Swarm.count() == 0)):
-		if wave < waves: _t = 1.0; _next()
+	elif left.is_empty() and ((wave < waves and ((alive <= 2 + wave and Swarm.count() < (70 if kind == "horde" else 30)) or (_wave_t > 40.0 / Game.pace.count and alive < alive_cap * 0.5))) or (alive == 0 and Swarm.count() == 0)):
+		if wave < waves: _t = 1.0 / pow(Game.pace.count, 2.0); _next()
 		else: running = false; Game.arena.stop_events(); finished.emit()
 func stop() -> void: running = false; left.clear()

@@ -24,7 +24,7 @@ func setup() -> void:
 	Events.focus_changed.connect(func(s): if s: did("focus")); Events.overdrive_started.connect(func(): did("overdrive"))
 func reset() -> void: _i = -1; _gap = 2.5; _moved = 0.0
 func did(id: String) -> void:
-	if id == "-" or _done.has(id): return
+	if id == "-" or _done.has(id) or Game.run.get("training"): return
 	_done[id] = true
 	if _i >= 0 and LIST[_i][0] == id: _ok = 0.001; Audio.play("ui_buy")
 	if LIST.all(func(l): return _done.has(l[0])) and not Save.meta.tutorial: Save.meta.tutorial = true; Save.store()
@@ -36,7 +36,7 @@ func _fits(id: String) -> bool:       ## is this the moment for it?
 		"overdrive": return Style.charge >= 1.0
 	return true
 func tick(rt: float) -> void:
-	if Save.meta.tutorial or not Game.playing(): return
+	if Save.meta.tutorial or not Game.playing() or Game.run.get("training"): _i = -1; return
 	var q := p(); if q and q.velocity.length() > 5.0: _moved += rt
 	if _moved > 1.2: did("move")
 	if _i >= 0:

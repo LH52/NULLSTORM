@@ -2,7 +2,7 @@ extends Node
 ## Settings and permanent progress, in user://nullstorm.json
 const PATH := "user://nullstorm.json"
 const DEFAULTS := {
-	"settings": {"sens": 1.0, "pad_sens": 1.0, "invert_y": false, "fov": 105.0, "master": 0.8, "music": 0.7, "sfx": 0.9, "quality": 2, "render_scale": 1.0,
+	"settings": {"sens": 1.0, "pad_sens": 1.0, "invert_y": false, "fov": 95.0, "pace": 0, "master": 0.8, "music": 0.7, "sfx": 0.9, "quality": 2, "render_scale": 1.0,
 		"fullscreen": true, "vsync": true, "max_fps": 0, "shake": 1.0, "flash": 1.0, "motion_blur": true, "speed_lines": true, "damage_numbers": true, "crosshair": 0, "binds": {}},
 	"meta": {"stardust": 0, "unlocks": {}, "best": {}, "runs": 0, "wins": 0, "kills": 0, "time": 0.0, "collapse": 0, "seen": {}, "achievements": {}, "tutorial": false},
 }
@@ -13,6 +13,7 @@ func _init() -> void:
 	if FileAccess.file_exists(PATH) and not "--fresh" in OS.get_cmdline_user_args():
 		var d = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 		if d is Dictionary:
+			if d.get("settings") is Dictionary and not d.settings.has("pace") and d.settings.get("fov") == 105.0: d.settings.erase("fov")      # the old normal view made everything look faster
 			for s in data:
 				if d.get(s) is Dictionary: data[s].merge(d[s], true)
 func setting(k: String): return data.settings[k]

@@ -128,10 +128,10 @@ func _process(delta: float) -> void:
 	_roll = lerpf(_roll, tilt, 1.0 - exp(-dt * 9.0))
 	_place(); _shake_p = Vector3.ZERO; _shake_r = Vector3.ZERO
 	# ---- lens
-	var fast := clampf((sp - 15.0) / 32.0, 0.0, 1.0); var want: float = Save.setting("fov") + fast * 13.0 + (9.0 if p.dashing else 0.0) + (5.0 if p.slamming else 0.0) - (5.0 if p.focusing else 0.0) + (4.0 if Style.active else 0.0)
+	var fast := clampf((sp - 15.0) / 32.0, 0.0, 1.0); var want: float = Save.setting("fov") + (fast * 13.0 + (9.0 if p.dashing else 0.0) + (5.0 if p.slamming else 0.0) + (4.0 if Style.active else 0.0)) * Game.pace.fx - (5.0 if p.focusing else 0.0)
 	_fov = lerpf(_fov, vertical_fov(minf(want, 150.0)), 1.0 - exp(-dt * (16.0 if p.dashing else 7.0))); camera.fov = _fov
 	var lines := clampf((sp - 20.0) / 30.0, 0.0, 1.0); if p.dashing: lines = 1.0
-	FX.speed_lines(lines if Save.setting("speed_lines") and not p.dead else 0.0)
+	FX.speed_lines(lines * Game.pace.fx if Save.setting("speed_lines") and not p.dead else 0.0)
 	_arms(dt, real, flat.length(), local); _mark(real)
 
 func _pad_look(real: float) -> void:

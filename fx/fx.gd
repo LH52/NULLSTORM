@@ -168,6 +168,7 @@ func light(pos: Vector3, color: Color, energy: float, reach: float, time := .25)
 # ---------------------------------------------------------------- the public effects
 func shake(amount: float, pos = null) -> void:                            ## 0.1 small .. 1 huge. With pos: weaker when far
 	if pos != null: amount *= 1.0 / (1.0 + pow(_far(pos) / 18.0, 2.0))
+	amount *= Game.pace.fx
 	_trauma = minf(1.15, maxf(_trauma, amount * .6) + amount * .45)
 func explosion(pos: Vector3, color: Color, size := 3.0) -> void:
 	var d := _far(pos); var near := d < 30.0 + size * 12.0; var calm := _busy > 1.0; var up := Game.up; _busy += .1
@@ -308,11 +309,12 @@ func flash(color: Color, strength := 0.5, time := 0.25) -> void:          ## res
 	else: _fl_last = _rt
 	if s > _fl_s * (_fl_t / _fl_len): _fl_col = color; _fl_s = minf(s, .8); _fl_t = time; _fl_len = time
 func glitch(strength := 0.5, time := 0.3) -> void:                        ## screen tears and splits colors
+	strength *= Game.pace.fx
 	if strength >= _gl * _gl_t / _gl_len: _gl = strength; _gl_t = time; _gl_len = time
 func speed_lines(amount: float) -> void: _speed_want = clampf(amount, 0, 1); _speed_at = _rt          ## 0..1, set each frame by the player
 ## Short zoom and streaks toward the middle, for the best moments. 0..1
-func punch(strength := .5) -> void: _punch = maxf(_punch, strength)
-func chroma(strength := .5) -> void: _chroma = maxf(_chroma, strength)    ## color split that calms down. 0..1
+func punch(strength := .5) -> void: _punch = maxf(_punch, strength * Game.pace.fx)
+func chroma(strength := .5) -> void: _chroma = maxf(_chroma, strength * Game.pace.fx)    ## color split that calms down. 0..1
 func _tint_to(c: Color) -> void: _tint = c.lerp(Color.WHITE, .4)
 func _on_focus(on: bool) -> void:
 	_focus_on = on
