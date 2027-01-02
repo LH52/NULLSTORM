@@ -28,9 +28,9 @@ func new_run(config: Dictionary) -> void:
 
 ## How wild the game is (setting "pace"). time: everything; move: the player; enemy, shot: their speed; count: how many; hurt: their damage; rest: seconds between attacks of a boss; fx: shaking, glitches, zoom; boss: health of a Warden
 const PACES := [
-	{"time": 0.84, "move": 0.84, "enemy": 0.68, "shot": 0.74, "count": 0.55, "hurt": 0.75, "rest": 0.9, "fx": 0.4, "boss": 1.0, "tell": 1.35},
-	{"time": 0.93, "move": 0.93, "enemy": 0.85, "shot": 0.88, "count": 0.78, "hurt": 0.9, "rest": 0.4, "fx": 0.7, "boss": 1.05, "tell": 1.15},
-	{"time": 1.0, "move": 1.0, "enemy": 1.0, "shot": 1.0, "count": 1.0, "hurt": 1.0, "rest": 0.0, "fx": 1.0, "boss": 1.15, "tell": 1.0},
+	{"time": 0.84, "move": 0.84, "enemy": 0.68, "shot": 0.74, "count": 0.55, "hurt": 0.75, "rest": 0.9, "fx": 0.4, "boss": 0.85, "tell": 1.35},
+	{"time": 0.93, "move": 0.93, "enemy": 0.85, "shot": 0.88, "count": 0.78, "hurt": 0.9, "rest": 0.4, "fx": 0.7, "boss": 0.95, "tell": 1.15},
+	{"time": 1.0, "move": 1.0, "enemy": 1.0, "shot": 1.0, "count": 1.0, "hurt": 1.0, "rest": 0.0, "fx": 1.0, "boss": 1.05, "tell": 1.0},
 ]
 var pace: Dictionary:
 	get: return PACES[clampi(int(Save.setting("pace")), 0, 2)]

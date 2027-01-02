@@ -153,7 +153,7 @@ const LIST := {
 	"payday": {"title": "PAYDAY LOAN", "text": "+400 credits now. Fights cost 3 credits per second. Broke? Then 3 health.", "rarity": 4, "tags": ["money"], "max": 1, "icon": "coin"},
 	"bleedall": {"title": "EVERYTHING BLEEDS", "text": "Kills heal 5, hits burn. In fights you lose 2.5 health per second.", "rarity": 4, "tags": ["blood", "fire"], "max": 1, "icon": "heart"},
 	"jetrecoil": {"title": "JET RECOIL", "text": "x1.6 fire rate and +40% damage. Your gun throws you backwards.", "rarity": 4, "tags": ["move", "damage"], "max": 1, "icon": "boot", "stats": [["mul", "fire_rate", 1.6], ["pct", "damage", 0.4]]},
-	"multiply": {"title": "THEY MULTIPLY", "text": "Every third kill, a ghoul climbs out. Each kill: +2% damage until the room ends, up to +100%.", "rarity": 4, "tags": ["summon", "damage"], "max": 1, "icon": "bug"},
+	"multiply": {"title": "THEY MULTIPLY", "text": "Every third kill, a ghoul climbs out. Kills: +2% damage this room, up to +100%.", "rarity": 4, "tags": ["summon", "damage"], "max": 1, "icon": "bug"},
 	"soulfoundry": {"title": "SOUL FOUNDRY", "text": "2 random legendary upgrades. -40% max health.", "rarity": 4, "tags": ["luck"], "max": 1, "icon": "skull", "stats": [["mul", "max_hp", 0.6]]},
 	"lavafloor": {"title": "THE FLOOR IS HATE", "text": "x1.6 damage in the air. After 0.6 s on the floor you burn: 8 health per second.", "rarity": 4, "tags": ["move"], "max": 1, "icon": "flame"},
 	"machone": {"title": "MACH ONE", "text": "+60% speed, +2 dashes, +40% damage. You take 75% more damage.", "rarity": 4, "tags": ["move", "damage"], "max": 1, "icon": "boot", "stats": [["pct", "speed", 0.6], ["add", "dashes", 2.0], ["pct", "damage", 0.4], ["mul", "damage_taken", 1.75]]},

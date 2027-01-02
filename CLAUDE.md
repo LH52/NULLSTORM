@@ -1,6 +1,6 @@
 # NULLSTORM: guide for the agent
 
-First-person movement shooter roguelite. Godot 4.8, GDScript, Forward+, Jolt. Exported for Windows. Version 2.0.0.
+First-person movement shooter roguelite. Godot 4.8, GDScript, Forward+, Jolt. Exported for Windows. Version 2.1.0.
 Read `DESIGN.md` for the game flow and the code rules. **This file wins where the two disagree**: DESIGN.md is older, its "when in doubt: more speed" is out of date, `Swarm` no longer exists, and its "Working together" section (one copy per part, `tools/sync.sh`) is not used anymore.
 
 ## What the owner wants
@@ -12,12 +12,14 @@ These come from the owner's own playtests. Don't undo them.
 - **No small flying enemies**, and no small enemies in general. They were annoying and hard to hit.
 - **Weapons work at once while the button is held.** TWIN PULSARS and TESLA CHOIR were the two the owner liked; they are the measure for the rest. Avoid lock-on waits, timing tricks and ammo that has to come back.
 - **No free damage on a boss.** Whoever stays on one gets a warning, then is thrown off (`_cling` in `bosses/boss.gd`).
+- **Bosses fight with structure.** The owner found 2.0's bosses random and chaotic. Attacks come in a fixed order with pauses, movement has weight, and big stays big. See "Changing a boss".
+- **Enemies must live long enough to attack.** In 2.0 they melted. The bot log prints how long they lived after the first hit; about 1 to 4 seconds is the aim.
 - **Normal hits don't move the player.** Only the BOXER and the bosses push.
 - **Grapple:** it must never leave you stuck under a platform, and a dash must not cut the cable. Every arena has pillars to grapple.
 - **Platforms stand out from the background.** They are pale and matt with near-white rims (`PLATE`/`LIP` in `world/shaders/arena.gdshaderinc`), and coloured lights may not dye them. Scenery you can't stand on goes through `back()` in `world/shaders/haze.gdshaderinc`.
 - **Icons look real.** Weapon and enemy pictures are photos of the 3D models, not line drawings.
 
-Version 2.0 has only been tested by bots on Linux. Feel, Windows and gamepad are unconfirmed, so don't claim otherwise.
+Version 2.1 has only been tested by bots on Linux. Feel, Windows and gamepad are unconfirmed, so don't claim otherwise.
 
 ## Where things are
 
@@ -42,6 +44,15 @@ Weapon and enemy ids are older than their titles: `husk` is the GHOUL, `razor` t
    - `HELP` (violet star): it helps others.
 3. Add it to `LIST` in `enemy_db.gd`, `ACTS` in `test_enemies.gd` and `WHO` in `ui/screens/tutorial.gd`. Check `LIMIT` in `core/director.gd`.
 4. Take its portrait (see Pictures).
+
+## Changing a boss
+
+- `rounds()` lists the attacks of each phase in order. After the last one the boss is spent for `OPEN_TIME` seconds. `GUARD` and `OPEN` in `boss.gd` are the damage shares while it fights and while it is spent.
+- `atk_<name>()` must return a time that covers everything it plans with `after()` and `during()`. If it is too short, attacks overlap and look chaotic.
+- Each attack needs a name and a hint in `texts()`; the health bar shows them.
+- `settle()` is the resting pose between attacks, `tire(true)` the spent pose. In it, the weak point must be visible from the ground.
+- Move big things with `glide()`, never by setting a position.
+- Helpers appear only when a phase starts.
 
 ## Keep in step
 
@@ -85,7 +96,7 @@ Test scenes run headless like this (the picture modes need `play.sh` instead):
 |---|---|
 | `enemies/test_enemies.gd` | `--battle [--mortal] [--flip] --each=7 --n=3 --only=husk,knight`, `--load=45`; pictures: `tools/sheet.sh DIR ids` |
 | `weapons/test_weapons.gd` | `--mode=dps` or `crash`, `--only=`, `--evolved`; pictures: `--mode=look` |
-| `bosses/test_boss.gd` | `--boss=0..4 --phase=0..2 --atk=name --next=25`, `--ride` (a player who keeps climbing on) |
+| `bosses/test_boss.gd` | `--boss=0..4 --phase=0..2 --atk=name --next=25`, `--ride` (a player who keeps climbing on), `--atk=open` (the spent pose), `--bosslog` |
 | `player/test_move.gd` | `--pace=2`; must report 0 failed |
 | `upgrades/test_upgrades.gd` | none needed |
 | `ui/test_ui.gd` | `--page=weapons,tutsigns,ready,... --out=DIR`, pictures only |

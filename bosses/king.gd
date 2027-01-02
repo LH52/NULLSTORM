@@ -100,7 +100,7 @@ func animate(delta: float) -> void:
 var _dust := 1.0
 func _goal(i: int, at: Vector3, r := Quaternion.IDENTITY) -> void: frags[i].goal = Transform3D(Basis((r * frags[i].base).normalized()), at)
 func _mask_to(at: Vector3, look: Vector3, k: float, size: float) -> void:
-	mask.position = mask.position.lerp(at, k); var d := look - at; d = d.normalized() if d.length() > 1.0 else Vector3.BACK; var q := Basis.looking_at(-d, Vector3.UP).get_rotation_quaternion()
+	mask.position = mask.position.lerp(at, k); var d := look - at; d = d.normalized() if d.length() > 1.0 else Vector3.BACK; var q := toward(-d).get_rotation_quaternion()
 	mask.basis = Basis(mask.basis.get_rotation_quaternion().slerp(q, k)); mask_size = lerpf(mask_size, size, k * .6); (mask.get_child(1) as Node3D).scale = Vector3.ONE * mask_size; mask.size = 7.0 * mask_size
 func _arm(s: int, shoulder: Vector3, fist: Vector3, side: float) -> void:
 	var l := shoulder.distance_to(fist); var e := shoulder.lerp(fist, .45) + Vector3(side * 9.0, 9.0, 0) * clampf(60.0 / maxf(l, 20.0), .5, 1.6) * .8

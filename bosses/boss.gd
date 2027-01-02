@@ -4,7 +4,7 @@ class_name Boss extends Enemy
 ## Warden goes back to its resting pose (settle). After the last one of a round it is spent (tire): it sinks down, its weak point
 ## lies open and hits count far more. Then it gets up and the next round begins.
 ## The root stays at the world origin; parts move. Attacks are timed with after() and during(), which a phase change or death cancels.
-const HP := [13500.0, 32000.0, 72000.0, 160000.0, 330000.0, 700000.0, 1.1e6, 1.8e6, 2.8e6, 4.5e6]
+const HP := [12000.0, 30000.0, 56000.0, 115000.0, 200000.0, 700000.0, 1.1e6, 1.8e6, 2.8e6, 4.5e6]
 const ORIGIN := Vector3.ZERO
 const GOLD := Color(1, .82, .25)
 var title := "WARDEN"
@@ -336,5 +336,8 @@ static func flat(v: Vector3) -> Vector3: return Vector3(v.x, 0, v.z)
 ## Moves like something heavy: speeds up and slows down, no jerk. v is the velocity, k how fast (the same feeling as 1 - exp(-k * t)). Returns [place, velocity]
 static func glide(x: Vector3, v: Vector3, to: Vector3, k: float, delta: float) -> Array:
 	var w := 1.7 * k; var e := 1.0 / (1.0 + w * delta + .48 * pow(w * delta, 2.0) + .235 * pow(w * delta, 3.0)); var c := x - to; var q := (v + c * w) * delta; return [to + (c + q) * e, (v - q * w) * e]
+static func toward(d: Vector3) -> Basis:                   ## looks along d, also straight up or down
+	if d.length() < .01: return Basis()
+	d = d.normalized(); return Basis.looking_at(d, Vector3.UP if absf(d.y) < .98 else Vector3.FORWARD)
 static func out(t: float) -> float: return 1.0 - pow(1.0 - clampf(t, 0, 1), 3.0)      ## ease out
 static func inout(t: float) -> float: return smoothstep(0.0, 1.0, clampf(t, 0, 1))

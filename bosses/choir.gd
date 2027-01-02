@@ -134,7 +134,7 @@ func atk_sing() -> float:                      # columns of light: marked on one
 			beam(p + Vector3.DOWN, p + Vector3.UP * 70, 8.0, bsec() * 2.0, .2, 17.0, color).snd = "boss_laser" if x == 0 else "")
 	beats(5 + bars, func(): mouth = 0.0)
 	return (8.0 + bars) * bsec()
-func _aim(from: Vector3, to: Vector3) -> Transform3D: return Transform3D(Basis.looking_at(to - from, Vector3.UP), from)
+func _aim(from: Vector3, to: Vector3) -> Transform3D: return Transform3D(toward(to - from), from)
 func atk_spear() -> float:                     # aims for three beats, flies on the fourth
 	var a0 := randf() * TAU
 	for r in 3:

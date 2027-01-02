@@ -78,7 +78,7 @@ func entrance(t: float, _d: float) -> void:
 	if t > 3.6 and not has_meta("r"): set_meta("r", 1); mouth = 1.0; Audio.play("boss_roar", at); FX.ring(at, color, 80, 1.0, Vector3.BACK); FX.flash(color, .4, .6); after(1.4, func(): mouth = 0.0)
 func animate(delta: float) -> void:
 	var g := glide(at, at_v, goal + Vector3(sin(clock * .5) * 2.0, sin(clock * .8) * 1.5, 0) * (0.0 if nova else 1.0), pace, delta); at = g[0]; at_v = g[1]; size = lerpf(size, size_goal, 1.0 - exp(-delta * 2.2)); _mouth = lerpf(_mouth, mouth, 1.0 - exp(-delta * 6.0)); eye = lerpf(eye, eye_goal, 1.0 - exp(-delta * 4.0))
-	sun.position = at; var b := Basis.looking_at(-(player_pos() - at).normalized() if player_pos().distance_to(at) > 1.0 else Vector3.FORWARD, Vector3.UP); pivot.basis = Basis(pivot.basis.get_rotation_quaternion().slerp(b.get_rotation_quaternion(), 1.0 - exp(-delta * 2.5))).scaled(Vector3.ONE * size); var f := pivot.global_basis.z.normalized()
+	sun.position = at; var b := Boss.toward(at - player_pos()); pivot.basis = Basis(pivot.basis.get_rotation_quaternion().slerp(b.get_rotation_quaternion(), 1.0 - exp(-delta * 2.5))).scaled(Vector3.ONE * size); var f := pivot.global_basis.z.normalized()
 	(sun.get_child(0) as CollisionShape3D).shape.radius = size * .96; sun.size = size; eye_part.position = at + f * size * .72; eye_part.size = size * .4; core_pos = at; core.position = at; corona.scale = Vector3.ONE * size / .28
 	if rays.visible: rays.rotate_object_local(Vector3.BACK, delta * (.15 + _mouth)); lower.position = Vector3(0, -_mouth * .42, 0)
 	m_sun.set_shader_parameter("eye", eye); m_sun.set_shader_parameter("see", see); m_sun.set_shader_parameter("pupil", .5 + .5 * sin(clock * 3.0) * .5)
