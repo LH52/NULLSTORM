@@ -52,7 +52,7 @@ static func _boom(at: Vector3, c: Color, mine: bool, thrown: bool, mult: float, 
 	if not Game.playing(): return
 	FX.explosion(at, c, R); FX.shake(.5, at); Audio.play("explode_big" if thrown else "explode_small", at)
 	var h := Hit.make((110.0 if thrown else 60.0) * Game.enemy_hp_mult(), "melee" if thrown else "world", at); h.knock = 22.0; h.depth = 1; h.can_crit = false; h.element = "fire"; Combat.blast(at, R + (2.5 if thrown else 0.0), h)
-	if is_instance_valid(Game.player) and not thrown and Game.player.center().distance_to(at) < R * (.6 if mine else 1.0): Game.player.hurt(20.0 * mult, at, "BOMBER"); Game.player.impulse((Game.player.center() - at).normalized() * 14.0)
+	if is_instance_valid(Game.player) and not thrown and Game.player.center().distance_to(at) < R * (.6 if mine else 1.0): Game.player.hurt(20.0 * mult, at, "BOMBER")
 func pose(delta: float) -> void:
 	var v := flat(velocity); var s := v.length()
 	if s > .3 and state != "arm": roll.global_rotate(Game.up.cross(v / s).normalized(), s / 1.0 * delta)

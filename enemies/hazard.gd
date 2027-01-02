@@ -54,7 +54,7 @@ func _physics_process(delta: float) -> void:
 			if _r > reach: queue_free(); return
 			if p and not _hit:
 				var d := p.global_position - global_position; var h := d.dot(up); var f := (d - up * h).length()
-				if h < 1.25 and h > -1.5 and absf(f - _r) < 0.6 + speed * delta * 0.5 and p.can_be_hit(): _hit = true; p.hurt(damage, global_position, who); p.impulse(up * 9.0)
+				if h < 1.25 and h > -1.5 and absf(f - _r) < 0.6 + speed * delta * 0.5 and p.can_be_hit(): _hit = true; p.hurt(damage, global_position, who)
 		"time":
 			if _t > delay + life: queue_free(); return
 			if _t < delay or p == null: return

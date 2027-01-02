@@ -56,7 +56,7 @@ func ai(delta: float) -> void:
 func landed(fall: float) -> void:
 	if state != "fly" or fall < 6.0: return
 	go("down"); heat(.25); _pump = 1.0; var p := global_position; FX.shake(.9, p); FX.explosion(p + Game.up * .5, color, 4.0); FX.ring(p, color, 9.0, .4, Game.up); FX.distort(p, 7.0, .4); Audio.play("slam", p)
-	if P and pc.distance_to(p + Game.up) < 5.0 and harm(22.0): P.impulse(flat(pc - p).normalized() * 18.0 + Game.up * 14.0)
+	if P and pc.distance_to(p + Game.up) < 5.0 and harm(22.0): pass
 	Hazard.shock(p, self, 24.0, 19.0, 15.0)
 	if Game.depth() > 9.0 or elite != "": _second.call_deferred(p)
 func _second(p: Vector3) -> void:

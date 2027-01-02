@@ -14,7 +14,7 @@ const LESSONS := {
 		["dash", "DASH", ["dash"], "A short burst in the direction you move, also in the air. Nothing can hit you while you dash. You have two, and they refill.", 2, null],
 		["slide", "SLIDE", ["slide"], "Press while you run: you slide low and fast. Jump out of a slide to keep the speed.", 2, null],
 		["slam", "SLAM", ["slide"], "The same key in the air: you crash down and hurt everything around you. Jump high first.", 2, null],
-		["grapple", "GRAPPLE", ["grapple"], "Aim at a wall, a green mark or an enemy. The cable pulls you there. Jump to let go.", 2, null],
+		["grapple", "GRAPPLE", ["grapple"], "Hold it and aim at a pillar, a wall, a mark or an enemy. Dash on the cable for a boost. From below, it pulls you onto the platform.", 2, null],
 		["wall", "RUN ALONG A WALL", ["jump"], "Jump at one of the two long walls over the gap and keep running. Jump again to push yourself off.", 1, Vector3(-4.2, 4, 12)],
 		["cross", "CROSS THE GAP", ["jump", "dash", "grapple"], "Any way you like: along the wall, with dashes or with the cable. If you fall, you are put back.", 1, Vector3(0, 0, -30)],
 	],

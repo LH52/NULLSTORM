@@ -50,7 +50,7 @@ func ai(delta: float) -> void:
 			if st > .58: go("bash"); heat(1.0); parry_open = true; velocity = fw * 30.0 + Game.up * 1.0; Audio.play("enemy_leap", center(), .6)
 		"bash":
 			moving = velocity; steer(fw * 27.0, delta, 30.0)
-			if strike(16.0, 3.0): P.impulse(fw * 26.0 + Game.up * 10.0); parry_open = false; FX.shake(.5); Audio.play("shield_hit", center(), .7); st = 1.0
+			if strike(16.0, 3.0): parry_open = false; FX.shake(.5); Audio.play("shield_hit", center(), .7); st = 1.0
 			if st > .38: _cool = randf_range(1.8, 2.8); go("rest"); heat(0.0)
 		"rest":
 			walk(Vector3.ZERO, delta)

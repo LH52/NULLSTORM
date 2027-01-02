@@ -4,6 +4,7 @@ const LIST := {
 	"husk": {"path": "res://enemies/types/husk.gd", "title": "HUSK", "kind": "ground", "cost": 2, "from": 0, "weight": 10.0},
 	"lancer": {"path": "res://enemies/types/lancer.gd", "title": "LANCER", "kind": "ground", "cost": 3, "from": 0, "weight": 7.0},
 	"wisp": {"path": "res://enemies/types/wisp.gd", "title": "WISP", "kind": "air", "cost": 2, "from": 0, "weight": 8.0},
+	"bumper": {"path": "res://enemies/types/bumper.gd", "title": "BUMPER", "kind": "ground", "cost": 2, "from": 1, "weight": 4.0},
 	"bomber": {"path": "res://enemies/types/bomber.gd", "title": "BOMBER", "kind": "ground", "cost": 3, "from": 1, "weight": 6.0},
 	"skitter": {"path": "res://enemies/types/skitter.gd", "title": "SKITTER", "kind": "ground", "cost": 4, "from": 2, "weight": 6.0},
 	"bulwark": {"path": "res://enemies/types/bulwark.gd", "title": "BULWARK", "kind": "ground", "cost": 6, "from": 4, "weight": 5.0},

@@ -53,7 +53,7 @@ func ai(delta: float) -> void:
 			if st > .75: _tell.visible = false; go("dive"); parry_open = true; heat(1.0); _vel = (pc + pv * clampf(l / 50.0, .1, .6) - center()).normalized() * 50.0; Audio.play("enemy_leap", center(), .6)
 		"dive":
 			want = d.normalized() if l > 9.0 and st < .5 else _vel.normalized(); turn = .7; sp = 52.0
-			if strike(18.0, 2.6): parry_open = false; P.impulse(_vel.normalized() * 12.0 + Game.up * 7.0)
+			if strike(18.0, 2.6): parry_open = false; pass
 			if st > 1.15 or (st > .3 and not _clear(center(), center() + _vel.normalized() * 4.0)): _cool = randf_range(1.5, 2.5); go("move")
 	if stun > 0.0: return
 	_go(want, sp, turn, delta)

@@ -31,7 +31,7 @@ func _physics_process(delta: float) -> void:
 		e.age += delta; e.tick += 1
 		if Dev.args.has("heat"): e.heat(float(Dev.args.heat))
 		e._pose(delta)
-const ACTS := {"husk": "crouch", "lancer": "aim", "wisp": "open", "bomber": "arm", "skitter": "aim", "bulwark": "wind", "seraph": "aim", "juggernaut": "crouch", "eel": "coil", "herald": "cast", "obelisk": "fire", "echo": "move", "glitcher": "slash", "titan": "stomp", "maw": "inhale", "razor": "cut", "weaver": "cast", "splitter": "move"}
+const ACTS := {"husk": "crouch", "lancer": "aim", "wisp": "open", "bomber": "arm", "bumper": "wind", "skitter": "aim", "bulwark": "wind", "seraph": "aim", "juggernaut": "crouch", "eel": "coil", "herald": "cast", "obelisk": "fire", "echo": "move", "glitcher": "slash", "titan": "stomp", "maw": "inhale", "razor": "cut", "weaver": "cast", "splitter": "move"}
 func _sheet() -> void:
 	var out: String = Dev.opt("out", "user://shots"); DirAccess.make_dir_recursive_absolute(out); var ids := str(Dev.opt("only", ",".join(EnemyDB.LIST.keys()))).split(",")
 	for id in ids:

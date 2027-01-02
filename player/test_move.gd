@@ -9,6 +9,7 @@ var _snap_n := 0
 class TestArena extends Arena:
 	func _init() -> void: player_start = Transform3D(Basis(), Vector3(0, 0.1, 0))
 	func is_out(q: Vector3) -> bool: return q.y < -60.0 or q.y > 200.0
+	func _process(_d: float) -> void: pass
 class Dummy extends Enemy:
 	var parry_open := false
 	var parries := 0
@@ -68,7 +69,7 @@ func _run() -> void:
 	if Dev.args.has("jitter"): await _jitter(); return
 	if Dev.args.has("perf"): await _perf(); return
 	if Dev.args.has("show"): await _show(); return
-	await _t_run(); await _t_jump(); await _t_slide(); await _t_strafe(); await _t_wall(); await _t_dash(); await _t_slam(); await _t_grapple(); await _t_melee(); await _t_flip(); await _t_stuck(); await _t_thin(); await _t_life(); await _t_chaos()
+	await _t_run(); await _t_jump(); await _t_slide(); await _t_strafe(); await _t_wall(); await _t_dash(); await _t_slam(); await _t_grapple(); await _t_hoist(); await _t_melee(); await _t_flip(); await _t_stuck(); await _t_thin(); await _t_life(); await _t_chaos()
 	print("MOVE %d passed, %d failed" % [ok, bad]); get_tree().quit(1 if bad else 0)
 func _t_run() -> void:
 	at(Vector3(0, 0.05, 60)); await steps(10); hold("forward"); var n := 0
@@ -160,6 +161,14 @@ func _t_slam() -> void:
 		if is_instance_valid(e): e.queue_free()
 		await steps(2)
 	check("slam", out[0][1] > 4.0 and out[1][1] > 15.0 and out[0][2] > 30.0, "from 6 m: bounce %.1f m, damage %.0f. From 20 m: down in %d steps, bounce %.1f m, damage %.0f" % [out[0][1], out[0][2], out[1][0], out[1][1], out[1][2]])
+func _t_hoist() -> void:                    ## a platform 4 m thick, top at 62, 20 x 20 m
+	for c in [["middle", Vector3(0, 45, -110), Vector3.FORWARD, 1.5], ["rim", Vector3(0, 44, -102), Vector3.BACK, 1.45], ["side", Vector3(0, 48, -80), Vector3.FORWARD, 0.6], ["slanted", Vector3(0, 38, -90), Vector3.FORWARD, 0.75]]:
+		at(c[1], c[2], Vector3.ZERO, c[3]); await steps(1); var k := p.find_grapple(); hold("grapple"); var n := 0; var used := false
+		while n < 150 and not (p.is_on_floor() and p.global_position.y > 61.0): await steps(1); n += 1; used = used or p.hoisting
+		let("grapple"); await steps(5); check("from below, " + c[0], p.global_position.y > 61.8 and p.collision_mask == 1, "hook at %.1v, hoisted %s, after %d steps at %.1v" % [k.get("point", Vector3.ZERO), used, n, p.global_position])
+	at(Vector3(0, 0.05, 50), Vector3.BACK, Vector3.ZERO, atan2(28.0, 60.0)); await steps(3); hold("grapple"); await steps(18); var v0 := p.velocity.length(); var on := p.grappling; await tap("dash"); var m := p.velocity.length(); var mid := p.grappling; await steps(12); check("dash on the cable", on and mid and p.grappling, "%.1f m/s, dash %.1f, then %.1f, still hooked %s %s" % [v0, m, p.velocity.length(), mid, p.grappling])
+	let("grapple"); await steps(10)
+	at(Vector3(0, 0.05, 50), Vector3.BACK, Vector3.ZERO, atan2(28.0, 60.0)); await steps(3); hold("dash"); hold("grapple"); await steps(3); let("dash"); await steps(14); check("hook during a dash", p.grappling, "%.1f m/s" % p.velocity.length()); let("grapple"); await steps(20)
 func _t_grapple() -> void:
 	at(Vector3(0, 0.05, 60), Vector3.BACK, Vector3.ZERO, atan2(28.0, 50.0) + 0.1); await steps(3); hold("forward"); await steps(20); var v0 := flat(); var k := p.find_grapple(); hold("grapple"); var best := 0.0; var n := 0
 	while n < 120:

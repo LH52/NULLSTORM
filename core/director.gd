@@ -1,7 +1,7 @@
 class_name Director extends Node
 ## Runs one fight: pays for enemies with a budget, wave after wave.
 signal finished
-const LIMIT := {"titan": 1, "weaver": 2, "seraph": 3, "bulwark": 3, "maw": 2, "obelisk": 2, "glitcher": 2, "juggernaut": 3, "herald": 2}     ## most of one kind in a wave
+const LIMIT := {"bumper": 2, "titan": 1, "weaver": 2, "seraph": 3, "bulwark": 3, "maw": 2, "obelisk": 2, "glitcher": 2, "juggernaut": 3, "herald": 2}     ## most of one kind in a wave
 var kind := "fight"
 var waves := 3
 var wave := 0

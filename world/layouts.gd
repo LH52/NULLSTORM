@@ -16,6 +16,23 @@ static func pick(sector: int, kind: String, rng: RandomNumberGenerator) -> Strin
 	if l.size() > 1: l.erase(_last)
 	_last = l[rng.randi() % l.size()]; return _last
 static func make(name: String, b: WorldBuilder) -> void:
+	_build(name, b)
+	if not name in ["shop", "boss", "training"]: towers(b)
+## Tall pillars on the big floors of every arena: there is always something to grapple
+static func towers(b: WorldBuilder) -> void:
+	var mesh: String = ["box", "hex", "hex", "oct", "box"][b.sector]; var big := b.decks.filter(func(d): return d.inr > 5.0); big.sort_custom(func(x, y): return x.area > y.area); var all: Array[Vector3] = []
+	for round_ in 3:
+		for d in big:
+			if all.size() >= 9: return
+			if d.area < 260.0 * round_ + 90.0: continue
+			for t in 14:
+				var p := b.random_on(d, b.rng, 2.6); var h := b.rf(10.0, 15.0)
+				if p.distance_to(b.start) < 10.0 or all.any(func(o): return o.distance_to(p) < 15.0) or not b.free_at(p, 2.5, h + 2.0): continue
+				if b.pads.any(func(x): return x[0].distance_to(p) < 6.0 or x[1].distance_to(p) < 5.0) or b.rings.any(func(x): return Vector2(x[0].x - p.x, x[0].z - p.z).length() < 5.0): continue
+				b.pillar(mesh, p, 1.15, h, snappedf(b.rng.randf() * TAU, PI / 4)); d.busy = true; all.append(p)
+				if all.size() % 2 == 1: b.grapple(p + Vector3(0, h + 3.5, 0))
+				break
+static func _build(name: String, b: WorldBuilder) -> void:
 	match name:
 		"crossroads": crossroads(b)
 		"canyon": canyon(b)
@@ -338,6 +355,7 @@ static func training(b: WorldBuilder) -> void:           # the tutorial: a roof 
 	for s: float in [-1.0, 1.0]: b.wall(Vector3(s * 5.5, 4.0, 0), 40, 9, PI / 2)
 	b.ramp(Vector3(22, 0, 19), Vector3(22, 0, -19), 6.0); b.links.append([a.id, c.id])
 	for s: float in [-1.0, 1.0]: b.cover(Vector3(s * 18, 0, -42), 5, 2.4, 1.6, 0.0); b.pillar("box", Vector3(s * 28, 0, -76), 1.6, 9)
+	for p in [Vector3(20, 0, 50), Vector3(12, 0, 25), Vector3(-20, 0, -30), Vector3(20, 0, -30)]: b.pillar("box", p, 1.15, 12)
 	b.start = Vector3(0, 0, 56); b.extent = 82.0
 static func boss(b: WorldBuilder) -> void:               # flat and wide, a few pillars, high places at the rim
 	var m: String = plate(b); var mid := b.disc(m, Vector3.ZERO, 30, 0, 2.2); mid.busy = true; var n := 16

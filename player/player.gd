@@ -102,6 +102,9 @@ var _g_fly := 0.0
 var _g_blocked := 0.0
 var _g_cd := 0.0
 var _g_cd_max := 1.0
+var hoisting := false          ## the cable pulls you through a platform, onto it
+var _hoist_to := Vector3.ZERO
+var _hoist_t := 0.0
 # melee
 var _parry := 0.0
 var _punch_cool := 0.0
@@ -308,6 +311,7 @@ func _actions(_dt: float) -> void:
 	if weapons.size() > 1:
 		if _take("next_weapon"): select((slot + 1) % weapons.size())
 		if _take("prev_weapon"): select(posmod(slot - 1, weapons.size()))
+	if hoisting: return
 	if _press.has("dash") and dash_charges >= 1.0 and not dashing: _take("dash"); _dash()
 	if _press.has("jump"): _try_jump()
 	if _press.has("slide") and not dashing: _low_key()
@@ -323,6 +327,7 @@ func _run() -> float: return RUN * Game.pace.move * stats.v("speed") * (1.12 if 
 func _cap() -> float: return SOFT_CAP * Game.pace.move * stats.v("speed") * (1.12 if Style.active else 1.0)
 func _leave_ground(t := 0.08) -> void: _unground = t; _grounded = false; _coyote = 0.0
 func _cancel() -> void:
+	if hoisting: _hoist_end(true)
 	dashing = false; slamming = false; climbing = false; _lunge_t = 0.0; _stop_wall(); _stop_slide()
 func _shift(d: Vector3) -> void:                       ## moves the body at once; the camera follows smoothly
 	global_position += d; _p0 += d; view.glide(-d)
@@ -344,7 +349,8 @@ func _move(dt: float, quick: float) -> void:
 		_coyote = COYOTE; _jumps = int(stats.v("air_jumps")); _climb = 0.6; _wall_last = Vector3.ZERO; _last_plat = get_platform_velocity()
 	else: _coyote -= dt
 	if _low and not sliding: _set_low(false)
-	if dashing: _dash_step(dt)
+	if hoisting: _hoist_step(dt)
+	elif dashing: _dash_step(dt)
 	elif slamming: _slam_step(dt)
 	elif _lunge_t > 0.0: _lunge_step(dt)
 	elif _g == 2 and _g_kind != "yank": _swing(dt)
@@ -498,14 +504,19 @@ func _stop_slide() -> void:
 
 # dash
 func _dash() -> void:
-	_release(); _stop_wall(); _stop_slide(); slamming = false; climbing = false; _lunge_t = 0.0
+	_stop_wall(); _stop_slide(); slamming = false; climbing = false; _lunge_t = 0.0      # the cable stays: a dash on it is a boost
 	dash_charges -= 1.0; var dir := _wish.normalized() if _wish.length() > 0.2 else flat_forward()
 	var aim := aim_dir()
 	if (_stick.y < -0.5 or _wish.length() < 0.2) and absf(_stick.x) < 0.6:
 		if (not _grounded and absf(pitch) > 0.3) or pitch > 0.75: dir = aim                  # forward while looking up: fly up
+	var hooked := _g == 2 and _g_kind != "yank"
+	if hooked:                                                                                # without a side key: along the cable. With one: around the point
+		var to := (grapple_point() - center()).normalized()
+		dir = to if absf(_stick.x) < 0.4 and _stick.y < 0.5 else (dir - to * minf(0.0, dir.dot(to)) + to * 0.35).normalized()
 	if _grounded and dir.dot(_up) < 0.0: dir = _flat(dir).normalized()
 	var k: float = stats.v("dash_speed") * Game.pace.move; var flat := _flat(velocity).length()
 	_dash_dir = dir; _dash_v = maxf(DASH_SPEED * k, flat + 14.0); _dash_exit = maxf(flat, 25.0 * k)
+	if hooked: _dash_exit = maxf(velocity.length() + 8.0, 38.0 * k); _g_t = minf(_g_t, 2.0)
 	dashing = true; _dash_t = DASH_TIME; invuln = maxf(invuln, DASH_TIME + 0.07); velocity = dir * _dash_v
 	if dir.dot(_up) > 0.15: _leave_ground(0.1)
 	Audio.play("dash", null, randf_range(0.95, 1.08)); FX.trail_puff(center(), Game.accent_a, 1.6); view.dash(dir); Events.player_dashed.emit(center(), dir)
@@ -519,10 +530,16 @@ func _dash_step(dt: float) -> void:
 	_dash_t -= dt
 	if _grounded: velocity = _dash_dir.slide(_floor_n()).normalized() * _dash_v
 	else: velocity = _dash_dir * _dash_v
+	if _g == 2 and _g_kind != "yank":                       # the rope stays tight, and nobody dashes past the hook
+		var d := grapple_point() - center(); var l := maxf(d.length(), 0.01); var near: float = _g_node.radius + 2.8 if _g_kind == "pull" and is_instance_valid(_g_node) else 2.4
+		if l > _g_len and velocity.dot(d) < 0.0: velocity = velocity.slide(d / l).normalized() * _dash_v; _dash_dir = velocity / _dash_v
+		_g_len = minf(_g_len, l + 0.1); _leave_ground(0.05)
+		if l < near + 1.5 and velocity.dot(d) > 0.0: _end_dash(); return
 	if _dash_t <= 0.0: _end_dash()
 func _end_dash() -> void:
 	if not dashing: return
 	dashing = false; var d := velocity.normalized() if velocity.length() > 1.0 else _dash_dir
+	if _g == 2 and _g_kind != "yank": velocity = d * _dash_exit; _land_t = 0.0; _jump_cut = false; return
 	var flat := _flat(d); var v := d.dot(_up) * _dash_exit
 	velocity = flat * _dash_exit + _up * (v * 0.72 if v > 0.0 else v); _land_t = 0.0; _jump_cut = false
 
@@ -681,6 +698,7 @@ func grapple_point() -> Vector3:
 	return _g_off
 var _hint_n := 0
 func _grapple_step(dt: float) -> void:
+	if hoisting: return
 	if _g == 0:
 		_hint_n += 1
 		if _press.has("grapple") and _g_cd <= 0.0:
@@ -698,7 +716,7 @@ func _grapple_step(dt: float) -> void:
 		_g = 2; _g_t = 0.0; grappling = true; _g_len = l; _g_blocked = 0.0
 		Audio.play("grapple_hit", p); FX.impact(p, -d / maxf(l, 0.1), Game.accent_a); FX.ring(p, Game.accent_a, 2.0, 0.25, -d / maxf(l, 0.1)); Events.player_grappled.emit(p, _g_node if _g_kind in ["pull", "yank"] else null)
 		if _g_kind != "yank":
-			_cancel(); _jumps = int(stats.v("air_jumps")); _jump_cut = false
+			var dash := dashing; _cancel(); dashing = dash; _jumps = int(stats.v("air_jumps")); _jump_cut = false      # hooked in the middle of a dash: it goes on
 			if d.dot(_up) > -1.0 or not _grounded: _leave_ground(0.12)
 			velocity += d / maxf(l, 0.1) * 8.0 + _up * 2.0                                       # an immediate tug
 		if _g_kind in ["world", "node"] and not Input.is_action_pressed("grapple"): _fly_off()
@@ -733,8 +751,38 @@ func _swing(dt: float) -> void:
 	if velocity.length() > cap: velocity = velocity.normalized() * lerpf(velocity.length(), cap, minf(1.0, 9.0 * dt))
 	if _grounded and dir.dot(_up) > 0.05: _leave_ground(0.1)
 	_g_blocked = 0.0 if _open(center(), p) else _g_blocked + dt
+	if (l < 3.4 or _g_blocked > 0.1 or is_on_ceiling() or is_on_wall()) and _g_t > 0.05 and _hoist(p): return
 	if _g_kind == "node" and l < 7.0 and rs <= 0.0 and _g_t > 0.2: _fly_off(); return            # just passed it
 	if l < (3.2 if _g_kind == "node" else 2.4) or _g_blocked > 0.35 or _g_t > 5.0: _fly_off()
+## Under a platform or at its side: the cable pulls you up through it, so that no edge can hold you. True: it found a place to stand on top
+func _hoist(hook: Vector3) -> bool:
+	var me := global_position; var in_dir := _flat(hook - me); in_dir = in_dir.normalized() if in_dir.length() > 0.3 else flat_forward()
+	if (hook - me).dot(_up) < 0.3: return false
+	var roof := test_move(global_transform, _up * 3.0) or test_move(global_transform, _up * 0.5 + in_dir * 1.2)
+	var sp := get_world_3d().direct_space_state; var b: WorldBuilder = Game.arena.b if is_instance_valid(Game.arena) else null
+	var fit := PhysicsShapeQueryParameters3D.new(); var cap := CapsuleShape3D.new(); cap.radius = 0.38; cap.height = STAND - 0.1; fit.shape = cap; fit.collision_mask = 1
+	var flat_hook := hook - _up * (hook - me).dot(_up); var best = null; var low := INF
+	for at: Vector3 in [flat_hook + in_dir, flat_hook + in_dir * 2.2, flat_hook, flat_hook + in_dir * 4.0, me + in_dir, me + in_dir * 2.5, me]:
+		var from := at + _up * 17.0
+		for i in 6:                                                                           # every floor above, the highest first
+			var r := sp.intersect_ray(PhysicsRayQueryParameters3D.create(from, at + _up * 0.4, 1))
+			if r.is_empty(): break
+			from = r.position - _up * 0.1; var rise: float = (r.position - me).dot(_up)
+			if r.normal.dot(_up) < 0.8 or rise >= low - 0.5: continue
+			if rise > 3.6 and not roof and (b == null or b.deck_at(r.position, 0.1) == null): continue      # the top of a wall is no roof
+			fit.transform = Transform3D(global_basis, r.position + _up * (STAND * 0.5 + 0.1))
+			if sp.intersect_shape(fit, 1).is_empty(): best = r.position; low = rise
+	if best == null: return false
+	_release(); _cancel(); _set_low(false); hoisting = true; _hoist_to = best + _up * 0.06; _hoist_t = 0.0; collision_mask = 0; _leave_ground(0.1)
+	FX.ring(best, Game.accent_a, 3.5, 0.35, _up); Audio.play("dash", null, 1.25, -5.0); view.mantle(); return true
+func _hoist_step(dt: float) -> void:
+	_hoist_t += dt; var d := _hoist_to - global_position; var l := d.length(); var v: float = 42.0 * Game.pace.move
+	if l < v * dt * 1.5 or _hoist_t > 0.9: _hoist_end(true); return
+	velocity = d / l * v; _leave_ground(0.05)
+func _hoist_end(arrive: bool) -> void:
+	hoisting = false; collision_mask = 1
+	if arrive: _shift(_hoist_to - global_position)
+	velocity = (flat_forward() * 9.0 if _wish.length() > 0.2 else Vector3.ZERO) + _up * 3.0; _jumps = int(stats.v("air_jumps")); _jump_cut = false
 func _fly_off() -> void:
 	if _g == 2 and _g_kind in ["world", "node"]:
 		var sp := velocity.length()

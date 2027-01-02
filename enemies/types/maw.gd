@@ -45,7 +45,7 @@ func ai(delta: float) -> void:
 			if st < .18: fly(center(), 1.0, delta)
 			elif st < .5:
 				velocity = d.normalized() * 26.0
-				if strike(24.0, 3.3): P.impulse(d.normalized() * 24.0 + Game.up * 9.0); FX.shake(.7); parry_open = false; st = .5
+				if strike(24.0, 3.3): FX.shake(.7); parry_open = false; st = .5
 			elif st > .6:
 				var c := center(); var n := clampi(8 + _eaten, 8, 30); var ax := d.normalized(); var side := ax.cross(Game.up).normalized()           # spits a cone
 				for i in n: var a := i * 2.4; var r := .06 + .38 * sqrt(float(i) / n); var s := shoot_at(c + ax * 10.0 + (side * cos(a) + side.cross(ax) * sin(a)) * r * 10.0, 24.0 - r * 12.0, 9.0, c + ax * 1.5); s.size = 1.5; s.color = second if i % 2 else color
