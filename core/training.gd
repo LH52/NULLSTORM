@@ -24,6 +24,7 @@ const LESSONS := {
 		["swap", "CHANGE WEAPON", ["next_weapon", "weapon1", "weapon2"], "Do not wait for a hot weapon: take the other one. Weapons cool faster when you do not hold them.", 2, null],
 		["alt", "SECOND FIRE", ["alt"], "Every weapon can do something else too. Use it twice.", 2, null],
 		["punch", "PUNCH", ["melee"], "Go close and punch a target. You jump at it by yourself when you are near.", 2, null],
+		["heal", "HEAL YOURSELF", ["fire", "melee"], "You are hurt. Shoot a target a little, then finish it with a punch: that heals you, and it leaves green orbs. Collect them.", 2, null],
 		["parry", "PARRY", ["melee"], "The orange target shoots slowly at you. Punch right before the shot arrives, and it flies back. A parry heals you too.", 2, null],
 		["focus", "SLOW TIME", ["focus"], "Everything slows down except your eyes. The energy comes back with kills.", 1, null],
 		["overdrive", "OVERDRIVE", ["overdrive"], "Fight fast and in different ways to fill your style. When it is charged: no heat and more damage for 8 seconds. It is ready now.", 1, null],
@@ -57,7 +58,9 @@ func _ready() -> void:
 	Events.player_wallran.connect(func(s): if s: did("wall")); Events.player_parried.connect(func(_p, c): did("parry", c)); Events.focus_changed.connect(func(s): if s: did("focus")); Events.overdrive_started.connect(func(): did("overdrive"))
 	Events.weapon_changed.connect(func(_w): if age > 0.3: did("swap")); Events.weapon_fired.connect(func(_w, a): if a: did("alt"))
 	Events.hit_landed.connect(func(_t, h): if h.source == "melee": did("punch"))
-	Events.enemy_killed.connect(func(e, _h): did("shoot" if e.id == "dummy" else "battle"))
+	Events.enemy_killed.connect(func(e, h):
+		did("shoot" if e.id == "dummy" else "battle")
+		if h and h.source == "melee": did("heal"))
 	var p := Game.player
 	if chapter == "range":
 		for id in WeaponDB.LIST: p.give_weapon(id)
@@ -75,6 +78,7 @@ func _begin() -> void:
 		"cross": if p.global_position.z < -18.0: p.teleport(Transform3D(Basis.looking_at(Vector3.FORWARD), Vector3(0, 0.25, 26)))      # already there: do it once more
 		"wall": if p.global_position.z < 18.0: p.teleport(Transform3D(Basis.looking_at(Vector3.FORWARD), Vector3(-2, 0.25, 30)))
 		"heat": p.select(0)
+		"heal": p.hp = p.stats.v("max_hp") * 0.5
 		"parry": p.teleport(start_point("fight")); _clear_spots(); _spot([0, -46, "shooter"])
 		"focus": _clear_spots(); for s in [[-9, -48, "slide"], [9, -52, "slide"], [0, -60, "air"]]: _spot(s)
 		"battle":

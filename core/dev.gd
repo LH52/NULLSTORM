@@ -42,10 +42,10 @@ func main_ready(m) -> void:
 	if args.has("scene"):
 		m.ui.queue_free(); var n: Node = load(args.scene).new(); m.add_child(n); return
 	if args.has("pages"):                 # pictures of the title and the tutorial page
-		for i in 6:
+		for i in 7:
 			await get_tree().create_timer(2.0).timeout
 			if i == 0: m.ui.push(UiTutorial.new())
-			else: m.ui.top().items[mini(i, 4)].grab_focus()
+			else: m.ui.top().items[mini(i, 5)].grab_focus()
 		return
 	if args.has("training"): _train.call_deferred(); return
 	if args.has("start") or bot: _go.call_deferred()
@@ -79,7 +79,7 @@ func _train() -> void:
 				"grapple": p.teleport(Transform3D(Basis(), Vector3(0, 0.3, 50))); p.yaw = -0.82; p.pitch = 0.42; _tap("grapple")
 				"wall": if p.on_ground(): p.teleport(Transform3D(Basis(), Vector3(-4.3, 2.0, 19))); p.velocity = Vector3(-3, 3, -15); _hold("forward", true); p.yaw = 0.1
 				"shoot", "heat", "battle": _hold("fire", true); _hold("forward", at != null and p.center().distance_to(at) > 12.0)
-				"punch": if e and p.center().distance_to(e.center()) > 4.0: p.teleport(Transform3D(Basis(), e.global_position + Vector3(0, 0.3, 3)))
+				"punch", "heal": if e and p.center().distance_to(e.center()) > 4.0: p.teleport(Transform3D(Basis(), e.global_position + Vector3(0, 0.3, 3)))
 				else: _tap("melee")
 				"parry": for s in Shots.list: if not s.friendly and s.pos.distance_to(p.center()) < 5.5: _tap("melee"); break
 		await get_tree().create_timer(0.05 if l[0] == "parry" else 0.25).timeout
