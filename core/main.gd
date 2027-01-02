@@ -3,7 +3,7 @@ extends Node3D
 const ROOM_KINDS := {
 	"fight": {"title": "BREACH", "text": "Standard fight. Choose 1 of 3 upgrades.", "color": Color(0, 1, 1), "icon": "fight", "weight": 5.0},
 	"elite": {"title": "APEX", "text": "Elite enemies. Better upgrades.", "color": Color(1, 0.35, 0.1), "icon": "elite", "weight": 3.0},
-	"horde": {"title": "FLOOD", "text": "A sea of mites. Double credits.", "color": Color(0.6, 1, 0.1), "icon": "horde", "weight": 2.5},
+	"horde": {"title": "FLOOD", "text": "Nearly twice as many, but weaker. Double credits.", "color": Color(0.6, 1, 0.1), "icon": "horde", "weight": 2.5},
 	"trial": {"title": "CORRUPTION", "text": "Short but brutal. A forbidden upgrade with a price.", "color": Color(0.8, 0.1, 1), "icon": "trial", "weight": 2.0},
 	"armory": {"title": "ARMORY", "text": "Standard fight. Choose a weapon.", "color": Color(1, 0.85, 0.2), "icon": "weapon", "weight": 3.0},
 	"shop": {"title": "BLACK MARKET", "text": "No fight. Spend your credits.", "color": Color(0.3, 0.5, 1), "icon": "shop", "weight": 2.0},
@@ -42,7 +42,7 @@ func menu() -> void:
 	token += 1; _wipe(); state(Game.State.MENU); ui.show_hud(false); ui.show_menu(); Audio.music("menu")
 func _wipe() -> void:
 	if is_instance_valid(training): training.queue_free(); training = null
-	director.stop(); Shots.clear(); Swarm.clear(); FX.clear()
+	director.stop(); Shots.clear(); FX.clear()
 	if is_instance_valid(Game.arena): Game.arena.queue_free(); Game.arena = null
 	if is_instance_valid(Game.player): Game.player.queue_free(); Game.player = null
 	Game.enemies.clear(); Game.up = Vector3.UP
@@ -113,7 +113,7 @@ func _portals(me: int, kinds: Array) -> String:
 func _room(me: int, kind: String) -> void:
 	await ui.fade(true, 0.25)
 	if me != token: return
-	Shots.clear(); Swarm.clear(); FX.clear(); Game.up = Vector3.UP
+	Shots.clear(); FX.clear(); Game.up = Vector3.UP
 	for e in Game.enemies.duplicate(): if is_instance_valid(e): e.queue_free()
 	Game.enemies.clear()
 	if is_instance_valid(Game.arena): Game.arena.queue_free()
@@ -142,7 +142,7 @@ func _boss(me: int) -> void:
 	Events.boss_started.emit(b)
 	await b.died
 	if me != token: return
-	director.stop(); Events.boss_killed.emit(b); Shots.clear_enemy(); Swarm.clear()
+	director.stop(); Events.boss_killed.emit(b); Shots.clear_enemy()
 	for e in Game.enemies.duplicate(): if is_instance_valid(e) and e != b: e.die()
 	Game.arena.stop_events(); Game.arena.cleared(); Game.player.heal(50.0); Game.run.stardust += 20 + Game.run.sector * 15
 	Save.meta.best["sector"] = maxi(Save.meta.best.get("sector", 0), Game.run.sector + 1); Save.store()

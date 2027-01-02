@@ -1,16 +1,21 @@
 class_name UiTutorial extends UiScreen
 ## The tutorial page: play a chapter, or read how everything works
-const PAGES := [["move", "MOVEMENT"], ["fight", "FIGHTING"], ["range", "WEAPON RANGE"], ["heal", "HEALING"], ["run", "HOW A RUN WORKS"], ["keys", "ALL KEYS"]]
+const PAGES := [["move", "MOVEMENT"], ["fight", "FIGHTING"], ["range", "WEAPON RANGE"], ["signs", "ENEMIES"], ["heal", "HEALING"], ["run", "HOW A RUN WORKS"], ["keys", "ALL KEYS"]]
 const RUN := [
 	["depth", "THE WAY", "Five worlds. In each one you clear three rooms, then a Warden waits. Beat the last Warden and you win. When you die, the run is over."],
 	["fight", "ROOMS", "After each room you fly through a portal. The portal says what comes next: a normal fight, stronger enemies, a flood, a market, a weapon or a cursed upgrade."],
-	["evolve", "UPGRADES", "After a fight you choose one of three cards. They last for this run and add up, so choose cards that fit together. Red cards are strong but have a price."],
-	["weapon", "WEAPONS", "You carry up to four. A weapon gets stronger the more you use it. At level 5 a card can appear that turns it into its final form."],
+	["evolve", "CARDS", "After a fight you choose one of three. They last for this run and add up, so choose cards that fit together. Red cards are strong but have a price."],
+	["weapon", "WEAPONS", "You carry up to four. A weapon gets stronger the more you use it. At level 5 a card can turn it into its final form."],
 	["style", "STYLE", "Kill fast and in different ways: your rank climbs, and Overdrive charges. Getting hit costs rank."],
 	["heal", "HEALTH", "Punch kills, parries and green orbs heal you, and a cleared room too. See HEALING. Fallen off the edge? You are put back for a little health."],
-	["dust", "STARDUST", "You keep it after every run, also when you lose. Spend it in the loadout on new weapons, cores and permanent power."],
+	["dust", "STARDUST", "You keep it after every run, also when you lose. Spend it in the loadout on weapons, cores and permanent power."],
+	["boss", "WARDENS", "You may jump on them, but not stay: when they roar GET OFF, leave, or they throw you off and it hurts."],
 	["clock", "TOO FAST?", "Settings, Game, Pace. Calm is slower and has fewer enemies. Insane is everything at once."],
 ]
+## The four signs over an enemy that winds up (Foe.PARRY, DODGE, SHOT, HELP), and who uses which
+const SIGNS := [["PUNCH", "fist", "He strikes. Punch when the ring closes: he is stunned and you are healed."], ["DODGE", "!", "Too heavy to block. Jump, dash or walk away from him."], ["SHOT", "damage", "He aims and fires. Move sideways, or punch the shot back."], ["HELPER", "stardust", "He heals, shields or raises others. Kill him first."]]
+const WHO := {"husk": [0], "hound": [0], "lancer": [2], "knight": [0], "gargoyle": [0, 2], "bumper": [0], "bomber": [1], "grenadier": [2], "skitter": [2], "gunner": [2], "charger": [1], "bulwark": [0], "splitter": [1], "flamer": [1], "seraph": [2], "harpooner": [0, 2], "juggernaut": [1], "cyclops": [1, 2], "weaver": [2, 3], "eel": [0, 2], "herald": [2, 3], "obelisk": [2], "glitcher": [0, 2], "echo": [2], "titan": [1, 2], "razor": [0], "maw": [0, 1]}
+static var _faces := {}
 ## Icon, title, health, text. The numbers come from player.gd (_killed, _parried), main.gd (room, Warden, market), boss.gd and upgrade_db.gd
 const HEAL := [
 	["IN A FIGHT", [
@@ -41,7 +46,7 @@ func build() -> void:
 		var b := UiButton.new(PAGES[i][1], "menu", Vector2(470, 70)); b.font_size = 36; b.focused.connect(func(): look = i); b.pressed.connect(_go.bind(i)); add_child(b); items.append(b)
 	first = items[0]; ring(items)
 func layout() -> void:
-	for i in items.size(): items[i].position = Vector2(margin() - 14, 232 + i * 78)
+	for i in items.size(): items[i].position = Vector2(margin() - 14, 232 + i * 74)
 func set_active(x: bool) -> void:
 	super(x)
 	if x and ui.back: ui.back.goal = Vector2(1.5, 0.35); ui.back.near = 1.4
@@ -51,13 +56,14 @@ func _go(i: int) -> void:
 	Audio.play("portal_enter"); ui.get_parent().start_training(PAGES[i][0])
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.01, 0, 0.03, 0.55)); head("TUTORIAL", "NOTHING HERE COUNTS. YOU CAN LEAVE AT ANY MOMENT WITH %s" % Controls.label("pause"), UiKit.GREEN)
-	var x := margin() + 510; var r := Rect2(x, 232, size.x - margin() - x, size.y - 340); var id: String = PAGES[look][0]; var c: Color = [UiKit.CYAN, UiKit.MAGENTA, UiKit.GOLD, UiKit.GREEN, UiKit.VIOLET, UiKit.CYAN][look]; UiKit.panel(self, r, c, 0.95)
+	var x := margin() + 510; var r := Rect2(x, 232, size.x - margin() - x, size.y - 340); var id: String = PAGES[look][0]; var c: Color = [UiKit.CYAN, UiKit.MAGENTA, UiKit.GOLD, UiKit.RED, UiKit.GREEN, UiKit.VIOLET, UiKit.CYAN][look]; UiKit.panel(self, r, c, 0.95)
 	var p := r.position + Vector2(36, 0); var w := r.size.x - 72
 	if id in ["move", "fight", "range"]:
 		var d: Dictionary = Training.CHAPTERS[id]; UiIcons.draw(self, d.icon, Rect2(p + Vector2(0, 30), Vector2(56, 56)), c); UiKit.text(self, p + Vector2(76, 72), d.title, 40, UiKit.ICE, UiKit.ITALIC); UiKit.label(self, p + Vector2(w, 68), d.time, 15, UiKit.DIM, UiKit.R)
 		UiKit.para(self, p + Vector2(0, 104), d.text, w, 22, UiKit.DIM, UiKit.BODY)
 		if id == "range": _weapons(Rect2(p + Vector2(0, 176), Vector2(w, r.size.y - 196)))
 		else: _lessons(id, Rect2(p + Vector2(0, 176), Vector2(w, r.size.y - 196)), c)
+	elif id == "signs": _signs(Rect2(p + Vector2(0, 24), Vector2(w, r.size.y - 36)))
 	elif id == "heal": _heal(Rect2(p + Vector2(0, 24), Vector2(w, r.size.y - 40)), c)
 	elif id == "run": _run(Rect2(p + Vector2(0, 26), Vector2(w, r.size.y - 46)), c)
 	else: _keys(Rect2(p + Vector2(0, 30), Vector2(w, r.size.y - 50)), c)
@@ -70,13 +76,27 @@ func _lessons(id: String, r: Rect2, c: Color) -> void:
 func _weapons(r: Rect2) -> void:
 	var h := r.size.y / 5.0; var w := (r.size.x - 30) / 2; var i := 0
 	for id in WeaponDB.LIST:
-		var d: Dictionary = WeaponDB.LIST[id]; var p := r.position + Vector2((i % 2) * (w + 30), (i / 2) * h); UiIcons.draw(self, "weapon:" + id, Rect2(p + Vector2(0, 4), Vector2(40, 40)), d.color.lightened(0.2)); UiKit.text(self, p + Vector2(56, 24), d.title, UiKit.fit(d.title, w - 60, 22), UiKit.ICE)
-		UiKit.para(self, p + Vector2(56, 34), d.text, w - 60, 17, UiKit.DIM, UiKit.BODY, UiKit.L, 2); i += 1
+		var d: Dictionary = WeaponDB.LIST[id]; var p := r.position + Vector2((i % 2) * (w + 30), (i / 2) * h); UiIcons.draw(self, "weapon:" + id, Rect2(p + Vector2(-8, 0), Vector2(96, 60)), d.color.lightened(0.2)); UiKit.text(self, p + Vector2(98, 24), d.title, UiKit.fit(d.title, w - 102, 22), UiKit.ICE)
+		UiKit.para(self, p + Vector2(98, 34), d.text, w - 102, 17, UiKit.DIM, UiKit.BODY, UiKit.L, 2); i += 1
 func _run(r: Rect2, c: Color) -> void:
-	var h := r.size.y / 4.0; var w := (r.size.x - 40) / 2
+	var h := r.size.y / 5.0; var w := (r.size.x - 40) / 2
 	for i in RUN.size():
 		var p := r.position + Vector2((i % 2) * (w + 40), (i / 2) * h); UiIcons.draw(self, RUN[i][0], Rect2(p + Vector2(0, 2), Vector2(38, 38)), c.lightened(0.3)); UiKit.text(self, p + Vector2(54, 31), RUN[i][1], 26, UiKit.ICE, UiKit.ITALIC)
 		UiKit.para(self, p + Vector2(54, 44), RUN[i][2], w - 54, 18, UiKit.DIM, UiKit.BODY)
+func _sign(at: Vector2, s: float, k: int) -> void:
+	var col: Color = Foe.WARN[k]; draw_circle(at, s, Color(.02, .01, .05, .9), true, -1, true); draw_arc(at, s, 0, TAU, 40, col, maxf(1.5, s * .11), true)
+	if SIGNS[k][1] == "!": UiKit.text(self, at + Vector2(0, s * .56), "!", s * 1.55, col, UiKit.DISP, UiKit.C)
+	else: UiIcons.draw(self, SIGNS[k][1], Rect2(at - Vector2.ONE * s * .62, Vector2.ONE * s * 1.24), col)
+func _signs(r: Rect2) -> void:
+	UiKit.label(self, r.position + Vector2(0, 14), "THE SIGN OVER AN ENEMY SAYS WHAT COMES NEXT. WHEN THE RING HAS CLOSED, IT HAPPENS", 15, UiKit.ICE, UiKit.L, 0.04); var w := (r.size.x - 60) / 4
+	for i in 4: var p := r.position + Vector2(i * (w + 20), 36); _sign(p + Vector2(28, 30), 26, i); UiKit.text(self, p + Vector2(66, 40), SIGNS[i][0], 27, Foe.WARN[i], UiKit.ITALIC); UiKit.para(self, p + Vector2(0, 66), SIGNS[i][2], w, 17, UiKit.DIM, UiKit.BODY)
+	var top := r.position.y + 172; var n := 9; var cw := r.size.x / n; var ch := (r.end.y - top) / 3.0; var k := 0
+	for id in WHO:
+		if not _faces.has(id): _faces[id] = load("res://ui/enemies/%s.png" % id)
+		var q := Vector2(r.position.x + (k % n) * cw, top + (k / n) * ch); var b := Rect2(q + Vector2(4, 4), Vector2(cw - 8, ch - 8)); var h := minf(b.size.y - 34, b.size.x - 8); UiKit.fill(self, UiKit.shape(b, 10), Color(.09, .08, .17, .75), Color(.03, .02, .07, .75))
+		draw_texture_rect(_faces[id], Rect2(b.get_center().x - h / 2, b.position.y + 3, h, h), false); var ti: String = EnemyDB.LIST[id].title; UiKit.text(self, Vector2(b.get_center().x, b.end.y - 9), ti, UiKit.fit(ti, b.size.x - 10, 16), UiKit.ICE, UiKit.BOLD, UiKit.C)
+		for j in WHO[id].size(): _sign(b.position + Vector2(14, 14 + j * 24), 10.5, WHO[id][j])
+		k += 1
 func _heal(r: Rect2, c: Color) -> void:
 	var w := (r.size.x - 48) / 2; var y := r.position.y
 	for i in HEAL.size():

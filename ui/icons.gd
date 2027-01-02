@@ -63,6 +63,7 @@ const ALIAS := {"blood": "heart", "boom": "bomb", "bullets": "bullet", "clone": 
 	"move": "boot", "speed": "boot", "music": "note", "parry": "shield", "shock": "bolt", "slam": "wave", "style": "crown", "void": "hole", "moons": "moon", "evolve": "evolve", "health": "heart", "hp": "heart", "dash": "wing", "jump": "wing", "focus": "clock", "kill": "skull",
 	"reroll": "reroll", "start": "gem", "weapon": "weapon", "grapple": "hook", "freeze": "ice", "storm": "bolt", "dust": "stardust", "revive": "heart", "death": "skull"}
 static var _cache := {}
+static var _pics := {}
 
 static func resolve(name: String, tags := []) -> String:
 	if LIST.has(name): return name
@@ -76,19 +77,43 @@ static func resolve(name: String, tags := []) -> String:
 static func draw(ci: CanvasItem, name: String, r: Rect2, col: Color, tags := [], weight := 1.0) -> void:
 	var id := resolve(name, tags)
 	if not _cache.has(id): _cache[id] = _parse(LIST[id])
-	var s := minf(r.size.x, r.size.y) / 24.0; var o := r.position + (r.size - Vector2.ONE * 24.0 * s) / 2; var w := maxf(1.2, 1.55 * s * weight); var tint := Color(col.r, col.g, col.b, col.a * 0.2)
+	if id.begins_with("weapon:"):          # the weapons are photographed (tools/icons.py), 16:10
+		if not _pics.has(id): var f := "res://ui/weapons/%s.png" % id.trim_prefix("weapon:"); _pics[id] = load(f) if ResourceLoader.exists(f) else null
+		if _pics[id]:
+			var h := minf(r.size.y, r.size.x / 1.6); if r.size.x < r.size.y * 1.3: h = r.size.y * .86          # square places: a bit over the edge
+			var z := Vector2(h * 1.6, h); ci.draw_texture_rect(_pics[id], Rect2(r.get_center() - z / 2, z), false, Color(1, 1, 1, col.a)); return
+	var s := minf(r.size.x, r.size.y) / 24.0; var o := r.position + (r.size - Vector2.ONE * 24.0 * s) / 2; var w := maxf(1.2, 1.55 * s * weight); var big := s > 1.6; var top := col.lightened(.15); top.a *= .78 if big else .5; var low := col.darkened(.72); low.a *= .85 if big else .4; var dark := Color(0, 0, 0, col.a * .5)
+	for c in _cache[id]:          # first a dark edge under everything: it stands off the card
+		if c[0] in ["l", "p"]:
+			var q := Transform2D(0, Vector2(s, s), 0, o + Vector2(0, s * .35)) * (c[1] as PackedVector2Array)
+			if c[0] == "p": q.append(q[0]); q.append(q[1])
+			ci.draw_polyline(q, dark, w + s * .9, true)
+		elif c[0] == "c": ci.draw_arc(o + (c[1] + Vector2(0, .35)) * s, c[2] * s, 0, TAU, 40, dark, w + s * .9, true)
+		elif c[0] == "a": ci.draw_arc(o + (c[1] + Vector2(0, .35)) * s, c[2] * s, deg_to_rad(c[3]), deg_to_rad(c[4]), 24, dark, w + s * .9, true)
 	for c in _cache[id]:
 		match c[0]:
 			"l":
 				var q := Transform2D(0, Vector2(s, s), 0, o) * (c[1] as PackedVector2Array); ci.draw_polyline(q, col, w, true)
 				for e in [q[0], q[-1]]: ci.draw_circle(e, w * 0.5, col, true, -1, true)
 			"p":
-				var q := Transform2D(0, Vector2(s, s), 0, o) * (c[1] as PackedVector2Array); ci.draw_colored_polygon(q, tint)
+				var q := Transform2D(0, Vector2(s, s), 0, o) * (c[1] as PackedVector2Array); _shade(ci, q, top, low, big)
 				q.append(q[0]); q.append(q[1]); ci.draw_polyline(q, col, w, true)
-			"f": ci.draw_colored_polygon(Transform2D(0, Vector2(s, s), 0, o) * (c[1] as PackedVector2Array), col)
-			"c": ci.draw_circle(o + c[1] * s, c[2] * s, tint); ci.draw_arc(o + c[1] * s, c[2] * s, 0, TAU, 40, col, w, true)
+			"f": _shade(ci, Transform2D(0, Vector2(s, s), 0, o) * (c[1] as PackedVector2Array), col.lightened(.3), col.darkened(.25), false)
+			"c":
+				var ring := PackedVector2Array()
+				for i in 28: ring.append(o + (c[1] + Vector2.from_angle(i * TAU / 28) * c[2]) * s)
+				_shade(ci, ring, top, low, big); ci.draw_arc(o + c[1] * s, c[2] * s, 0, TAU, 40, col, w, true)
 			"d": ci.draw_circle(o + c[1] * s, c[2] * s, col, true, -1, true)
 			"a": ci.draw_arc(o + c[1] * s, c[2] * s, deg_to_rad(c[3]), deg_to_rad(c[4]), 24, col, w, true)
+## a body lit from above: light at the top, dark below, with a soft shine in the upper left
+static func _shade(ci: CanvasItem, q: PackedVector2Array, top: Color, low: Color, shine: bool) -> void:
+	var a := INF; var b := -INF; var m := Vector2.ZERO; var cs := PackedColorArray(); for v in q: a = minf(a, v.y); b = maxf(b, v.y); m += v / q.size()
+	for v in q: cs.append(top.lerp(low, pow((v.y - a) / maxf(b - a, .01), .8)))
+	ci.draw_polygon(q, cs)
+	if not shine: return
+	var hi := PackedVector2Array(); for v in q: hi.append(m + (v - m) * .62 - Vector2(.05, .1) * (b - a))
+	var hc := PackedColorArray(); for v in hi: hc.append(Color(1, 1, 1, top.a * .32 * clampf(1.0 - (v.y - a) / maxf(b - a, .01) * 1.7, 0.0, 1.0)))
+	if Geometry2D.triangulate_polygon(hi): ci.draw_polygon(hi, hc)
 static func _parse(src: String) -> Array:
 	var out := []
 	for part in src.split(";"):

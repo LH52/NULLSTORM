@@ -115,7 +115,7 @@ func _process(_delta: float) -> void:
 	if _t > 3.0: _worst = maxf(_worst, real)
 	if _shots and _t >= _shots[0]: _snap(_shots.pop_front())
 	if args.has("quit") and _t >= float(args.quit):
-		print("REPORT t=%.0f frames=%d avg=%.1fms worst=%.0fms state=%s sector=%s room=%s hp=%s kills=%s enemies=%d mites=%d shots=%d nodes=%d rank=%d physics=%.1fms process=%.1fms" % [_t, _frames, _t * 1000.0 / _frames, _worst * 1000, Game.State.keys()[Game.state], Game.run.get("sector"), Game.run.get("room"), snappedf(Game.player.hp, 1) if is_instance_valid(Game.player) else "-", Game.run.get("kills"), Game.enemies.size(), Swarm.count(), Shots.list.size(), Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Style.rank, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000, Performance.get_monitor(Performance.TIME_PROCESS) * 1000])
+		print("REPORT t=%.0f frames=%d avg=%.1fms worst=%.0fms state=%s sector=%s room=%s hp=%s kills=%s enemies=%d shots=%d nodes=%d rank=%d physics=%.1fms process=%.1fms" % [_t, _frames, _t * 1000.0 / _frames, _worst * 1000, Game.State.keys()[Game.state], Game.run.get("sector"), Game.run.get("room"), snappedf(Game.player.hp, 1) if is_instance_valid(Game.player) else "-", Game.run.get("kills"), Game.enemies.size(), Shots.list.size(), Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Style.rank, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000, Performance.get_monitor(Performance.TIME_PROCESS) * 1000])
 		set_process(false); OS.kill(OS.get_process_id())      # a normal quit sometimes hangs in the hidden test display
 func _snap(t: float) -> void:
 	await RenderingServer.frame_post_draw
@@ -127,7 +127,6 @@ func _physics_process(delta: float) -> void:
 	var e = Combat.nearest_enemy(p.center(), 200.0, [], true)
 	if e == null: e = Combat.nearest_enemy(p.center(), 300.0)
 	if e: goal = e.center()
-	elif Swarm.count() > 0: goal = Swarm.position_of(0)
 	else:
 		var portals := get_tree().get_nodes_in_group("portal")
 		if portals: goal = portals[0].global_position
@@ -141,15 +140,15 @@ func _physics_process(delta: float) -> void:
 	if goal == null: return
 	var d: Vector3 = goal - p.aim_from(); var l := d * (1.0 if Game.up.y > 0 else -1.0)
 	p.yaw = lerp_angle(p.yaw, atan2(-d.x, -d.z), minf(1, delta * 10)); p.pitch = lerpf(p.pitch, atan2(l.y, Vector2(d.x, d.z).length()), minf(1, delta * 10))
-	var far := d.length() > (14.0 if Game.enemies or Swarm.count() else 0.0)
-	_hold("forward", far); _hold("back", not far); _hold("left", _strafe < 0); _hold("right", _strafe > 0); _hold("fire", not Game.enemies.is_empty() or Swarm.count() > 0)
+	var far := d.length() > (14.0 if Game.enemies else 0.0)
+	_hold("forward", far); _hold("back", not far); _hold("left", _strafe < 0); _hold("right", _strafe > 0); _hold("fire", not Game.enemies.is_empty())
 func _hold(a: String, o: bool) -> void:
 	if o: Input.action_press(a)
 	else: Input.action_release(a)
 func _tap(a: String) -> void:
 	Input.action_press(a); await get_tree().create_timer(0.1).timeout; Input.action_release(a)
 func _where() -> Array:
-	return [Game.player.position, Game.player.hp] + Game.enemies.filter(func(e): return is_instance_valid(e)).map(func(e): return e.position) + range(Swarm.count()).map(func(i): return Swarm.position_of(i))
+	return [Game.player.position, Game.player.hp] + Game.enemies.filter(func(e): return is_instance_valid(e)).map(func(e): return e.position)
 func _check() -> void:
 	var n := 0; var bad := 0
 	for f in _all("res://"):

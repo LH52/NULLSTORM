@@ -14,7 +14,6 @@ var _recent: Array = []
 
 func _ready() -> void:
 	Events.enemy_killed.connect(func(e, h): _kill(25.0 + e.max_hp * 0.05 if not e.is_boss else 400.0, h))
-	Events.mite_killed.connect(func(_p, h): _kill(4.0, h))
 	Events.player_parried.connect(func(_p, n): add(35.0 * n, "PARRY" if n == 1 else "PARRY x%d" % n))
 	Events.player_hurt.connect(func(a, _p): value = maxf(0.0, value - 40.0 - a * 4.0); _update())
 	Events.run_started.connect(reset)

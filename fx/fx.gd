@@ -171,7 +171,8 @@ func shake(amount: float, pos = null) -> void:                            ## 0.1
 	amount *= Game.pace.fx
 	_trauma = minf(1.15, maxf(_trauma, amount * .6) + amount * .45)
 func explosion(pos: Vector3, color: Color, size := 3.0) -> void:
-	var d := _far(pos); var near := d < 30.0 + size * 12.0; var calm := _busy > 1.0; var up := Game.up; _busy += .1
+	var d := _far(pos); if d < size * 3.0: size *= lerpf(.4, 1.0, d / (size * 3.0))          # right in front of the eyes: small, or you see nothing but light
+	var near := d < 30.0 + size * 12.0; var calm := _busy > 1.0; var up := Game.up; _busy += .1
 	var dim := 1.0 / (1.0 + maxf(0.0, _busy - .1) * 2.5)                                  # many at once: less glare each, so that the sum is not plain white
 	_sprite(1, pos, color, size * 1.0, size * 2.3, .15, dim, Vector3.ZERO, randf() * TAU)
 	_sprite(0, pos, color, size * 1.6, size * 2.8, .4, .9 * dim)
@@ -263,10 +264,6 @@ func shatter(p: Vector3, c: Color, r: float, push := Vector3.ZERO, element := ""
 		for i in 2: _sprite(2, p + Vector3(randf() - .5, randf() - .5, randf() - .5) * r, _shift(c, randf_range(-.08, .04)), r * .6, r * 1.5, .55, .8, push * .25, randf() * TAU, 1.0, .5)
 		if g and fl < r * 2.5: _decal(0, g.position, g.normal, r * 1.3, 2.4, c, .6)
 	light(p, c, 3.0 + r, 6.0 + r * 3.0, .2)
-## Tiny pop for mites: two cheap instances
-func mite_pop(pos: Vector3, color: Color, dir := Vector3.ZERO) -> void:
-	_busy += .006; _sprite(1, pos, color, .3, 1.0, .1, 1.0, Vector3.ZERO, randf() * TAU)
-	if _busy < 1.5: _shards(pos, color, 6, dir * 6.0, 5.0, .13, .2, .6); _sparks(pos, color, 7, 9.0, .35, .022, 0, dir, .3)
 func damage_number(pos: Vector3, amount: float, crit: bool, element := "") -> void:
 	if not _numbers or amount < .5 or _far(pos) > 130.0: return
 	for i in RECENT:

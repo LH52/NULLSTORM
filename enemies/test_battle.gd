@@ -39,21 +39,20 @@ func _battle() -> void:
 				if _idle[e] >= 2.0: stuck += 1; _idle[e] = 0.0; print("  STUCK %s at %s state %s floor %s vel %s want %s dist %.0f" % [id, e.global_position.snappedf(.1), e.state, e.is_on_floor(), e.velocity.snappedf(.1), e.moving.snappedf(.1), e.to_player().length()])
 				_pos[e] = e.global_position
 			us += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0; k += 1
-		print("KIND %-10s n=%d hp=%.0f hits=%s hurt=%.0f stuck=%d idle=%.1fs lowest=%.0f physics=%.1fms states=%s mites=%d shots=%d" % [id, n, hp, _log.get("hits", 0), _log.get("hurt", 0.0), stuck, idle_worst, low, us / k, states, Swarm.count(), Shots.list.size()])
+		print("KIND %-10s n=%d hp=%.0f hits=%s hurt=%.0f stuck=%d idle=%.1fs lowest=%.0f physics=%.1fms states=%s shots=%d" % [id, n, hp, _log.get("hits", 0), _log.get("hurt", 0.0), stuck, idle_worst, low, us / k, states, Shots.list.size()])
 		for e in Game.enemies.duplicate(): if is_instance_valid(e): e.die(Hit.make(1.0, "pulse", e.center(), Vector3.FORWARD))
 		await get_tree().create_timer(.3, false).timeout
 		for e in Game.enemies.duplicate(): if is_instance_valid(e): e.die()
 		await get_tree().create_timer(.3, false).timeout
 		for e in Game.enemies.duplicate(): if is_instance_valid(e): e.queue_free()
-		Shots.clear(); Swarm.clear(); Game.up = Vector3.UP; await get_tree().create_timer(.1, false).timeout
+		Shots.clear(); Game.up = Vector3.UP; await get_tree().create_timer(.1, false).timeout
 	print("BATTLE done"); OS.kill(OS.get_process_id())
 func _load() -> void:
-	var n := int(Dev.args.load); var m := int(Dev.opt("mites", "400")); Dev.bot = not Dev.args.has("still"); var base := await _measure(2.0)
-	if m: Swarm.spawn(Vector3(0, 10, 0), m / 2, 6.0); Swarm.spawn(Vector3(20, 10, 0), m / 2, 6.0)
-	var sw := await _measure(4.0); Swarm.clear(); var k := 0
+	var n := int(Dev.args.load); Dev.bot = not Dev.args.has("still"); var base := await _measure(2.0)
+	var k := 0
 	while Game.enemies.size() < n: var e := _spawn(ids[k % ids.size()]); e.max_hp = 1e6; e.hp = 1e6; k += 1
 	await get_tree().create_timer(1.5, false).timeout; var en := await _measure(6.0)
-	print("LOAD base=%.2fms  +%d mites=%.2fms  +%d enemies=%.2fms (physics frame, median %.2f / worst %.2f)  shots=%d" % [base[0], m, sw[0] - base[0], n, en[0] - base[0], en[1], en[2], Shots.list.size()])
+	print("LOAD base=%.2fms  +%d enemies=%.2fms (physics frame, median %.2f / worst %.2f)  shots=%d" % [base[0], n, en[0] - base[0], en[1], en[2], Shots.list.size()])
 	if Dev.args.has("each"):
 		for id in ids:
 			for e in Game.enemies.duplicate(): e.queue_free()

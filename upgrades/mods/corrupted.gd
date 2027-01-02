@@ -70,8 +70,13 @@ class jetrecoil extends Mod:
 		if p.velocity.length() < 75.0: p.impulse(-p.aim_dir() * k)
 class multiply extends Mod:
 	var c := 0
-	func kill(e, _h: Hit) -> void: if Swarm.count() < 250: Swarm.spawn.call_deferred(e.center(), 3, 1.5)
-	func mite(_pos: Vector3, _h: Hit) -> void: c = mini(150, c + 1); m.dyn(id, "damage", c * 0.01)
+	var k := 0
+	func kill(e, _h: Hit) -> void:
+		c = mini(150, c + 3); m.dyn(id, "damage", c * 0.01); k += 1
+		if k % 3 == 0 and not e.is_boss and m.fighting and Game.enemies.size() < 40: _again.call_deferred(e.global_position)
+	func _again(at: Vector3) -> void:
+		if not Game.playing() or not is_instance_valid(Game.arena): return
+		var x := EnemyDB.make("husk"); x.position = at + Game.up; Game.arena.add_child(x); x.reset_physics_interpolation()
 	func room(_k: String) -> void: c = 0; m.dyn(id, "damage", 0.0)
 class soulfoundry extends Mod:
 	func first() -> void: m.gift.call_deferred(3, 2, "SOUL FOUNDRY")

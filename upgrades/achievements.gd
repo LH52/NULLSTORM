@@ -20,7 +20,7 @@ const LIST := {
 	"corrupt": {"title": "WHAT COULD GO WRONG", "text": "Hold 3 corrupted upgrades.", "dust": 50},
 	"rich": {"title": "MARKET LEADER", "text": "Carry 800 credits.", "dust": 25},
 	"edge": {"title": "STILL COUNTS", "text": "Clear a room with less than 10 health.", "dust": 30},
-	"mites": {"title": "PEST CONTROL", "text": "Kill 500 mites in one run.", "dust": 25},
+	"ring_out": {"title": "OUT OF THE RING", "text": "Throw 10 enemies off the map in one run.", "dust": 25},
 	"bigboom": {"title": "GROUP PHOTO", "text": "Hit 20 enemies with one explosion.", "dust": 30},
 	"air": {"title": "GROUND IS OPTIONAL", "text": "Stay in the air for 15 seconds.", "dust": 25},
 	"slam": {"title": "MANHOLE COVER", "text": "Kill 4 enemies with one slam.", "dust": 25},
@@ -33,7 +33,7 @@ const LIST := {
 var _t := 0.0
 var _hurt := false
 var _wardens := 0
-var _mites := 0
+var _out := 0
 var _slam := 0
 var _slam_t := 0.0
 var _air := 0.0
@@ -41,7 +41,7 @@ var _room_t := 0.0
 var _fight := false
 func _ready() -> void:
 	name = "Achievements"; process_mode = PROCESS_MODE_PAUSABLE
-	Events.enemy_killed.connect(_kill); Events.mite_killed.connect(_mite); Events.player_hurt.connect(_was_hurt); Events.player_parried.connect(_parry); Events.room_started.connect(_room); Events.room_cleared.connect(_clear)
+	Events.enemy_killed.connect(_kill); Events.player_hurt.connect(_was_hurt); Events.player_parried.connect(_parry); Events.room_started.connect(_room); Events.room_cleared.connect(_clear)
 	Events.boss_killed.connect(_boss); Events.upgrade_taken.connect(_upgrade); Events.player_slammed.connect(_slammed); Events.run_ended.connect(_end)
 static func has(id: String) -> bool: return Save.meta.achievements.has(id)
 static func give(id: String) -> void:
@@ -49,12 +49,14 @@ static func give(id: String) -> void:
 	Save.meta.achievements[id] = true; Save.meta.stardust += LIST[id].dust; Save.store()
 	Events.announce.emit("", "%s   +%d STARDUST" % [LIST[id].title, LIST[id].dust], Color(0.7, 0.9, 1)); Audio.play("card_rare")
 func _kill(e, h: Hit) -> void:
+	if e.has_meta("out"):
+		_out += 1
+		if _out == 10: give("ring_out")
 	give("first")
 	if h and h.source == "slam":
 		if Game.run.time - _slam_t > 0.6: _slam = 0
 		_slam += 1; if _slam >= 4: give("slam")
 	if e.is_boss and h and h.source == "melee": give("punch")
-func _mite(_p: Vector3, _h: Hit) -> void: _mites += 1; if _mites == 500: give("mites")
 func _was_hurt(_a: float, _p: Vector3) -> void: _hurt = true
 func _parry(_p: Vector3, c: int) -> void: if c >= 5: give("parry5")
 func _slammed(_p: Vector3, _k: float) -> void: _slam = 0; _slam_t = Game.run.time

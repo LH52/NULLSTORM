@@ -34,6 +34,9 @@ var _budget := 0.0
 var _beat_t := 0.0
 var _add_t := 8.0
 var _boom := 0.0
+var cling := 0.0              ## how long the player has been sitting on it
+var _shake_t := 0.0           ## warning before it throws the player off
+var _thrown := 0              ## it learns: less patience each time
 var floor_y := 0.0           ## The Null moves the floor
 var force := ""               ## tests: always this attack
 
@@ -87,7 +90,7 @@ func _tick(delta: float) -> void:
 		"fight":
 			stagger -= delta; busy -= delta * (0.0 if stagger > 0.0 else 1.0)
 			if busy <= 0.0 and BossFX.alive_player(): busy = _attack() / speed_mult + Game.pace.rest
-			_adds(delta)
+			_adds(delta); _cling(delta)
 		"shift":
 			if mode_t >= mode_len: mode = "fight"; mode_t = 0.0; invulnerable = false; busy = 0.8; end_shift(phase)
 		"dying": _dying(delta)
@@ -124,6 +127,29 @@ func _pick_focus() -> void:
 		var v := p.global_position - o; var l := maxf(v.length(), 0.5); var s := (v.dot(d) / l) * 2.0 + p.aim * 0.05 - l * 0.0015
 		if s > best: best = s; focus = p
 	if focus: radius = focus.size + 1.5
+
+## Nobody camps on a boss: a short ride is a reward, then it glows, roars and throws you off
+func _cling(delta: float) -> void:
+	if not BossFX.alive_player(): return
+	var on := _ridden(); cling = cling + delta * (1.0 if on.collision_layer == 1 else .7) if on else maxf(0.0, cling - delta * .7)          # next to a weak point: twice the time, the blade needs it
+	if on: busy = minf(busy, .8)
+	if _shake_t > 0.0:
+		_shake_t -= delta; on.ping() if on else null
+		if int(_shake_t * 8.0) != int((_shake_t + delta) * 8.0): FX.ring(player_pos(), Color(1, .1, .05), 3.0 + _shake_t * 7.0, .25, Game.up)
+		if _shake_t <= 0.0: _shake_off(on)
+	elif cling > maxf(.9, 1.7 - _thrown * .2): _shake_t = .8; Audio.play("boss_roar", player_pos(), 1.5); Events.announce.emit("", "GET OFF!", Color(1, .25, .1)); FX.shake(.5)
+func _ridden() -> BossPart:                     ## the part the player stands on, or the weak point they hang on
+	var c := player_pos(); var q := PhysicsRayQueryParameters3D.create(c, c - Game.up * 2.6, 1); var r := get_world_3d().direct_space_state.intersect_ray(q)
+	if r and r.collider is BossPart: return r.collider
+	for p in parts: if p.alive and p.aim > .5 and p.collision_layer != 1 and p.global_position.distance_to(c) < p.size + 3.0: return p
+	return null
+func _shake_off(p: BossPart) -> void:
+	cling = 0.0
+	if p == null: return
+	_thrown += 1; var c := player_pos(); var away := flat(c - p.global_position); away = away.normalized() if away.length() > .5 else Vector3(0, 0, 1)
+	FX.explosion(c - Game.up, Color(1, .2, .05), 5.0); FX.ring(c, Color(1, .2, .05), 16.0, .45, Game.up); FX.distort(c, 12.0, .5); FX.shake(.9); Audio.play("boss_slam", c, 1.2)
+	hit_player(22.0, p.global_position); Game.player.launch(away * 34.0 + Game.up * 17.0); cling = 0.0
+	if Dev.on: print("LOG boss threw the player off")
 
 # ---- schedule ----
 func after(sec: float, fn: Callable) -> void: tasks.append([sec, fn])
@@ -200,7 +226,7 @@ func die(hit: Hit = null) -> void:
 	if dead: return
 	dead = true; cancel(); mode = "dying"; mode_t = 0.0; invulnerable = true; hp = 0.0; _last_hit = hit
 	for e in Game.enemies.duplicate(): if is_instance_valid(e) and e != self and not e.dead: e.die()
-	Swarm.clear(); Game.slow("boss", 0.25, 0.9); Audio.play("boss_die"); Audio.stinger("boss"); FX.flash(Color.WHITE, 0.6, 0.5); FX.shake(1.0)
+	Game.slow("boss", 0.25, 0.9); Audio.play("boss_die"); Audio.stinger("boss"); FX.flash(Color.WHITE, 0.6, 0.5); FX.shake(1.0)
 var _last_hit: Hit
 func _dying(delta: float) -> void:
 	if is_instance_valid(Game.player) and not Game.player.dead: Game.player.invuln = maxf(Game.player.invuln, 0.3)
@@ -260,7 +286,6 @@ func _adds(delta: float) -> void:
 	if _add_t > 0.0: return
 	_add_t = 15.0 - phase * 2.0; drop_health(1)
 	if Game.enemies.size() < 4: spawn_adds(1 + phase)
-	if Swarm.count() < 30: Swarm.spawn(Game.arena.spawn_point("edge"), 10 + sector * 3)
 func spawn_adds(n: int) -> void:
 	if Dev.args.has("noadds"): return
 	var l := []

@@ -82,7 +82,7 @@ func _begin() -> void:
 		"parry": p.teleport(start_point("fight")); _clear_spots(); _spot([0, -46, "shooter"])
 		"focus": _clear_spots(); for s in [[-9, -48, "slide"], [9, -52, "slide"], [0, -60, "air"]]: _spot(s)
 		"battle":
-			_clear_spots(); _queue = ["lancer", "wisp", "husk", "lancer", "wisp", "husk", "wisp", "husk"]
+			_clear_spots(); _queue = ["husk", "lancer", "hound", "gargoyle", "husk", "grenadier", "knight"]
 func _clear_spots() -> void:
 	for s in _spots: if is_instance_valid(s.e): s.e.queue_free()
 	_spots.clear(); Shots.clear_enemy()

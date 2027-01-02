@@ -1,5 +1,7 @@
 class_name Foe extends Enemy
 ## Everything the normal enemies share: fair attacks (tokens), walking with jumps, flying, legs, telegraph glow, parries, stagger.
+enum {PARRY, DODGE, SHOT, HELP}          ## what the sign over its head says: punch it back, get away, it shoots, it helps its friends
+const WARN := [Color(1, .78, .06), Color(1, .05, .05), Color(1, .4, .03), Color(.7, .32, 1)]
 var title := "THE NULL"
 var state := "move"
 var st := 0.0                 ## time in this state
@@ -21,6 +23,15 @@ var haste := 1.0              ## time runs faster (elite)
 var guard := 1.0              ## damage taken multiplier of allies (weaver), 1 is none
 var second := Color.WHITE
 var lights := 0.0             ## telegraph glow, set with heat()
+var rig: Rig = null           ## people: arms, legs and poses, see rig.gd
+var due := 0.0                ## length of the wind-up that runs now, 0 = none
+var tell_kind := 0
+var mass := 1.0               ## how hard it is to push. Set from the radius when it is 1
+var solid := true             ## the player cannot walk through it
+var _sign: MeshInstance3D
+var _sign_pop := 0.0
+var _struck := 99.0           ## seconds since the player hit it
+var _thrown := 0.0
 var _slot := 0
 var _heat := 0.0
 var _up := Vector3.UP
@@ -68,7 +79,8 @@ func _ready() -> void:
 		var cap := CapsuleShape3D.new(); cap.radius = radius; cap.height = height + radius; _shape.shape = cap
 	_place_shape()
 	if _up.y < 0.0: model.rotation.z = PI
-	floor_snap_length = 0.4; floor_max_angle = 0.95; max_slides = 2
+	floor_snap_length = 0.4; floor_max_angle = 0.95; max_slides = 3
+	if mass == 1.0: mass = pow(radius, 2.0) * (1.0 + knock_resist * 4.0)
 	mood({"tint": color, "tint2": second}); _mark = global_position
 	if aura: aura.call("born")
 func _place_shape() -> void: _shape.position = Game.up * (height if flying or height <= radius else (height + radius) * 0.5)
@@ -77,8 +89,8 @@ func mood(params: Dictionary) -> void:
 		for k in params: m.set_instance_shader_parameter(k, params[k])
 ## Adds a mesh made by Kit
 func part(to: Node3D, mesh: Mesh, at := Vector3.ZERO, rot := Vector3.ZERO) -> MeshInstance3D:
-	var m := MeshInstance3D.new(); m.mesh = mesh; m.material_override = Kit.material(); m.position = at; m.rotation = rot
-	if legs.size() > 0 or radius < 0.8: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := MeshInstance3D.new(); m.mesh = mesh; m.material_override = Kit.material("skin" if mesh.has_meta("ink") else "shell"); m.position = at; m.rotation = rot
+	if radius < 0.8: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	to.add_child(m); _solid.append(m); return m
 func pivot(to: Node3D, at := Vector3.ZERO) -> Node3D:
 	var n := Node3D.new(); n.position = at; to.add_child(n); return n
@@ -104,8 +116,20 @@ func flipped() -> void: pass
 func on_stagger() -> void: pass
 
 func go(s: String) -> void:
-	state = s; st = 0.0; parry_open = false
+	state = s; st = 0.0; parry_open = false; due = 0.0
+	if _sign: _sign.visible = false
 	if s == "move": heat(0.0); _tokens.erase(self); _ask = 0.0
+## The one way to begin an attack: state s is a wind-up of time seconds. A sign over the head says what comes and when, the body lights up in the same color.
+## In ai: if st < due: still winding up. kind PARRY can also be punched back in the last third of it
+func wind(s: String, kind: int, time: float, pitch := 1.0) -> void:
+	go(s); due = time * Game.pace.tell; tell_kind = kind
+	if _sign == null:
+		_sign = MeshInstance3D.new(); _sign.mesh = Kit.quad_mesh(); _sign.material_override = Kit.material("tell"); _sign.top_level = true; _sign.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; _sign.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _sign.extra_cull_margin = 8.0; add_child(_sign)
+	_sign.visible = true; _sign_pop = 0.0; _sign.set_instance_shader_parameter("kind", float(kind)); _sign.set_instance_shader_parameter("k", 0.0)
+	for m in _meshes(): m.set_instance_shader_parameter("warn", WARN[kind])
+	Audio.play("enemy_charge", center(), pitch * [1.25, .7, 1.0, 1.5][kind])
+func winding() -> bool: return due > 0.0 and st < due
+func sign_at() -> Vector3: return center() + Game.up * (maxf(radius, height if not flying else 0.0) * full_scale * .9 + 1.1 + (1.2 if aura else 0.0))
 func heat(x: float) -> void:                       ## 0..1: the warning glow before an attack
 	lights = x
 	if absf(x - _heat) < 0.04 and not (x == 0.0 and _heat != 0.0): return
@@ -140,12 +164,16 @@ func take_hit(hit: Hit) -> float:
 	if dead: return 0.0
 	hit.damage *= guard
 	if aura: aura.call("struck", hit)
-	var got := super(hit)
+	_struck = 0.0; var got := super(hit)
+	var kick := push.length()
+	if hit.knock > 14.0 and kick > 9.0 and not custom and knock_resist < .75:
+		_thrown = .9
+		if not flying and hit.dir.dot(Game.up) < .5: velocity += Game.up * minf(hit.knock * .22, 9.0) * (1.0 - knock_resist); _was_air = true
 	if not dead and (hit.source == "melee" or hit.source == "slam" or got > max_hp * poise) and got > 3.0 and knock_resist < 0.75 and stun <= 0.0: stagger(0.3)
 	return got
 func die(hit: Hit = null) -> void:
 	if dead: return
-	_tokens.erase(self)
+	_tokens.erase(self); if _sign: _sign.visible = false
 	if aura: aura.call("fell", hit)
 	Audio.play("enemy_die_big" if radius > 1.6 else "enemy_die", center(), randf_range(0.9, 1.12))
 	Debris.burst(self, hit); super(hit)
@@ -153,6 +181,9 @@ func die(hit: Hit = null) -> void:
 func _process(delta: float) -> void:
 	if _flash > 0.0:
 		_flash = maxf(0.0, _flash - delta * 8.0); set_flash(_flash)
+	if _sign and _sign.visible:
+		if due <= 0.0 or st > due + .12: _sign.visible = false
+		else: _sign_pop = minf(1.0, _sign_pop + delta * 7.0); _sign.global_position = sign_at() + get_global_transform_interpolated().origin - global_position; _sign.set_instance_shader_parameter("k", clampf(st / due, 0.0, 1.0)); _sign.set_instance_shader_parameter("pop", 1.0 + sin(_sign_pop * PI) * .35)
 func _flip() -> void:                              ## gravity turned: keep the middle where it is, fall to the other side
 	global_position += (_up - Game.up) * height; _up = Game.up; ground_up = Game.up; _place_shape()
 	if not flying: velocity = Game.up * -2.0 + velocity * 0.5
@@ -173,10 +204,14 @@ func _physics_process(delta: float) -> void:
 	if stun > 0.0:
 		stun -= delta; heat(0.0); moving = Vector3.ZERO
 		if not custom: steer(Vector3.ZERO, d, 30.0)
-	elif slow > 0.05: var u0 := Time.get_ticks_usec(); ai(d); prof[0] += Time.get_ticks_usec() - u0
+	elif due > 0.0:
+		var k := clampf(st / due, 0.0, 1.0); heat(.3 + .7 * k); if tell_kind == PARRY: parry_open = k > .66
+	if stun <= 0.0 and slow > 0.05: var u0 := Time.get_ticks_usec(); ai(d); prof[0] += Time.get_ticks_usec() - u0
 	if dead: return
+	_struck += delta; _thrown -= delta
 	if not custom: var u1 := Time.get_ticks_usec(); _move(delta, slow); prof[1] += Time.get_ticks_usec() - u1
-	if (tick + 3) % 20 == 0 and is_instance_valid(Game.arena) and Game.arena.is_out(global_position): lost()
+	if (tick + 3) % 20 == 0 and is_instance_valid(Game.arena) and Game.arena.is_out(global_position): _fell()
+	if solid and P and not P.dead: _body(delta)
 	if touch_damage > 0.0:
 		_touch -= delta
 		if _touch <= 0.0 and P and P.can_be_hit() and pc.distance_to(center()) < radius + 1.0: _touch = 0.8; P.hurt(touch_damage * (1.0 - status.weaken.power if status.has("weaken") else 1.0), center(), title)
@@ -186,9 +221,10 @@ func _physics_process(delta: float) -> void:
 func _move(delta: float, slow: float) -> void:
 	var air := not flying and not is_on_floor()
 	if air: velocity -= Game.up * Game.GRAVITY * delta * slow
-	push = push.lerp(Vector3.ZERO, 1.0 - exp(-delta * 5.0)); var fall := velocity.dot(Game.up); var keep := velocity; var pushed := slow != 1.0 or push.length_squared() > 0.25
+	push = push.lerp(Vector3.ZERO, 1.0 - exp(-delta * (2.2 if air and _thrown > 0.0 else 6.0))); var fall := velocity.dot(Game.up); var keep := velocity; var pushed := slow != 1.0 or push.length_squared() > 0.25
 	velocity = velocity * slow + push; move_and_slide()
 	if pushed: velocity = keep
+	if _thrown > 0.0 and push.length_squared() > 130.0: _crash()
 	if flying: return
 	if is_on_floor():
 		var v := velocity.dot(Game.up)
@@ -196,6 +232,30 @@ func _move(delta: float, slow: float) -> void:
 		if _was_air and fall < -3.0: landed(-fall)
 		_was_air = false
 	else: _was_air = true
+## Bodies are solid: the player is pushed out of them, light ones give way, heads are good to jump from
+func _body(_delta: float) -> void:
+	var up := Game.up; var d := pc - center(); var y := d.dot(up); var f := d - up * y; var l := f.length(); var r := radius * .8 + .42; var tall := maxf(radius, height if not flying else 0.0) + .75
+	if l > r or absf(y) > tall or P.dashing or P.hoisting or P.grappling: return
+	if y > tall * .62 and P.velocity.dot(up) < 2.0 and not P.slamming:
+		if _touch < .5: _touch = .5                  # no bite while you bounce off
+		P.velocity += up * (11.0 - P.velocity.dot(up)) + (f / maxf(l, .1)) * 4.0; P._leave_ground(.1); push -= up * 2.0; Audio.play("land", pc, 1.4, -4.0); return
+	var n := f / l if l > .05 else P.flat_forward() * -1.0; var gap := r - l; var share := clampf(mass / (mass + 1.6), .12, 1.0)
+	P.shove(n * gap * share); global_position -= n * gap * (1.0 - share)
+	var into := P.velocity.dot(n)
+	if into < 0.0: P.velocity -= n * into * share; if into < -9.0: push += n * into * (1.0 - share) * 1.2
+## Thrown against a wall or into friends: that hurts too
+func _crash() -> void:
+	var v := push.length()
+	if is_on_wall():
+		_thrown = 0.0; var n := get_wall_normal(); push = push.bounce(n) * .35; stagger(.8); FX.impact(center() - n * radius, n, color); FX.shake(.2, center()); Audio.play("slam", center(), 1.5, -6.0)
+		var h := Hit.make(minf(v, 45.0) * 1.1, "world", center(), -n); h.can_crit = false; Combat.damage(self, h); return
+	if tick % 3 == 0:
+		for e in Game.enemies:
+			if e == self or not is_instance_valid(e) or e.dead or not e is Foe or e._thrown > 0.0 or e.center().distance_to(center()) > radius + e.radius: continue
+			var d: Vector3 = (e.center() - center()).normalized(); var h := Hit.make(minf(v, 45.0) * .8, "world", e.center(), d); h.knock = v * .5; h.can_crit = false; push *= .5; Combat.damage(e, h); return
+func _fell() -> void:                              ## off the map. Thrown down by the player: dead
+	if flying or _struck > 5.0 or is_boss: lost(); return
+	Style.add(40.0, "OUT OF THE RING"); set_meta("out", true); hp = 0.0; die(Hit.make(1.0, "world", center(), -Game.up))
 func lost() -> void:                               ## fell into the void: comes back
 	global_position = Game.arena.spawn_point("air" if flying else "ground"); velocity = Vector3.ZERO; reset_physics_interpolation(); FX.spawn_in(center(), color, radius); _mark = global_position
 func _pose(d: float) -> void:

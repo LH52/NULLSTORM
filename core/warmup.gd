@@ -33,6 +33,9 @@ func _run() -> void:
 		_bar.anchor_right = 0.3 + 0.4 * float(i + 1) / files.size(); _txt.text = LINES[i * LINES.size() / files.size()]
 		if Time.get_ticks_msec() - _t0 > 2500: _note.text = "Only the first start takes this long"
 		if i % 2 == 1: await get_tree().process_frame
+	for id in EnemyDB.LIST:                                # the bodies are built by code: do it now, not when the first one appears
+		_txt.text = "WAKING THE " + EnemyDB.LIST[id].title; await get_tree().process_frame
+		var e := EnemyDB.make(id); e.model = Node3D.new(); root.add_child(e.model); e.build(); made.append(e.model); e.model.position.z = -12.0; e.free()
 	var key := "1.0 " + RenderingServer.get_video_adapter_name() + " " + RenderingServer.get_video_adapter_api_version()
 	if Save.meta.seen.get("warm", "") != key:             # the worlds put their shaders together themselves: build each of them once
 		_note.text = "Only the first start takes this long"

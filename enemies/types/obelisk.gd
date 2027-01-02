@@ -1,8 +1,9 @@
 extends Foe
-## Floating monolith. Opens its armor and floods the room with patterns. Only the open core takes full damage.
-var slabs: Array[Node3D] = []
-var rings: Array[Node3D] = []
-var core: Node3D
+## TOTEM: three wooden faces on top of each other. One face turns to you, its eyes light up and it opens its mouth: red shoots spirals, blue full rings with a gap, yellow a sweeping fan. Hard as stone, but soft while it shoots.
+const PAINT := [Color("e0472f"), Color("2f8fe0"), Color("f2b632")]
+const WOOD := Color("9a6a3f")
+var faces: Array[Node3D] = []
+var jaws: Array[Node3D] = []
 var _cool := 1.5
 var _open := 0.0
 var _kind := 0
@@ -10,53 +11,45 @@ var _next := 0.0
 var _a := 0.0
 var _k := 0
 var _spot := Vector3.ZERO
-func _init() -> void: title = "OBELISK"; max_hp = 210.0; radius = 1.5; flying = true; speed = 7.0; touch_damage = 0.0; credits = 11; color = Color(1.0, 0.1, 0.75); second = Color(.3, .9, 1); knock_resist = .95; poise = 9.0; spawn_time = 1.0
+func _init() -> void: title = "TOTEM"; max_hp = 210.0; radius = 1.7; flying = true; speed = 6.0; touch_damage = 0.0; credits = 11; color = Color(1, .6, .2); second = Color(.3, .9, 1); knock_resist = .95; poise = 9.0; spawn_time = 1.0
 func build() -> void:
-	_kind = randi() % 3; core = pivot(model)
-	part(core, Kit.made("obelisk_core", func(k: Kit):
-		k.paint(1, 0); k.gem(Vector3.ZERO, Vector3(.5, 1.3, .5), 4); k.paint(0, 1); k.loft([[Vector3(0, 3.1, 0), 0, 0], [Vector3(0, 2.0, 0), .34, .34], [Vector3(0, 1.35, 0), .22, .22]], 4, .5, Vector3.BACK); k.loft([[Vector3(0, -3.6, 0), 0, 0], [Vector3(0, -2.0, 0), .34, .34], [Vector3(0, -1.35, 0), .22, .22]], 4, .5, Vector3.BACK)))
-	halo(core, Vector3.ZERO, 4.2)
-	for i in 4:
-		var a := pivot(model); a.rotation.y = i * PI / 2; var b := pivot(a); slabs.append(b)
-		part(b, Kit.made("obelisk_slab", func(k: Kit):
-			k.paint(0, 1.2); k.plate([Vector2(-.5, 2.3), Vector2(0, 2.9), Vector2(.5, 2.3), Vector2(.85, -.2), Vector2(.5, -2.5), Vector2(0, -3.1), Vector2(-.5, -2.5), Vector2(-.85, -.2)], .3, .22, Transform3D(Basis(), Vector3(0, 0, -.72)))
-			k.paint(1, 0)                         # runes
-			for j in 5: var y := 1.7 - j * .8; var w: float = [.16, .3, .12, .26, .18][j]; k.loft([[Vector3(-w, y, -.9), .035, .05], [Vector3(w, y - (.18 if j % 2 else 0.0), -.9), .035, .05]], 4); k.loft([[Vector3(w * .5, y + .05, -.9), .03, .04], [Vector3(w * .2, y - .38, -.9), .03, .04]], 4)))
+	_kind = randi() % 3
 	for i in 3:
-		var r := pivot(model, Vector3(0, [1.7, 0.0, -1.8][i], 0)); rings.append(r); part(r, Kit.made("obelisk_ring%d" % i, func(k: Kit):
-			var q: float = [1.7, 2.3, 1.5][i]; k.paint(0, 1.4); for j in 3: k.arc(q, .09, .13, j * TAU / 3, j * TAU / 3 + 1.6, 9)
-			k.paint(1, 0); for j in 3: k.gem(Vector3(cos(j * TAU / 3 + 1.85), 0, sin(j * TAU / 3 + 1.85)) * q, Vector3(.1, .2, .1), 4)))
+		var c: Color = PAINT[i]; var f := pivot(model, Vector3(0, 2.0 - i * 2.0, 0)); faces.append(f); part(f, Kit.painted("totem_face%d" % i, func(k: Kit):
+			k.ink(WOOD); k.drum(Vector3.ZERO, 1.25, 1.9, 10, Basis(Vector3.RIGHT, PI / 2)); k.ink(c); k.box(Vector3(0, .62, -1.05), Vector3(2.0, .32, .5), .2); k.ink(WOOD.darkened(.45)); k.box(Vector3(0, -.45, -1.1), Vector3(1.35, .7, .25), .15); k.ink(WOOD.lightened(.12)); k.box(Vector3(0, .1, -1.3), Vector3(.36, .75, .42), .25, Basis(), .6)
+			k.ink(c.lightened(.2)); k.arc(1.29, .05, .07, 0, TAU, 20, Transform3D(Basis(), Vector3(0, .92, 0))); k.arc(1.29, .05, .07, 0, TAU, 20, Transform3D(Basis(), Vector3(0, -.92, 0))); k.ink(Color("fff3da")); for q in 5: k.box(Vector3(-.5 + q * .25, -.2, -1.25), Vector3(.17, .22, .12), .2)
+			k.mirror = true; k.ink(Color("fff3da")); k.drum(Vector3(.55, .25, -1.12), .3, .2, 14); k.ink(c, false, false, 1.0); k.drum(Vector3(.55, .25, -1.24), .17, .06, 12); k.ink(c); k.blade([Vector3(1.05, .2, -.2), Vector3(1.75, .55 - i * .35, 0), Vector3(2.35, .75 - i * .75, .1)], .4, .25, Vector3.BACK, 1.0); k.ink(Color("fff3da")); k.box(Vector3(.98, -.05, -.85), Vector3(.1, .5, .08), .2, Basis(Vector3.UP, -.7))))
+		var j := pivot(f, Vector3(0, -.35, -1.0)); jaws.append(j); part(j, Kit.painted("totem_jaw%d" % i, func(k: Kit): k.ink(c.darkened(.15)); k.box(Vector3(0, -.25, -.25), Vector3(1.5, .4, .55), .2); k.ink(Color("fff3da")); for q in 4: k.box(Vector3(-.42 + q * .28, .02, -.4), Vector3(.18, .2, .12), .2)))
+	part(faces[0], Kit.painted("totem_crown", func(k: Kit): for i in 7: var a := (i - 3) * .38; k.ink(PAINT[i % 3]); k.blade([Vector3(sin(a) * .5, .9, 0), Vector3(sin(a) * 1.2, .9 + cos(a) * 1.1, .05), Vector3(sin(a) * 1.5, .9 + cos(a) * 2.0, .2)], .24, .15, Vector3.BACK, .8)))
 func ai(delta: float) -> void:
 	_cool -= delta; var d := to_player(); var l := d.length()
 	match state:
 		"move":
-			if _spot == Vector3.ZERO or center().distance_to(_spot) < 3.0: _spot = orbit(24.0, randf_range(3.0, 8.0), randf_range(.5, 1.4))
+			if _spot == Vector3.ZERO or center().distance_to(_spot) < 3.0: _spot = orbit(24.0, randf_range(3.0, 6.0), randf_range(.5, 1.4))
 			fly(_spot, speed, delta, 10.0); guard = minf(guard, .45) if guard >= .45 else guard
-			if _cool <= 0.0 and l < 70.0 and can_attack(3.0): go("open"); Audio.play("enemy_charge", center(), .45)
+			if _cool <= 0.0 and l < 70.0 and can_attack(3.0): _kind = (_kind + 1) % 3; wind("open", SHOT, 1.0, .45)
 		"open":
-			fly(center(), 1.0, delta); heat(minf(1.0, st / .9)); if guard > .44: guard = 1.0
-			if st > .95: go("fire"); _next = 0.0; _k = 0; _a = randf() * TAU; _kind = (_kind + 1) % 3
+			fly(center(), 1.0, delta); if guard > .44: guard = 1.0
+			if st > due: go("fire"); _next = 0.0; _k = 0; _a = randf() * TAU
 		"fire":
-			fly(center(), 1.0, delta); heat(.6); _next -= delta; var b := flat(d).normalized(); var slope := clampf(d.dot(Game.up) / maxf(flat(d).length(), 4.0), -1.2, 1.2); var c := center()
+			fly(center(), 1.0, delta); heat(.25); _next -= delta; var b := flat(d).normalized(); var c: Vector3 = faces[_kind].global_position; var to := pc - c; var slope := clampf(to.dot(Game.up) / maxf(flat(to).length(), 4.0), -1.2, 1.2); var col: Color = PAINT[_kind]
 			while _next <= 0.0:
 				_k += 1
 				match _kind:
 					0:                                # three turning arms
-						_next += .085; _a += .17
-						for i in 3: _one(c, b, _a + i * TAU / 3, slope, 17.0, color if i else second)
+						_next += .095; _a += .17
+						for i in 3: _one(c, b, _a + i * TAU / 3, slope, 16.0, col)
 					1:                                # full rings with a gap that wanders
-						_next += .62; _a += .35; var n := 26
-						for i in n: if absf(angle_difference(i * TAU / n, sin(_k * .9) * .7)) > .28: _one(c, b, i * TAU / n, slope, 15.0, color)
-					2:                                # a fan that sweeps over you and back, and a fast spear to the middle
-						_next += .11; var w := sin(_k * .23) * .9
-						for i in 2: _one(c, b, w + (i - .5) * .55, slope, 24.0, color)
-						if _k % 9 == 0: var s := red(shoot_at(lead(34.0, .6), 34.0, 12.0)); s.size = 1.6
+						_next += .7; _a += .35; var n := 24
+						for i in n: if absf(angle_difference(i * TAU / n, sin(_k * .9) * .7)) > .3: _one(c, b, i * TAU / n, slope, 14.0, col)
+					2:                                # a fan that sweeps over you and back
+						_next += .12; var w := sin(_k * .23) * .9
+						for i in 2: _one(c, b, w + (i - .5) * .55, slope, 22.0, col)
 				if _k % 4 == 0: Audio.play("enemy_shoot", c, 1.2, -8.0)
-			if st > 4.2: _cool = randf_range(1.8, 2.8); _spot = Vector3.ZERO; go("move"); guard = .45 if guard >= 1.0 else guard
+			if st > 3.8: _cool = randf_range(1.8, 2.8); _spot = Vector3.ZERO; go("move"); guard = .45 if guard >= 1.0 else guard
 func _one(c: Vector3, b: Vector3, a: float, slope: float, sp: float, col: Color) -> void:
-	var dir := b.rotated(Game.up, a); var s := shoot_at(c + dir + Game.up * slope * cos(a), sp, 8.0, c + dir * .9); s.color = col; s.size = 1.35; s.life = 4.5; s.trail = false
+	var dir := b.rotated(Game.up, a); var s := shoot_at(c + dir + Game.up * slope * cos(a), sp, 8.0, c + dir * 1.5); s.color = col; s.size = 1.45; s.life = 4.5; s.trail = false
 func pose(delta: float) -> void:
-	_open = lerpf(_open, 1.0 if state in ["open", "fire"] else 0.0, 1.0 - exp(-delta * 6.0)); model.rotation.y += delta * (.35 + _open * .9)
-	for s in slabs: s.position.z = -_open * 1.15; s.rotation.x = -_open * .16
-	for i in 3: rings[i].rotation.y += delta * (1.0 + _open * 5.0) * (1 if i % 2 else -1); rings[i].rotation.x = sin(age * .9 + i) * .14 * (1.0 + _open); rings[i].scale = Vector3.ONE * (1.0 + _open * .3)
-	core.position.y = sin(age * 1.4) * .15; core.scale = Vector3.ONE * (1.0 + _open * .25 + (sin(age * 30.0) * .04 if _open > .5 else 0.0))
+	var on := state in ["open", "fire"]; var k := 1.0 - exp(-delta * 7.0); _open = lerpf(_open, 1.0 if on else 0.0, k); var d := flat(to_player()); var yaw := atan2(-d.x, -d.z) if d.length() > .5 and P else 0.0; model.rotation.x = 0.0; model.position.y = sin(age * 1.4) * .15
+	for i in 3:
+		var mine := i == _kind; faces[i].rotation.y = lerp_angle(faces[i].rotation.y, yaw - model.rotation.y, k) if mine or not on else faces[i].rotation.y + delta * 5.0 * (1 if i % 2 else -1); faces[i].position = faces[i].position.lerp(Vector3(0, 2.0 - i * 2.0, 0) + (Vector3(-sin(yaw), 0, -cos(yaw)) * .5 if mine and on else Vector3.ZERO), k); faces[i].scale = Vector3.ONE * (1.0 + (_open * .15 if mine else 0.0)); jaws[i].position.y = lerpf(jaws[i].position.y, -.35 - (.55 if mine and on else 0.0), k)

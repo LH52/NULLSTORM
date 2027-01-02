@@ -189,7 +189,7 @@ func begin_shift(p: int) -> float:
 		after(.9, func(): _settle(); size_goal = 16.0; Audio.play("boss_roar", at); Audio.play("glass"); FX.shake(1.0); FX.glitch(1.0, .5); FX.ring(at, color, 120, 1.2, Vector3.BACK); atk_mirror.call_deferred())
 		speed_mult = 1.05; return 3.4
 	for e in Game.enemies.duplicate(): if is_instance_valid(e) and e != self: e.die()
-	Swarm.clear(); _add_t = 1e9; Events.announce.emit("RISE", "INTO THE EYE", Color.WHITE); rising = true; floor_y = RAFT; raft_mesh.show(); tunnel.show(); raft.position.y = RAFT - 1; raft_mesh.scale = Vector3.ONE * .05; create_tween().tween_property(raft_mesh, "scale", Vector3.ONE, 2.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_add_t = 1e9; Events.announce.emit("RISE", "INTO THE EYE", Color.WHITE); rising = true; floor_y = RAFT; raft_mesh.show(); tunnel.show(); raft.position.y = RAFT - 1; raft_mesh.scale = Vector3.ONE * .05; create_tween().tween_property(raft_mesh, "scale", Vector3.ONE, 2.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	create_tween().tween_method(func(x: float): m_tun.set_shader_parameter("fade", x), 1.0, 0.0, 2.6); goal = Vector3(0, RAFT + 62, 0); pace = 1.6; size_goal = 17.0; Audio.play("gravity_flip"); Audio.play("collapse"); FX.shake(1.0)
 	after(3.4, func(): open_goal = 1.3; Audio.play("boss_eye", at); Audio.play("boss_roar", at); FX.shake(.9); FX.glitch(.8, .5)); m_tun.set_shader_parameter("rage", .6); speed_mult = 1.15; return 5.0
 func _rise(delta: float) -> void:                   # the throat rushes past; who falls is thrown back up

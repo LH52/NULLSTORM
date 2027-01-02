@@ -19,7 +19,6 @@ func setup() -> void:
 		if h.crit: _crit = 1.0
 		if h.weak: _weak = 1.0)
 	Events.enemy_killed.connect(func(_e, h): if h == null or h.source != "world": _kill = 1.0)
-	Events.mite_killed.connect(func(_p, _h): _hit = 1.0; _kill = maxf(_kill, 0.45))
 	Events.weapon_fired.connect(func(_w, alt): _bloom = minf(_bloom + (0.35 if not alt else 0.7), 1.0))
 	Events.player_hurt.connect(func(a, from): _hurts.append([from, 0.0, clampf(a / 20.0, 0.5, 1.5)]); if _hurts.size() > 6: _hurts.pop_front())
 func reset() -> void: _hurts.clear()
@@ -59,6 +58,7 @@ func _draw() -> void:
 			var hc: Color = UiKit.ICE.lerp(Color(1, 0.6, 0.1), smoothstep(0.35, 0.75, w.heat)).lerp(UiKit.RED, smoothstep(0.75, 1.0, w.heat)); if w.overheated and fmod(t, 0.2) < 0.1: hc = Color.WHITE
 			draw_arc(c, 46, -0.9, 0.9, 24, UiKit.a(hc, 0.16), 4.0, true); draw_arc(c, 46, 0.9 - 1.8 * minf(w.heat, 1), 0.9, 24, UiKit.a(hc, 0.9), 4.0, true)
 			if w.overheated: UiKit.label(self, c + Vector2(0, 84), "OVERHEATED", 14, hc, UiKit.C)
+		var hi := w.hint(); if hi: UiKit.label(self, c + Vector2(0, 112), hi[0], 15, UiKit.a(hi[1], .85), UiKit.C)
 		var ch = w.get("charge")
 		if ch is float and ch > 0.02: draw_arc(c, 46, PI - 0.9, PI + 0.9, 24, UiKit.a(w.color, 0.16), 4.0, true); draw_arc(c, 46, PI - 0.9, PI - 0.9 + 1.8 * minf(ch, 1.0), 24, w.color.lightened(0.3 if ch < 1.0 else 0.8), 4.0, true)
 	if _hook > 0.02:                                                   # grapple possible: small green claws
@@ -80,8 +80,15 @@ func _damage(q: Player, c: Vector2) -> void:
 		for i in 13: pts.append(c + Vector2.from_angle(a + wide - 2 * wide * i / 12.0) * rad)
 		draw_colored_polygon(pts, UiKit.a(col, 0.75))
 func _arrows(q: Player, c: Vector2) -> void:
-	if Game.enemies.size() > 5 or Game.enemies.is_empty(): return
-	var cam := q.camera; var inside := Rect2(Vector2.ZERO, size).grow(-90)
+	if Game.enemies.is_empty(): return
+	var cam := q.camera; var inside := Rect2(Vector2.ZERO, size).grow(-90); var few := Game.enemies.size() <= 5
+	for e in Game.enemies:                         # somebody you do not see is about to attack
+		if not is_instance_valid(e) or e.dead or not e is Foe or not e.winding() or e.tell_kind == Foe.HELP: continue
+		var pos: Vector3 = e.center(); var back := cam.is_position_behind(pos)
+		if not back and inside.grow(60).has_point(cam.unproject_position(pos)): continue
+		var l := cam.global_transform.affine_inverse() * pos; var v := Vector2(l.x, -l.y * .6 + (l.z * .5 if back else 0.0)); v = v.normalized() if v.length() > .01 else Vector2.DOWN; var o := v.orthogonal(); var k: float = clampf(e.st / e.due, 0.0, 1.0); var col: Color = Foe.WARN[e.tell_kind]; var at := c + Vector2(v.x * size.y * .42, v.y * size.y * .32); var z := 20.0 + 14.0 * k
+		UiKit.fill(self, PackedVector2Array([at + v * z, at + o * z - v * z * .6, at - v * z * .15, at - o * z - v * z * .6]), UiKit.a(col, .55 + .45 * k)); UiKit.label(self, at - v * 44 + Vector2(0, 10), ["PUNCH", "DODGE", "SHOT", ""][e.tell_kind], 17, col, UiKit.C)
+	if not few: return
 	for e in Game.enemies:
 		if not is_instance_valid(e) or e.dead or e.is_boss: continue
 		var pos: Vector3 = e.center(); var back := cam.is_position_behind(pos); var s := cam.unproject_position(pos) if not back else Vector2.ZERO

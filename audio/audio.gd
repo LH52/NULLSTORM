@@ -348,7 +348,7 @@ func _on_beat(b: int) -> void:
 # ------------------------------------------------ what the game tells us
 const PENTA := [0, 3, 5, 7, 10]
 func _connect() -> void:
-	Events.hit_landed.connect(_hit); Events.enemy_killed.connect(_killed); Events.mite_killed.connect(func(_p, _h): _tone(-6.0))
+	Events.hit_landed.connect(_hit); Events.enemy_killed.connect(_killed);
 	Events.focus_changed.connect(func(on: bool): _focus = on)
 	Events.style_changed.connect(func(r: int, _v: float):
 		if r > _rank and Game.playing(): play("rank_up", null, key_pitch() * (1.0 + r * 0.03)); stinger("rank_up")

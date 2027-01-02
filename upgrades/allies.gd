@@ -1,5 +1,5 @@
 class_name UpAllies extends Node3D
-## Everything that fights for the player: pet mites, risen ghosts, drones. Also draws the clones and moons.
+## Everything that fights for the player: pet stars, risen ghosts, drones. Also draws the clones and moons.
 class Ally:
 	var kind := ""
 	var pos := Vector3.ZERO

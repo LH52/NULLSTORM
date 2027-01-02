@@ -71,9 +71,11 @@ func _tile(b: UiButton, id: String) -> void:
 	var c := _color(id); var has := _has(id); var eq := _equipped(id); var r := Rect2(Vector2.ZERO, b.size); var s := UiKit.shape(r, 20); var lift := b.h * 6.0; var info := _info(id); var dim := 1.0 if has else 0.45
 	UiKit.fill(b, s, c.darkened(0.55).lerp(UiKit.INK, 0.6 - 0.35 * b.h) * Color(1, 1, 1, 0.92), Color(0.015, 0.008, 0.045, 0.92)); UiKit.outline(b, s, UiKit.a(c, (0.3 if has else 0.15) + 0.7 * maxf(b.h, 1.0 if eq else 0.0)), 2.0 + (1.5 if eq else 0.0))
 	if b.push > 0.02: UiKit.fill(b, s, UiKit.a(Color.WHITE, b.push * 0.4))
-	var q := minf(r.size.y - 94.0, 104.0); UiIcons.draw(b, _icon(id), Rect2((r.size.x - q) / 2, (r.size.y - 60 - q) / 2 - lift + 2, q, q), UiKit.a(c.lightened(0.35), dim), [], 0.95)
-	var ti: String = info.get("title", id); UiKit.text(b, Vector2(r.size.x / 2, r.size.y - 48), ti, UiKit.fit(ti, r.size.x - 36, 23), UiKit.a(UiKit.ICE, 0.55 + 0.45 * maxf(b.h, dim)), UiKit.BOLD, UiKit.C)
-	var fy := r.size.y - 20
+	var q := minf(r.size.y - 94.0, 104.0)
+	if tab == 1: UiIcons.draw(b, _icon(id), Rect2(4, 4 - lift, r.size.x - 8, r.size.y - 58), UiKit.a(c, dim))
+	else: UiIcons.draw(b, _icon(id), Rect2((r.size.x - q) / 2, (r.size.y - 60 - q) / 2 - lift + 2, q, q), UiKit.a(c.lightened(0.35), dim), [], 0.95)
+	var ti: String = info.get("title", id); UiKit.text(b, Vector2(r.size.x / 2, r.size.y - (42 if tab == 1 else 48)), ti, UiKit.fit(ti, r.size.x - 36, 23), UiKit.a(UiKit.ICE, 0.55 + 0.45 * maxf(b.h, dim)), UiKit.BOLD, UiKit.C)
+	var fy := r.size.y - (16 if tab == 1 else 20)
 	if tab == 2:
 		var n: int = _power.level(id); var mx: int = info.max
 		for i in mx:
@@ -87,13 +89,16 @@ func _draw() -> void:
 	UiKit.dust(self, Vector2(xr, 124), Save.meta.stardust, 38, UiKit.GOLD.lerp(Color.WHITE, _pop), UiKit.R); UiKit.label(self, Vector2(xr, 156), "STARDUST", 13, UiKit.DIM, UiKit.R)
 	if look == "": return
 	var d := _info(look); var c := _color(look); var r := Rect2(xr - 616, 216, 616, size.y - 216 - 226); UiKit.panel(self, r, c, 1.0, 26); var px := r.position.x + 36 + (1 - _show) * 24; var w := r.size.x - 72; var y := r.position.y; var al := _show
-	UiIcons.draw(self, _icon(look), Rect2(r.end.x - 190, r.end.y - 190, 160, 160), UiKit.a(c, 0.3 * al)); var ti: String = d.get("title", look)
+	if tab != 1: UiIcons.draw(self, _icon(look), Rect2(r.end.x - 190, r.end.y - 190, 160, 160), UiKit.a(c, 0.6 * al))
+	var ti: String = d.get("title", look)
 	UiKit.text(self, Vector2(px, y + 74), ti, UiKit.fit(ti, w, 42, UiKit.ITALIC), UiKit.a(UiKit.ICE, al), UiKit.ITALIC); y += 96
 	y += UiKit.para(self, Vector2(px, y), d.get("text", ""), w, 24, UiKit.a(UiKit.ICE, al)) + 20
 	if d.has("alt"): draw_line(Vector2(px, y), Vector2(px + w, y), UiKit.a(c, 0.25), 1.5); y += 18; UiKit.key(self, Vector2(px, y), Controls.label("alt"), 30, c); y += UiKit.para(self, Vector2(px + 76, y), d.alt, w - 76, 21, UiKit.a(UiKit.DIM, al)) + 20
 	for p: String in d.get("perks", []):
 		var bad := p.begins_with("-") or p.contains("less") or p.contains("faster") and p.contains("heat"); UiKit.fill(self, UiKit.diamond(Vector2(px + 8, y + 15), 6), UiKit.RED if bad else c); y += UiKit.para(self, Vector2(px + 30, y), p, w - 30, 21, UiKit.a(UiKit.ICE if not bad else Color(1, 0.65, 0.65), al)) + 10
 	if d.has("evolve_title"): draw_line(Vector2(px, y), Vector2(px + w, y), UiKit.a(c, 0.25), 1.5); UiKit.label(self, Vector2(px, y + 34), "EVOLVES AT LEVEL 5: " + d.evolve_title, 15, UiKit.GOLD, UiKit.L, 0.06)
+	if tab == 1:                          # the weapon, as large as the text leaves room for
+		var top := y + 50.0; var room := Rect2(px - 20, top, w + 40, r.end.y - 62 - top); if room.size.y > 90: UiIcons.draw(self, _icon(look), room, UiKit.a(c, al))
 	# what a press does
 	var fy := r.end.y - 34.0; var cost := _price(look)
 	if tab < 2 and _equipped(look): UiIcons.draw(self, "check", Rect2(px, fy - 22, 26, 26), c); UiKit.label(self, Vector2(px + 40, fy), "EQUIPPED", 20, c.lightened(0.3))

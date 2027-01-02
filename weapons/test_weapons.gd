@@ -93,9 +93,7 @@ func _dps(ids: Array) -> void:
 				if mode == 3:
 					for i in list.size(): if not is_instance_valid(list[i]) or list[i].dead: list[i] = dummy(Vector3(randf_range(-10, 10), 0, randf_range(-8, 20 - dist)), false)
 				# charge weapons need to let go
-				if id == "rail": hold = not (w.charge >= 1.0)
-				elif id == "swarm": hold = w.charge < .98
-				elif id == "sun" and mode == 1: hold = w.heat < .9
+				if id == "sun" and mode == 1: hold = w.heat < .9
 				else: hold = true
 				press("fire", hold)
 				if mode == 1 or mode == 3: _use_alt(id, w)
@@ -107,7 +105,7 @@ func _dps(ids: Array) -> void:
 var _ah := 0.0
 func _use_alt(id: String, w: Weapon) -> void:
 	_ah -= get_physics_process_delta_time()
-	if w.alt_cool <= 0.0 and _ah <= 0.0: press("alt", true); _ah = {"saw": 2.0, "blade": 1.0, "swarm": 1.2}.get(id, .1) + .3
+	if w.alt_cool <= 0.0 and _ah <= 0.0: press("alt", true); _ah = {"blade": 1.0, "rail": .9}.get(id, .1) + .3
 	elif _ah <= .3: press("alt", false)
 
 func _crash(ids: Array) -> void:

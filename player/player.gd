@@ -130,7 +130,7 @@ func _ready() -> void:
 	hp = stats.v("max_hp"); _max_hp = hp; dash_charges = stats.v("dashes"); _up = Game.up; _orient(); _p0 = global_position; _p1 = _p0
 	for a in BUFFER: _was[a] = Input.is_action_pressed(a)
 	stats.changed.connect(_stat_changed)
-	Events.enemy_killed.connect(_killed); Events.mite_killed.connect(_mite_killed); Events.hit_landed.connect(_hit_landed)
+	Events.enemy_killed.connect(_killed); Events.hit_landed.connect(_hit_landed)
 	Events.overdrive_started.connect(func(): dash_charges = stats.v("dashes"); focus = 1.0; view.pulse(1.0))
 func _exit_tree() -> void:
 	Game.unslow("focus")
@@ -200,6 +200,9 @@ func launch(v: Vector3) -> void:                 ## jump pads, explosions: sets 
 func impulse(v: Vector3) -> void:
 	velocity += v
 	if v.dot(_up) > 2.0: _leave_ground(0.1)
+func shove(d: Vector3) -> void:                    ## a body pushes us aside: walls still stop us, the camera glides after
+	if dead or hoisting: return
+	var p := global_position; move_and_collide(d); var got := global_position - p; _p0 += got; view.glide(-got)
 func recoil(kick: float) -> void: view.recoil(kick)
 func add_shake(offset: Vector3, rot: Vector3) -> void: view.add_shake(offset, rot)      ## camera space, call each frame: summed, then forgotten
 func teleport(x: Transform3D) -> void:
@@ -849,7 +852,6 @@ func _strike() -> void:
 		var h := Hit.make(base * (1.0 if n == 0 else 0.6), "melee", r.point if e == r.target else c, dir); h.knock = 30.0
 		Combat.damage(e, h, r.collider if e == r.target else null); FX.hit_spark(h.pos, -dir, h); at = h.pos; n += 1
 		if h.killed or (is_instance_valid(e) and e.get("dead") == true): killed = true
-	var mh := Hit.make(base, "melee", eye + dir * 1.8, dir); mh.knock = 20.0; n += Swarm.blast(eye + dir * 1.8, 2.8, mh)
 	_lunge_at = null
 	if n > 0:
 		Audio.play("punch_hit", null, randf_range(0.9, 1.05)); Game.hitstop(0.1 if killed else 0.055); FX.shake(0.45 if killed else 0.3); FX.ring(at, Color.WHITE, 2.5, 0.2, dir); view.punch_hit()
@@ -891,11 +893,6 @@ func _killed(e, h: Hit) -> void:
 	elif e.elite != "": _orbs(e.center(), 3, 6.0)
 	elif low and randf() < 0.35: _orbs(e.center(), 1, 8.0)
 	if src == "parry": gain_focus(0.1); _orbs(e.center(), 1, 6.0)
-func _mite_killed(pos: Vector3, h: Hit) -> void:
-	if dead: return
-	gain_focus(0.008)
-	if h and h.source == "melee": hp = minf(stats.v("max_hp"), hp + 1.0 * stats.v("heal_mult"))
-	elif hp < stats.v("max_hp") * 0.4 and randf() < 0.03: _orbs(pos, 1, 5.0)
 func _orbs(pos: Vector3, n: int, amount: float) -> void:
 	for i in n: Pickup.drop("health", pos, amount)
 func _hit_landed(_t, h: Hit) -> void:

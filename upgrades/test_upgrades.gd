@@ -36,7 +36,7 @@ func _start(ups: Dictionary, sector: int, core := "vanguard", weapon := "pulse")
 	for id in ups: for i in ups[id]: UpgradeDB.take(id)
 	Game.player.hp = Game.player.stats.v("max_hp"); Events.room_started.emit(sector, 0, "fight"); Events.wave_started.emit(1, 3)
 func _stop() -> void:
-	Shots.clear(); Swarm.clear(); FX.clear()
+	Shots.clear(); FX.clear()
 	Game.arena.free(); Game.arena = null; Game.player.free(); Game.player = null; Game.enemies.clear(); Game.state = Game.State.MENU; Style.reset()
 	await _frames(3)
 func _foes(k: int) -> void:
@@ -64,7 +64,6 @@ func _play(f: int) -> void:
 	if f % 25 == 7 and not p.dead and p.hp > 0.0: p.invuln = 0.0; p.hurt(12.0, c + Vector3.ONE, "TEST")
 	if f % 90 == 45: Style.charge = 1.0; Style.add(400.0); Style.overdrive()
 	if f % 20 == 0: for e in Game.enemies.slice(0, 6): if is_instance_valid(e) and not e.dead: e.shoot_at(c)
-	if f % 70 == 5: Swarm.spawn(Game.arena.spawn_point("ground"), 30)
 	if f % 8 == 0 and p.hp > 0.0 and f % 200 < 150: p.hp = p.stats.v("max_hp")
 func _sane(what: String) -> void:
 	var s := Game.player.stats
@@ -171,7 +170,7 @@ func _measure(ups: Dictionary, level: int, sector := -1) -> float:
 	for f in 700:
 		if f % 10 == 0:
 			while Game.enemies.size() < 14:
-				var e := EnemyDB.make(["husk", "lancer", "wisp"].pick_random()); var a := randf() * TAU; e.position = Game.player.global_position + Vector3(cos(a) * randf_range(8, 22), 1, sin(a) * randf_range(8, 22)); Game.arena.add_child(e); e.reset_physics_interpolation()
+				var e := EnemyDB.make(["husk", "lancer", "gargoyle"].pick_random()); var a := randf() * TAU; e.position = Game.player.global_position + Vector3(cos(a) * randf_range(8, 22), 1, sin(a) * randf_range(8, 22)); Game.arena.add_child(e); e.reset_physics_interpolation()
 		if f % 3 == 0: _play(int(f / 3.0))
 		await get_tree().physics_frame
 	var d := _real; await _stop(); return d

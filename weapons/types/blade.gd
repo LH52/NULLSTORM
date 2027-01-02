@@ -37,7 +37,7 @@ var marks: WpnMarks
 var fin := -1.0
 var fin_i := 0
 static var _meshes := {}
-func _init() -> void: damage = 32.0; rate = 2.9; heat_per_shot = 0.0; alt_time = 7.0; color2 = Color(.35, .6, 1)
+func _init() -> void: damage = 32.0; rate = 3.3; heat_per_shot = 0.0; alt_time = 7.0; color2 = Color(.35, .6, 1)
 func build() -> void:
 	var void_m := ShaderMaterial.new(); void_m.shader = _sh("blade", BLADE, true); void_m.set_shader_parameter("glow", color); mats.append(void_m)
 	var black := mat("hull", {"base": Color(.03, .02, .05), "edge": .6, "irid": .3}); var wrap := mat("hull", {"base": Color(.3, .04, .16), "edge": .4}); var gold := mat("hull", {"base": Color(.62, .5, .56), "gloss": 1.5, "edge": .8}); var gl := mat("glow", {"energy": 1.7}); var bl := mat("glow", {"glow": color2, "energy": 1.5}); var aura := mat("field", {"glow2": color2, "flow": 12.0, "rim": 1.0, "energy": .45, "fill": .02})
@@ -102,22 +102,26 @@ func _swing(i: int) -> void: cut = CUTS[i]; cut_t = 0.0; tip.position.z = -.7
 func _cut() -> void:
 	var heavy := step_i == 3; _swing(step_i); fired(false, .9 if heavy else .4, "blade_heavy" if heavy else "blade"); combo_t = .9; var m := 2.1 if heavy else 1.0
 	if heavy: cool *= 1.5
-	var f := player.aim_from(); var d := player.aim_dir(); var reach := (6.0 if heavy else 5.0) * area(); var hits := 0; var mid := f + d * reach * .5
+	var f := player.aim_from(); var d := player.aim_dir(); var reach := (8.0 if heavy else 6.5) * area(); var hits := 0; var mid := f + d * reach * .5
 	for e in near(f, reach):
 		var v: Vector3 = e.center() - f
 		if v.normalized().dot(d) < .35 and v.length() > e.radius + 1.0: continue
 		hits += 1; var h := make_hit(power() * m, e.center() - d * e.radius * .5, (d + player.camera.global_basis.x * -cut[1] * .6).normalized(), 9.0 * m, .8, "void"); Combat.damage(e, h); FX.hit_spark(h.pos, -d, h)
-	hits += Swarm.blast(mid, reach * .6, make_hit(power() * m, mid)); Shots.clear_enemy(mid, 2.6 * area())
+	Shots.clear_enemy(mid, 3.2 * area())
+	if hits == 0:                    # somebody just out of reach: step in
+		var c := in_cone(14.0, 17.0)
+		if c: player.impulse(flat_to(c[0]) * 12.0)
 	if hits: Game.hitstop(.05 if heavy else .025); FX.shake(.35 if heavy else .15); sfx("blade_hit", null, randf_range(.9, 1.1)); player.impulse(d * 1.5)
 	var n := shots()
-	for i in n: _crescent(spread_dir(0.0, i, n) if n > 1 else d, m, cut[0], 1.5 if heavy else 1.0)
+	for i in n: _crescent(spread_dir(0.0, i, n) if n > 1 else d, m, cut[0], 2.1 if heavy else 1.45)
 	if evolved: _tear(f + d * 4.5, d, cut[0], m)
 	step_i = (step_i + 1) % 4
+func flat_to(e) -> Vector3: var v: Vector3 = e.center() - player.center(); return (v - Game.up * v.dot(Game.up)).normalized()
 func _basis(d: Vector3, roll: float) -> Basis: return Basis.looking_at(d, player.camera.global_basis.y) * Basis(Vector3.BACK, deg_to_rad(roll))
 func _slash_mesh(o: WpnProp, size: float, col: Color) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = _sh("slash", SLASH, false); m.set_shader_parameter("glow", col); m.set_shader_parameter("vm", 1.0); o.mesh(_arc_mesh(1.0, 2.0, -80, 80, true), m, Vector3(0, 0, size), Vector3.ZERO, Vector3.ONE * size); return m
 func _crescent(d: Vector3, m: float, roll: float, size: float) -> void:
-	size *= area() * (1.4 if evolved else 1.0); var o := prop(player.aim_from() + d * 1.5, .75 * player.stats.v("duration"), _crescent_fly); o.global_basis = _basis(d, roll); o.vel = d * 52.0 * player.stats.v("shot_speed"); var mt := _slash_mesh(o, size, color if randf() < .6 else color.lerp(color2, .6))
+	size *= area() * (1.4 if evolved else 1.0); var o := prop(player.aim_from() + d * 1.5, .75 * player.stats.v("duration"), _crescent_fly); o.global_basis = _basis(d, roll); o.vel = d * 64.0 * player.stats.v("shot_speed"); var mt := _slash_mesh(o, size, color if randf() < .6 else color.lerp(color2, .6))
 	o.data = {"m": m, "seen": [], "w": 1.9 * size, "mat": mt, "bounce": int(player.stats.v("bounce"))}; o.reset_physics_interpolation()
 func _crescent_fly(o: WpnProp, dt: float) -> void:
 	if not is_instance_valid(player): o.end(); return
@@ -131,8 +135,7 @@ func _crescent_fly(o: WpnProp, dt: float) -> void:
 		var off: Vector3 = o.global_basis.x * k.w * s
 		for e in on_line(a + off, b + off, .5):
 			if e in k.seen: continue
-			k.seen.append(e); var h := make_hit(power() * .5 * k.m, e.center(), o.vel.normalized(), 5.0, .4, "void"); Combat.damage(e, h); FX.hit_spark(h.pos, -h.dir, h)
-		mites_on_line(a + off, b + off, .8, make_hit(power() * .8, b, o.vel.normalized()))
+			k.seen.append(e); var h := make_hit(power() * .8 * k.m, e.center(), o.vel.normalized(), 5.0, .4, "void"); Combat.damage(e, h); FX.hit_spark(h.pos, -h.dir, h)
 ## evolved: a wound in the world that closes half a second later, and cuts again
 func _tear(p: Vector3, d: Vector3, roll: float, m: float) -> void:
 	var o := prop(p, .55); var b := _basis(d, roll); var x := b.x * 4.5 * area(); var bm := WpnBeam.new(); o.add_child(bm); bm.line(p - x, p + x, color2, .5, null, .1)
@@ -142,8 +145,6 @@ func _tear(p: Vector3, d: Vector3, roll: float, m: float) -> void:
 		for i in 3: WpnBeam.burst(world(), p - x.rotated(d, i * 1.05), p + x.rotated(d, i * 1.05), color if i else Color.WHITE, .7, .22)
 		FX.distort(p, 4.0, .25); sfx("blade_tear", p)
 		for e in near(p, 4.2 * area()): Combat.damage(e, make_hit(power() * 1.1 * m, e.center(), d, -6.0, .3, "void"))
-		Swarm.blast(p, 4.2 * area(), make_hit(power() * m, p))
-
 # ---- dash strike ----
 func _start_lunge() -> void:
 	lunge = 0.0; dash_t = 0.0; lunge_from = player.center(); lunge_d = player.aim_dir(); cutset.clear(); _swing(2); fired(false, 1.0, "blade_dash"); player.invuln = maxf(player.invuln, .35); FX.shake(.25); FX.distort(player.center(), 3.0, .25)
@@ -153,11 +154,10 @@ func _lunge(delta: float) -> void:
 		if cutset.has(e): continue
 		cutset[e] = true; var h := make_hit(power() * 2.8, e.center(), lunge_d, 8.0, 1.0, "void"); Combat.damage(e, h); FX.hit_spark(h.pos, -lunge_d, h); Game.hitstop(.03)
 		if not alive(e) and cutset.size() <= 3: player.dash_charges = minf(player.dash_charges + 1.0, player.stats.v("dashes"))
-	Swarm.blast(a + lunge_d * 1.5, 2.8 * area(), make_hit(power() * 2.0, a, lunge_d)); Shots.clear_enemy(a, 2.5)
+	Shots.clear_enemy(a, 2.5)
 	if lunge > .2:
 		lunge = -1.0; player.launch(lunge_d * 24.0); var b := player.center(); WpnBeam.burst(world(), lunge_from, b, color, 1.1, .35); WpnBeam.burst(world(), lunge_from, b, color2, .5, .5, .4); cool = .12
 		if cutset.size() >= 2: Style.add(20.0 * cutset.size(), "DASH CUT x%d" % cutset.size())
-
 # ---- iaijutsu: runs in real time, because the world stands still ----
 func _iai() -> void: iai = 0.0; marked.clear(); alt_cool = alt_time; Game.slow("iai", .045); sfx("blade_alt"); FX.flash(color2, .2, .2); FX.distort(player.center(), 12.0, .4); charge = 0.0
 func _process(delta: float) -> void:

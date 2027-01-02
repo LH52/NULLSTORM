@@ -1,39 +1,40 @@
 extends Foe
-## Rift eel: a long flying worm that swims around you, spits from its sides, then dives straight through you. Parry the head, or shoot the glowing tail.
+## DRAGON: a long jade dragon with antlers and a red mane. Swims around you, breathes fireballs, then rears up, opens its jaws and dives through you. Punch the head, or shoot the glowing pearl on its tail.
+const JADE := Color("1fb58f"); const BELLY := Color("f2cf63"); const MANE := Color("e8452e"); const IVORY := Color("fbf1d5")
 const N := 13
 const GAP := 1.05
 var _seg: Array[Node3D] = []
-var _body: Array[StaticBody3D] = []
+var _hits: Array[StaticBody3D] = []
 var _path := PackedVector3Array()
 var jaw: Node3D
-var jaw2: Node3D
 var _cool := 2.5
 var _swim := 0.0
 var _vel := Vector3.FORWARD
 var _tell: MeshInstance3D
 var _spit := 0
-func _init() -> void: title = "RIFT EEL"; max_hp = 170.0; radius = 1.15; flying = true; speed = 19.0; touch_damage = 0.0; credits = 10; color = Color(0.0, 0.75, 1.0); second = Color(1, .3, .9); knock_resist = .8; poise = .45; spawn_time = 1.0
+var _n := 0
+func _init() -> void: title = "DRAGON"; max_hp = 170.0; radius = 1.35; flying = true; speed = 16.0; touch_damage = 0.0; credits = 10; color = Color(.2, 1, .7); second = Color(1, .6, .2); knock_resist = .8; poise = .45; spawn_time = 1.0
 func build() -> void:
 	custom = true; _vel = Vector3(randf() - .5, 0, randf() - .5).normalized() * speed
-	part(model, Kit.made("eel_head", func(k: Kit):
-		k.rails = 0b001001; k.loft([[Vector3(0, 0, .9), .5, .45], [Vector3(0, .1, .2), .75, .6], [Vector3(0, .15, -.5), .62, .42], [Vector3(0, .1, -1.3), .3, .16], [Vector3(0, .0, -1.7), .05, .04]], 6, .5)
-		k.mirror = true; k.blade([Vector3(.5, .3, .3), Vector3(1.2, .7, .8), Vector3(1.5, .7, 1.9)], .26, .2); k.blade([Vector3(.3, .5, .3), Vector3(.5, 1.1, .9), Vector3(.45, 1.3, 1.9)], .2, .2); k.paint(1, 0); k.gem(Vector3(.48, .25, -.55), Vector3(.09, .12, .28), 5, Vector3.RIGHT)))
-	halo(model, Vector3(0, .2, -.8), 2.6)
-	for s in [-1.0, 1.0]:
-		var j := pivot(model, Vector3(.35 * s, -.15, .1)); part(j, Kit.made("eel_jaw%d" % s, func(k: Kit): k.blade([Vector3(0, 0, 0), Vector3(.4 * s, -.15, -.9), Vector3(.1 * s, -.1, -2.0)], .2, .5); k.paint(1, 0); for i in 4: k.loft([[Vector3((.28 - i * .03) * s, -.1, -.6 - i * .3), .05, .05], [Vector3((.02 - i * .0) * s, -.1, -.75 - i * .3), 0, 0]], 4)))
-		if s < 0: jaw = j
-		else: jaw2 = j
+	part(model, Kit.painted("dragon_head", func(k: Kit):
+		k.ink(JADE, true); k.loft([[Vector3(0, .1, 1.1), .55, .55], [Vector3(0, .2, .5), .78, .72], [Vector3(0, .25, -.1), .72, .6], [Vector3(0, .15, -.8), .5, .36], [Vector3(0, .12, -1.5), .42, .28], [Vector3(0, .1, -1.85), .25, .18], [Vector3(0, .1, -1.95), 0, 0]], 14); k.ink(BELLY, true); k.orb(Vector3(0, .32, -1.65), Vector3(.28, .17, .24), 7, 10)
+		k.ink(MANE); for i in 13: var a := -1.9 + i * .317; var d := Vector3(sin(a), cos(a), 0); k.spike(Vector3(0, .15, .55) + d * .6, Vector3(0, .15, 1.5 + .25 * (i % 2)) + d * 1.25, .2, 5); k.mirror = true
+		k.ink(MANE); k.spike(Vector3(.4, .55, -.45), Vector3(.75, .85, .2), .14, 5); k.ink(Color(1, .9, .3), true, false, .9); k.orb(Vector3(.48, .48, -.45), Vector3(.18, .17, .2), 8, 10); k.ink(Color("100a0a"), true); k.orb(Vector3(.58, .48, -.56), Vector3(.06, .12, .06), 5, 7)
+		k.ink(IVORY, true); k.smooth = true; k.tube_(Vector3(.35, .75, .2), Vector3(.7, 1.45, .8), .12, .09); k.tube_(Vector3(.7, 1.45, .8), Vector3(.8, 1.9, 1.5), .09, .04); k.tube_(Vector3(.62, 1.3, .7), Vector3(1.1, 1.75, .6), .07, .03); k.ink(IVORY); for i in 5: k.spike(Vector3(.4 - i * .05, .02, -.75 - i * .25), Vector3(.38 - i * .05, -.3 - (.12 if i == 4 else 0.0), -.8 - i * .25), .07, 5)))
+	for q in 2: var c := Cord.make(self, Vector3(.35 - .7 * q, .1, -1.6), Vector3(.9 - 1.8 * q, .2, .6), 2.8, .05, 1.0, 0.0); c.wave = .3
+	jaw = pivot(model, Vector3(0, -.1, .1)); part(jaw, Kit.painted("dragon_jaw", func(k: Kit): k.ink(BELLY, true); k.loft([[Vector3(0, -.1, .2), .5, .22], [Vector3(0, -.12, -.6), .42, .18], [Vector3(0, -.08, -1.4), .28, .12], [Vector3(0, -.05, -1.75), 0, 0]], 12); k.ink(Color("c42f45"), true); k.orb(Vector3(0, .06, -.8), Vector3(.22, .07, .65), 6, 9); k.ink(MANE); k.spike(Vector3(0, -.2, -1.0), Vector3(0, -.9, -.9), .16, 5); k.mirror = true; k.ink(IVORY); for i in 4: k.spike(Vector3(.33 - i * .05, .0, -.75 - i * .22), Vector3(.32 - i * .05, .28, -.8 - i * .22), .06, 5)))
 	for i in N:
-		var tail := i == N - 1; var f := 1.0 - pow(float(i) / N, 1.8) * .72; var n := pivot(self); n.top_level = true; n.scale = Vector3.ONE * .01; _seg.append(n)
-		part(n, Kit.made("eel_tail" if tail else "eel_seg%d" % (i % 3), func(k: Kit):
-			if tail: k.paint(1, 0, 1, 1); k.gem(Vector3(0, 0, .3), Vector3(.75, .9, .75), 6, Vector3.BACK); k.paint(0, 1.5); k.mirror = true; k.blade([Vector3(.2, 0, .4), Vector3(1.4, 0, 1.2), Vector3(1.9, 0, 2.8)], .5, .12); k.mirror = false; k.blade([Vector3(0, .2, .4), Vector3(0, 1.2, 1.2), Vector3(0, 1.5, 2.6)], .4, .12, Vector3.RIGHT)
+		var tail := i == N - 1; var f := 1.0 - pow(float(i) / N, 1.8) * .62; var n := pivot(self); n.top_level = true; n.scale = Vector3.ONE * .01; _seg.append(n)
+		part(n, Kit.painted("dragon_tail" if tail else "dragon_seg%d" % (1 if i in [2, 8] else 0), func(k: Kit):
+			if tail: k.ink(Color(1, .75, .3), true, false, 1.0); k.orb(Vector3(0, 0, .5), Vector3(.75, .75, .75), 9, 13); k.ink(MANE); for q in 9: var a := q * TAU / 9; k.spike(Vector3(cos(a) * .4, sin(a) * .4, .7), Vector3(cos(a) * 1.3, sin(a) * 1.3, 2.3), .26, 4)
 			else:
-				k.rails = 0b00100100; k.loft([[Vector3(0, 0, -.5), .36, .34], [Vector3(0, .05, -.2), .68, .62], [Vector3(0, 0, .45), .46, .42]], 8, .5); k.paint(1, 0); k.loft([[Vector3(0, 0, -.62), .34, .34], [Vector3(0, 0, -.45), .34, .34]], 8, .5); k.paint(0, 1.2); k.blade([Vector3(0, .5, -.25), Vector3(0, 1.0, .1), Vector3(0, 1.15, .7)], .2, .2, Vector3.RIGHT)
-				if i % 3 == 0: k.mirror = true; k.blade([Vector3(.5, 0, -.2), Vector3(1.3, .15, .2), Vector3(1.7, .0, 1.1)], .28, .15)))
+				k.ink(JADE, true); k.loft([[Vector3(0, 0, -.85), .0, .0], [Vector3(0, 0, -.7), .62, .6], [Vector3(0, .02, -.1), .74, .7], [Vector3(0, 0, .55), .6, .58], [Vector3(0, 0, .7), .0, .0]], 13); k.ink(BELLY, true); k.orb(Vector3(0, -.3, -.05), Vector3(.52, .47, .6), 7, 11); k.ink(JADE.lightened(.25)); for q in 5: var a := (q - 2) * .55; k.spike(Vector3(sin(a) * .66, cos(a) * .62, -.2), Vector3(sin(a) * .8, cos(a) * .76, .35), .16, 3)
+				k.ink(MANE); k.blade([Vector3(0, .62, -.35), Vector3(0, 1.15, .05), Vector3(0, 1.25, .7)], .3, .2, Vector3.RIGHT)
+				if i in [2, 8]: k.mirror = true; k.ink(JADE, true); k.tube_(Vector3(.55, -.25, 0), Vector3(1.15, -.55, .35), .24, .16); k.tube_(Vector3(1.15, -.55, .35), Vector3(1.2, -1.15, -.1), .15, .11); k.ink(IVORY); for q in 3: k.spike(Vector3(1.2 + (q - 1) * .1, -1.2, -.15), Vector3(1.2 + (q - 1) * .2, -1.45, -.5), .07, 4)))
 		n.set_meta("f", 1.0 if tail else f)
 		if i % 2 == 0 or tail:       # the body can be hit too, less than the head; the tail more
-			var b := StaticBody3D.new(); b.collision_layer = 4; b.collision_mask = 0; var c := CollisionShape3D.new(); var s := SphereShape3D.new(); s.radius = 1.0 if tail else .95 * f; c.shape = s; b.add_child(c); b.set_meta("hurt", self); b.set_meta("weak", 2.2 if tail else .6); b.top_level = true; add_child(b); _body.append(b); b.set_meta("i", i)
-	halo(_seg[N - 1], Vector3(0, 0, .3), 2.6, second); _tell = beam(color, .6)
+			var b := StaticBody3D.new(); b.collision_layer = 4; b.collision_mask = 0; var c := CollisionShape3D.new(); var s := SphereShape3D.new(); s.radius = 1.0 if tail else .95 * f; c.shape = s; b.add_child(c); b.set_meta("hurt", self); b.set_meta("weak", 2.2 if tail else .6); b.top_level = true; add_child(b); _hits.append(b); b.set_meta("i", i)
+	_tell = beam(color, .6)
 	_path.resize(N * 4 + 4)
 	for i in _path.size(): _path[i] = global_position - _vel.normalized() * i * GAP * .25
 func ai(delta: float) -> void:
@@ -41,18 +42,20 @@ func ai(delta: float) -> void:
 	match state:
 		"move":
 			_swim += delta; var t := orbit(21.0, 9.0 + sin(_swim * .9 + _slot) * 6.0, .8); want = (t - center()).normalized(); want += Game.up.cross(want).normalized() * sin(_swim * 3.0) * .45
-			if _cool <= 0.0 and l < 55.0 and can_attack(2.0): go("spit" if _spit % 2 == 0 else "coil"); _spit += 1; if state == "coil": Audio.play("enemy_charge", center(), .8)
-		"spit":                          # broadside, one pair of orbs after another along the body
-			want = (orbit(18.0, 6.0, 1.1) - center()).normalized(); sp *= .8; var i := int(st / .11)
-			heat(.6)
-			if i < N - 1 and i != int((st - delta) / .11):
-				var p := _seg[i].global_position; var s := shoot_at(pc + pv * .35, 21.0, 8.0, p); s.size = 1.4; if i % 3 == 0: Audio.play("enemy_shoot", p, 1.1, -4.0)
-			if st > 1.6: _cool = randf_range(1.6, 2.6); go("move")
+			if _cool <= 0.0 and l < 55.0 and can_attack(2.0):
+				_spit += 1
+				if _spit % 2: wind("breath", SHOT, .8, .7); _n = 0
+				else: wind("coil", PARRY, .85, .6)
+		"breath":                        # comes closer with its mouth open, six balls of fire one after the other
+			want = d.normalized(); sp = 5.0; turn = 5.0
+			if st > due and due > 0.0 and st > due + _n * .2:
+				_n += 1; var p := center() + model.global_basis.z.normalized() * -2.2; var s := shoot_at(pc + pv * .3, 23.0, 9.0, p); s.look = "orb"; s.size = 2.2; s.radius = .5; s.color = Color(1, .5, .1); Audio.play("enemy_shoot", p, .7); FX.muzzle(p, s.color, s.vel.normalized())
+				if _n >= 6: _cool = randf_range(1.8, 2.8); go("move")
 		"coil":                          # stops, rears up, opens its jaws
-			want = d.normalized(); sp = 4.0; turn = 7.0; heat(minf(1.0, st / .7)); aim_beam(_tell, center(), center() + _vel.normalized() * minf(l + 12.0, 60.0), .05 + st * .1, .8)
-			if st > .75: _tell.visible = false; go("dive"); parry_open = true; heat(1.0); _vel = (pc + pv * clampf(l / 50.0, .1, .6) - center()).normalized() * 50.0; Audio.play("enemy_leap", center(), .6)
+			want = d.normalized(); sp = 3.0; turn = 7.0; aim_beam(_tell, center(), center() + _vel.normalized() * minf(l + 12.0, 60.0), .05 + st * .1, .8)
+			if st > due: _tell.visible = false; go("dive"); parry_open = true; heat(1.0); _vel = (pc + pv * clampf(l / 50.0, .1, .5) - center()).normalized() * 42.0; Audio.play("enemy_leap", center(), .6)
 		"dive":
-			want = d.normalized() if l > 9.0 and st < .5 else _vel.normalized(); turn = .7; sp = 52.0
+			want = d.normalized() if l > 9.0 and st < .5 else _vel.normalized(); turn = .7; sp = 44.0 * Game.pace.enemy
 			if strike(18.0, 2.6): parry_open = false; pass
 			if st > 1.15 or (st > .3 and not _clear(center(), center() + _vel.normalized() * 4.0)): _cool = randf_range(1.5, 2.5); go("move")
 	if stun > 0.0: return
@@ -72,7 +75,7 @@ func on_stagger() -> void: _tell.visible = false; _cool = 1.5
 func parried(p) -> void: super(p); _vel = (center() - p.center()).normalized() * 20.0
 func pose(delta: float) -> void:
 	if stun > 0.0: global_position += Vector3(sin(age * 31.0), cos(age * 27.0), sin(age * 23.0)) * .03
-	look(_vel, delta, 18.0); var open := .15 + lights * .75; jaw.rotation.y = lerpf(jaw.rotation.y, open, .2); jaw2.rotation.y = -jaw.rotation.y
+	look(_vel, delta, 18.0); jaw.rotation.x = lerpf(jaw.rotation.x, -(.12 + lights * .65), .2)
 	var c := global_position; var step := GAP * .25
 	if _path[0].distance_to(c) > 12.0: for i in _path.size(): _path[i] = c + model.global_basis.z.normalized() * i * step
 	var n := 0                           # lay down path points at equal distance
@@ -84,7 +87,7 @@ func pose(delta: float) -> void:
 		var wob := Game.up * sin(age * 6.0 - i * .7) * .16; var u := Game.up if absf(dir.normalized().dot(Game.up)) < .97 else Vector3.RIGHT
 		s.global_transform = Transform3D(Basis.looking_at(dir, u).scaled(Vector3.ONE * float(s.get_meta("f")) * grow * full_scale), p + wob)
 		if age < .1: s.reset_physics_interpolation()
-	for b in _body: b.global_position = _seg[b.get_meta("i")].global_position
+	for b in _hits: b.global_position = _seg[b.get_meta("i")].global_position
 func lost() -> void: super(); for i in _path.size(): _path[i] = global_position
 func _meshes() -> Array:
 	if _mesh_cache.is_empty(): _mesh_cache = find_children("*", "MeshInstance3D", true, false).filter(func(m): return m != _tell)

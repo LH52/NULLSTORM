@@ -11,6 +11,10 @@ var alt := 0.0                ## 0 the enemy's color, 1 the second color
 var mirror := false           ## also builds the other side (x)
 var loops := true             ## seams around
 var rails := -1               ## seams along: bit mask of the corners
+var inked := false            ## painted bodies (skin.gdshader) instead of glass and neon
+var metal := false
+var smooth := false           ## round: muscles, skin, cloth
+var _ink := Color.WHITE
 var _r := RandomNumberGenerator.new()
 
 static func made(key: String, f: Callable) -> ArrayMesh:
@@ -28,6 +32,12 @@ func mesh() -> ArrayMesh:
 func paint(glow_ := 0.0, line_ := 1.0, tone_ := 1.0, alt_ := 0.0) -> Kit:
 	glow = glow_; line = line_; tone = tone_; alt = alt_; return self
 
+## Solid paint for everything that follows. glow 1 is a lamp or an eye
+func ink(c_: Color, smooth_ := false, metal_ := false, glow_ := 0.0) -> Kit:
+	var q := c_.srgb_to_linear(); _ink = Color(q.r, q.g, q.b, glow_); inked = true; smooth = smooth_; metal = metal_; return self
+static func painted(key: String, f: Callable) -> ArrayMesh:
+	var m := made("ink:" + key, f); m.set_meta("ink", true); return m
+
 ## One facet. ref is a point inside the body, the facet looks away from it. ed: which edges get a seam (ab, bc, cd, da)
 func quad(a: Vector3, b: Vector3, cc: Vector3, d: Vector3, ref: Vector3, ab := true, bc := true, cd := true, da := true, g := -1.0) -> void:
 	_quad(a, b, cc, d, ref, ab, bc, cd, da, g)
@@ -40,6 +50,9 @@ func _quad(a: Vector3, b: Vector3, cc: Vector3, d: Vector3, ref: Vector3, ab: bo
 	var su := maxf((b - a).length(), (cc - d).length()); var sv := maxf((d - a).length(), (cc - b).length())
 	var x0 := 0.0 if da else 9.0; var x1 := 0.0 if bc else 9.0; var y0 := 0.0 if ab else 9.0; var y1 := 0.0 if cd else 9.0
 	var size := Vector2(x0 + su + x1, y0 + sv + y1); var col := Color(glow if g < 0.0 else g, line, tone * _r.randf_range(0.65, 1.35), alt)
+	if inked:
+		var f := _r.randf_range(.93, 1.07); col = Color(_ink.r * f, _ink.g * f, _ink.b * f, _ink.a)
+		if metal: size.x = -size.x
 	var p := [a, b, cc, d]; var q := [Vector2(x0, y0), Vector2(x0 + su, y0), Vector2(x0 + su, y0 + sv), Vector2(x0, y0 + sv)]
 	# Godot wants clockwise front faces
 	for i in ([0, 1, 2, 0, 2, 3] if flip else [0, 2, 1, 0, 3, 2]):
@@ -62,6 +75,7 @@ func loft(rings: Array, sides := 6, phase := 0.0, side_up := Vector3.UP) -> Kit:
 		for k in sides:
 			var a := TAU * (k + phase) / sides; l.append(r[0] + s * cos(a) * r[1] + h * sin(a) * r[2])
 		ls.append(l)
+	if smooth: _round(ls, rings); return self
 	for i in rings.size() - 1:
 		var g: float = rings[i][3] if rings[i].size() > 3 else -1.0; var ref: Vector3 = (rings[i][0] + rings[i + 1][0]) * 0.5
 		for k in sides:
@@ -70,6 +84,58 @@ func loft(rings: Array, sides := 6, phase := 0.0, side_up := Vector3.UP) -> Kit:
 	for e in [0, rings.size() - 1]:
 		if maxf(rings[e][1], rings[e][2]) > 0.004: cap(ls[e], rings[1 if e == 0 else e - 1][0], rings[e][3] if rings[e].size() > 3 and e > 0 else -1.0)
 	return self
+## Smooth skin over rings
+func _round(ls: Array[PackedVector3Array], rings: Array) -> void:
+	var m := ls.size(); var s := ls[0].size(); var ns: Array[PackedVector3Array] = []
+	for i in m:
+		var o := PackedVector3Array()
+		for k in s:
+			var along: Vector3 = ls[mini(i + 1, m - 1)][k] - ls[maxi(i - 1, 0)][k]; var round_: Vector3 = ls[i][(k + 1) % s] - ls[i][posmod(k - 1, s)]
+			if round_.length_squared() < 1e-9: var j := 1 if i == 0 else i - 1; round_ = ls[j][(k + 1) % s] - ls[j][posmod(k - 1, s)]; if rings[i][1] < .004 and i in [0, m - 1]: along = ls[1][k] - ls[0][k] if i == 0 else ls[i][k] - ls[i - 1][k]
+			var q := along.cross(round_); var c0: Vector3 = (rings[0][0] + rings[m - 1][0]) * .5 if i in [0, m - 1] and rings[i][1] < .004 else rings[i][0]
+			q = q.normalized() if q.length_squared() > 1e-12 else (ls[i][k] - c0).normalized()
+			if i in [0, m - 1] and rings[i][1] < .004: q = ((rings[i][0] - rings[1 if i == 0 else i - 1][0]) as Vector3).normalized()
+			elif q.dot(ls[i][k] - rings[i][0]) < 0.0: q = -q
+			o.append(q)
+		ns.append(o)
+	for i in m - 1:
+		for k in s:
+			var j := (k + 1) % s; _patch([ls[i][k], ls[i][j], ls[i + 1][j], ls[i + 1][k]], [ns[i][k], ns[i][j], ns[i + 1][j], ns[i + 1][k]])
+	for e in [0, m - 1]:
+		if maxf(rings[e][1], rings[e][2]) <= .004: continue
+		var out: Vector3 = ((rings[e][0] - rings[1 if e == 0 else e - 1][0]) as Vector3).normalized()
+		for k in s: _patch([ls[e][k], ls[e][(k + 1) % s], rings[e][0], rings[e][0]], [out, out, out, out])
+func _patch(p: Array, q: Array) -> void:
+	_patch1(p, q)
+	if mirror: var f := Vector3(-1, 1, 1); _patch1(p.map(func(x): return x * f), q.map(func(x): return x * f))
+func _patch1(p: Array, q: Array) -> void:
+	var g: Vector3 = (p[2] - p[0]).cross(p[3] - p[1]); var flip := g.dot(q[0] + q[1] + q[2] + q[3]) < 0.0; var sz := Vector2(-9, 9) if metal else Vector2(9, 9)
+	for i in ([0, 1, 2, 0, 2, 3] if flip else [0, 2, 1, 0, 3, 2]): v.append(p[i]); n.append(q[i]); c.append(_ink); u.append(Vector2(4, 4)); w.append(sz)
+## Ellipsoid
+func orb(at: Vector3, r: Vector3, rings := 8, sides := 12, b := Basis()) -> Kit:
+	var s := []; var old := smooth; smooth = true
+	for i in rings + 1: var a := PI * i / rings; s.append([at + b * (Vector3.BACK * -cos(a) * r.z), sin(a) * r.x, sin(a) * r.y])
+	loft(s, sides, 0.0, b.y); smooth = old; return self
+## Round limb from a to b
+func tube_(a: Vector3, b: Vector3, r0: float, r1: float, bulge := 0.0, sides := 9, up := Vector3.UP) -> Kit:
+	var d := b - a; var t := d.normalized(); var s := []; var old := smooth; smooth = true
+	s.append([a - t * r0 * .55, 0.0, 0.0]); s.append([a - t * r0 * .38, r0 * .7, r0 * .7]); s.append([a, r0, r0]); s.append([a + d * .35, lerpf(r0, r1, .3) * (1.0 + bulge), lerpf(r0, r1, .3) * (1.0 + bulge)]); s.append([a + d * .7, lerpf(r0, r1, .7) * (1.0 + bulge * .4), lerpf(r0, r1, .7) * (1.0 + bulge * .4)])
+	s.append([b, r1, r1]); s.append([b + t * r1 * .38, r1 * .7, r1 * .7]); s.append([b + t * r1 * .55, 0.0, 0.0])
+	loft(s, sides, 0.0, up if absf(t.dot(up)) < .95 else Vector3.BACK); smooth = old; return self
+## Block with beveled ends. size: full width, height, depth
+func box(at: Vector3, sz: Vector3, bevel := .15, b := Basis(), top := 1.0) -> Kit:
+	var h := sz * .5; var e := minf(minf(h.x, h.y), h.z) * 2.0 * bevel; var k := 1.41421; var old := smooth; smooth = false
+	var f := func(z: float, i: float, t: float) -> Array: return [at + b * Vector3(0, 0, z), (h.x * t - i) * k, (h.y * t - i) * k]
+	loft([f.call(h.z, e, 1.0), f.call(h.z - e, 0.0, 1.0), f.call(-h.z + e, 0.0, top), f.call(-h.z, e, top)], 4, .5, b.y); smooth = old; return self
+## Cone, spike or horn
+func spike(a: Vector3, b: Vector3, r: float, sides := 6, bend := Vector3.ZERO) -> Kit:
+	var s := []
+	for i in 5: var t := i / 4.0; s.append([a.lerp(b, t) + bend * t * t, r * (1.0 - t), r * (1.0 - t)])
+	return loft(s, sides)
+## Wheel or barrel along z
+func drum(at: Vector3, r: float, depth: float, sides := 12, b := Basis(), hole := 0.0) -> Kit:
+	var h := depth * .5; var x := minf(r, depth) * .14; loft([[at + b * Vector3(0, 0, h), r - x, r - x], [at + b * Vector3(0, 0, h - x), r, r], [at + b * Vector3(0, 0, -h + x), r, r], [at + b * Vector3(0, 0, -h), r - x, r - x]], sides, 0.0, b.y); return self
+
 ## Curved blade or horn through points, widest at the root. thin: thickness / width
 func blade(pts: Array, width: float, thin := 0.25, flat := Vector3.UP, root := 0.6) -> Kit:
 	var r := []; var m := pts.size() - 1; var old := rails; rails = 5

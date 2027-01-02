@@ -1,5 +1,5 @@
 extends Weapon
-## BLACK HOLE ENGINE: one hungry hole at a time. Everything it eats is mass; alt spits the mass out as angry shards.
+## BLACK HOLE ENGINE: each shot is a hole that stops in the first body, pulls the crowd together and bursts. Alt: everything it ate comes out as homing shards.
 var holes: Array = []
 var mass := 0.0
 var jaws: Array[Node3D] = []
@@ -10,7 +10,7 @@ var moons: Array[Node3D] = []
 var turbine: Node3D
 var spin := 0.0
 var regrow := 1.0
-func _init() -> void: damage = 60.0; rate = .62; heat_per_shot = .3; alt_time = 1.2; color2 = Color(1, .5, .12); cool_rate = .3
+func _init() -> void: damage = 60.0; rate = 1.0; heat_per_shot = .16; alt_time = 2.5; color2 = Color(1, .5, .12); cool_rate = .3
 func build() -> void:
 	jaws.clear(); moons.clear()
 	var hull := mat("hull", {"base": Color(.06, .035, .1), "veins": .6, "irid": .25}); var steel := mat("hull", {"base": Color(.26, .22, .36), "gloss": 1.2, "edge": .5}); var gl := mat("glow", {"energy": 1.6}); var org := mat("glow", {"glow": color2, "energy": 1.5})
@@ -41,23 +41,21 @@ func animate(delta: float) -> void:
 func equipped() -> void: _listen(true)
 func _enter_tree() -> void: _listen(true)
 func _listen(_on: bool) -> void:
-	if not Events.enemy_killed.is_connected(_ate): Events.enemy_killed.connect(_ate); Events.mite_killed.connect(_ate_mite)
+	if not Events.enemy_killed.is_connected(_ate): Events.enemy_killed.connect(_ate)
 func _ate(_e, h: Hit) -> void:
 	if h and h.source == id: _eat(4.0)
-func _ate_mite(_p, h: Hit) -> void:
-	if h and h.source == id: _eat(1.0)
 func _eat(m: float) -> void:
 	mass = minf(40.0, mass + m)
 	for o in holes: if is_instance_valid(o): o.data.grow = minf(1.0, o.data.grow + m * .03)
-func tick(_delta: float, fire: bool, _fn: bool, _a: bool, alt_now: bool) -> void:
-	holes = holes.filter(func(o): return is_instance_valid(o) and not o.is_queued_for_deletion()); charge = mass / 40.0
-	if fire and ready_to_fire() and holes.size() < (2 if evolved else 1) + shots() - 1:
-		regrow = 0.0; fired(false, 1.4); jolt(.09, 7.0); FX.shake(.3); _hole()
-	if alt_now and alt_cool <= 0.0 and (holes or mass >= 3.0): _spit()
+func tick(delta: float, fire: bool, _fn: bool, _a: bool, alt_now: bool) -> void:
+	holes = holes.filter(func(o): return is_instance_valid(o) and not o.is_queued_for_deletion()); mass = minf(40.0, mass + delta * 1.6); charge = mass / 40.0
+	if fire and ready_to_fire():
+		regrow = 0.0; fired(false, 1.4); jolt(.09, 7.0); FX.shake(.3); var n := shots()
+		for i in n: _hole(spread_dir(0.0, i, n))
+	if alt_now and alt_cool <= 0.0: _spit()
 func background(_delta: float) -> void: charge = mass / 40.0
-
-func _hole() -> void:
-	var d := player.aim_dir(); var o := prop(player.aim_from() + d * 1.5, 3.0 * player.stats.v("duration"), _hole_tick); o.vel = d * 26.0 * player.stats.v("shot_speed"); o.data = {"grow": 0.0, "tick": 0.0, "eaten": 0, "jets": [], "blast": true, "ang": randf() * TAU}
+func _hole(d: Vector3) -> void:
+	var o := prop(player.aim_from() + d * 1.5, 1.7 * player.stats.v("duration"), _hole_tick); o.vel = d * 52.0 * player.stats.v("shot_speed"); o.data = {"grow": 0.0, "tick": 0.0, "eaten": 0, "jets": [], "blast": true, "ang": randf() * TAU}
 	o.mesh(WpnKit.ball(1.0, 32), WpnMat.make("hole", {"glow": color}, false)); var q := o.mesh(WpnKit.lathe([0, 1.08, 0, 3.0], 56), WpnMat.make("disk", {"glow": color, "glow2": color2, "energy": 2.4, "spin": 4.0}, false)); q.rotation_degrees = Vector3(72, 0, 0); q.name = "disk"
 	o.mesh(WpnKit.lathe([0, 1.05, 0, 1.5], 48), WpnMat.make("disk", {"glow": color, "glow2": Color(1, .8, .6), "energy": 2.0, "spin": -5.0}, false)).name = "halo"
 	o.scale = Vector3.ONE * .2; o.ended = _collapse
@@ -65,10 +63,10 @@ func _hole() -> void:
 	holes.append(o); var l := OmniLight3D.new(); l.light_color = color; l.light_energy = 5.0; l.omni_range = 14.0; o.add_child(l)
 func _hole_tick(o: WpnProp, d: float) -> void:
 	if not is_instance_valid(player): o.ended = Callable(); o.end(); return
-	var ar := area(); var s: float = (.75 + .6 * o.data.grow) * ar * smoothstep(0.0, .4, o.age) * (1.0 - smoothstep(o.life - .12, o.life, o.age) * .9); o.scale = Vector3.ONE * maxf(s, .05)
+	var ar := area(); var s: float = (.75 + .6 * o.data.grow) * ar * smoothstep(0.0, .2, o.age) * (1.0 - smoothstep(o.life - .12, o.life, o.age) * .9); o.scale = Vector3.ONE * maxf(s, .05)
 	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(o.global_position, o.global_position + o.vel * d + o.vel.normalized() * .9, 1)) if o.vel.length() > .5 else {}
-	if hit: o.vel = Vector3.ZERO
-	o.vel = o.vel.lerp(Vector3.ZERO, minf(1, d * (1.1 if o.age < .7 else 3.5))); o.global_position += o.vel * d; var p := o.global_position
+	if hit or o.data.grow >= 0.0 and o.vel.length() > 1.0 and near(o.global_position, 1.2): o.vel *= .12 if not hit else 0.0          # stops in the first body it meets
+	o.vel = o.vel.lerp(Vector3.ZERO, minf(1, d * (.8 if o.age < .8 else 5.0))); o.global_position += o.vel * d; var p := o.global_position
 	var cam := get_viewport().get_camera_3d(); var halo: Node3D = o.get_node("halo")
 	if cam: halo.look_at(cam.global_position, cam.global_basis.y)
 	o.get_node("disk").rotation.y = o.age * .8
@@ -77,7 +75,6 @@ func _hole_tick(o: WpnProp, d: float) -> void:
 		if e.is_boss: continue
 		var v: Vector3 = p - e.center(); var l := maxf(v.length(), .5); var f: float = (1.0 - .5 * l / (pull + e.radius)) * (1.0 - e.knock_resist * .7)
 		e.push = e.push.move_toward((v / l * minf(26.0, l * 7.0) + v.cross(Game.up).normalized() * 6.0) * f, 130.0 * d)
-	Swarm.pull(p, pull, 30.0)
 	for other in holes:             # two holes fall into each other
 		if is_instance_valid(other) and other != o: o.vel += (other.global_position - p).limit_length(6.0) * d * 3.0
 	if not player.is_on_floor():    # slingshot: flying past a hole bends your path and speeds you up
@@ -100,11 +97,10 @@ func _jet_dir(o: WpnProp) -> Vector3: var a: float = o.data.ang + o.age * 3.2; r
 func _jet_hit(o: WpnProp) -> void:
 	var x := _jet_dir(o); var a := o.global_position - x * 22.0; var b := o.global_position + x * 22.0
 	for e in on_line(a, b, 1.1): Combat.damage(e, make_hit(power() * .2, e.center(), x, 2.0, .2, "void"))
-	mites_on_line(a, b, 1.2, make_hit(power() * .3, a, x))
 func _collapse(o: WpnProp) -> void:
 	if not is_inside_tree() or not is_instance_valid(player) or not o.data.blast: return
 	var p := o.global_position; var r := (6.5 + 3.0 * float(o.data.grow)) * area()
-	Combat.blast(p, r, make_hit(power() * (2.6 + 1.6 * o.data.grow), p, Vector3.UP, 30.0, .8, "void"), .4); FX.explosion(p, color, r); FX.sphere(p, color2, r, .35); FX.ring(p, color, r * 1.7, .6, Game.up); FX.distort(p, r * 1.3, .6); FX.shake(.7, p); sfx("singularity_boom", p); Game.hitstop(.05); rocket_jump(p, r, 20.0)
+	Combat.blast(p, r, make_hit(power() * (1.9 + 1.4 * o.data.grow), p, Vector3.UP, 30.0, .8, "void"), .4); FX.explosion(p, color, r); FX.sphere(p, color2, r, .35); FX.ring(p, color, r * 1.7, .6, Game.up); FX.distort(p, r * 1.3, .6); FX.shake(.5, p); sfx("singularity_boom", p); rocket_jump(p, r, 20.0)
 ## alt: every hole turns inside out; without a hole the gun spits the stored mass
 func _spit() -> void:
 	fired(true, 1.0, "singularity_alt"); jolt(.06, 5.0); FX.shake(.4); var n := int(6 + mass * .75) + 2 * (shots() - 1); mass = 0.0; regrow = .3
@@ -116,4 +112,4 @@ func _spit() -> void:
 	else:
 		for i in mini(n, 36): _shard(player.aim_from() + player.aim_dir(), spread_dir(9.0), 55.0)
 func _shard(p: Vector3, d: Vector3, sp: float) -> void:
-	var s := projectile(d, sp * randf_range(.7, 1.3), power() * .3); s.pos = p; s.off = Vector3.ZERO; s.look = ["shard", "star", "orb"].pick_random(); s.size = randf_range(.6, 1.1); s.color = color2.lerp(color, randf()); s.homing = maxf(s.homing, 6.0); s.life = 2.5; s.proc = .25; s.accel = 30.0; s.element = "void"; Shots.fire(s)
+	var s := projectile(d, sp * randf_range(.7, 1.3), power() * .4); s.pos = p; s.off = Vector3.ZERO; s.look = ["shard", "star", "orb"].pick_random(); s.size = randf_range(.6, 1.1); s.color = color2.lerp(color, randf()); s.homing = maxf(s.homing, 6.0); s.life = 2.5; s.proc = .25; s.accel = 30.0; s.element = "void"; Shots.fire(s)

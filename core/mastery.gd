@@ -5,7 +5,6 @@ var points := {}
 func _ready() -> void:
 	Events.run_started.connect(func(): points.clear())
 	Events.enemy_killed.connect(func(e, h): _add(h, 12.0 if e.is_boss else 3.0 if e.elite != "" else 1.0 + e.credits * 0.08))
-	Events.mite_killed.connect(func(_p, h): _add(h, 0.06))
 func _add(h: Hit, x: float) -> void:
 	var p := Game.player
 	if h == null or not is_instance_valid(p) or not Game.run or Game.run.get("training"): return

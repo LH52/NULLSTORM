@@ -1,5 +1,5 @@
 extends Weapon
-## THE GLITCH: a slot machine with a barrel. The three reels show the next three shots. Alt: pay blood, spin for a triple.
+## THE GLITCH: a slot machine with a barrel. The three reels show the next three shots. Alt: pull the lever, all three come at once.
 enum {FISH, PIANO, METEOR, LASER, DICE, CLONE, GRAVITY, SUN, JACKPOT}
 const NAMES := ["LIGHT FISH", "PIANO", "METEORS", "LASER DISCO", "GIANT DIE", "TRAITOR", "ZERO G", "TINY SUN", "JACKPOT"]
 const COLS := [Color(.2, .8, 1), Color(1, .95, .8), Color(1, .4, .1), Color(1, .1, .7), Color(.95, .95, 1), Color(.4, 1, .5), Color(.6, .35, 1), Color(1, .8, .15), Color(1, .85, .1)]
@@ -28,11 +28,9 @@ var reels: Array = []          ## {mat, pos, goal, from, t, dur}
 var lever: Node3D
 var chunks: Array = []
 var barrel: Node3D
-var gamble := -1.0
-var result := 0
 var lever_t := 9.0
 var body_m: Array = []
-func _init() -> void: damage = 20.0; rate = 1.05; heat_per_shot = .13; alt_time = 6.0; color2 = Color(1, .1, .6); cool_rate = .3
+func _init() -> void: damage = 19.0; rate = 1.7; heat_per_shot = .085; alt_time = 7.0; color2 = Color(1, .1, .6); cool_rate = .3
 func build() -> void:
 	reels.clear(); chunks.clear()
 	while queue.size() < 3: queue.append(_roll())
@@ -68,42 +66,22 @@ func animate(delta: float) -> void:
 		if r.t < 1.0: r.t = minf(1.0, r.t + delta / r.dur); r.pos = lerpf(r.from, r.goal, 1.0 - pow(1.0 - r.t, 3.0)) + sin(r.t * PI * 3.0) * .12 * (1.0 - r.t) * r.t * 4.0
 		r.mat.set_shader_parameter("sym", fposmod(r.pos, 9.0)); r.mat.set_shader_parameter("speed", minf(12.0, absf(r.pos - old) / maxf(delta, .001) * .3))
 	for c in chunks:
-		c.t -= delta * (1.0 + 4.0 * flash + 5.0 * float(gamble >= 0.0))
+		c.t -= delta * (1.0 + 4.0 * flash)
 		if c.t < 0.0: c.t = randf_range(.1, 1.2); c.o = Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-.6, .6)) * (.016 if randf() < .4 else .003)
 		c.n.position = (c.p + c.o) * Vector3(1.0 + flash * .6, 1.0 + flash * .6, 1.0) + Vector3(0, 0, .03 * flash)
 	barrel.rotation.z = floorf(t * (2.0 + 20.0 * flash)) * .2618
 func _spin(i: int, to: int, extra: int, dur: float) -> void:
 	var r: Dictionary = reels[i]; r.from = fposmod(r.pos, 9.0); r.goal = float(to) + 9.0 * extra; r.t = 0.0; r.dur = dur
 func _roll() -> int: return JACKPOT if randf() < .03 + .01 * (player.stats.v("luck") if player else 0.0) else randi() % 8
-func tick(delta: float, fire: bool, _fn: bool, _a: bool, alt_now: bool) -> void:
-	if gamble >= 0.0:
-		gamble += delta; charge = gamble / .95
-		if fmod(gamble, .08) < delta: sfx("chaos_reel", null, .8 + gamble)
-		if gamble > .95: gamble = -1.0; charge = 0.0; _pay()
-		return
-	if alt_now and alt_cool <= 0.0 and player.hp > 18.0: _gamble(); return
+func tick(_delta: float, fire: bool, _fn: bool, _a: bool, alt_now: bool) -> void:
+	if alt_now and alt_cool <= 0.0: _all_in(); return
 	if fire and ready_to_fire():
-		var k: int = queue.pop_front(); queue.append(_roll()); fired(false, 1.2); jolt(.06, 7.0, randf_range(-8, 8)); _do(k, 1.0); FX.glitch(.15, .1)
+		var k: int = queue.pop_front(); queue.append(_roll()); fired(false, 1.2); jolt(.06, 7.0, randf_range(-8, 8)); _do(k, 1.0); FX.glitch(.1, .08)
 		if evolved: var k2: int = queue.pop_front(); queue.append(_roll()); _do(k2, 1.0)
-		for i in 3: _spin(i, queue[i], 1, .22 + .1 * i)
-func background(_d: float) -> void: if gamble >= 0.0: gamble = -1.0; charge = 0.0
-func unequipped() -> void: gamble = -1.0; charge = 0.0
-func _gamble() -> void:
-	fired(true, .5, "chaos_alt"); player.hp -= 12.0; lever_t = 0.0; gamble = 0.0; FX.flash(Color(1, 0, .15), .2, .2); var x := randf(); var lucky: float = .12 + .03 * player.stats.v("luck")
-	result = JACKPOT if x < lucky else -1 if x > .92 else randi() % 8
-	for i in 3: _spin(i, result if result >= 0 else [PIANO, DICE, FISH][i], 3 + i, .5 + .2 * i)
-func _pay() -> void:
-	FX.shake(.6); player.recoil(1.5); jolt(.09, 12.0)
-	if result < 0: Events.style_event.emit("HOUSE WINS", 0.0); FX.glitch(.9, .5); sfx("chaos_bust"); _later(.15, func(): _boom(player.center() + player.aim_dir() * 3.0, 6.0, 1.5)); player.hp = minf(player.hp + 6.0, player.stats.v("max_hp"))
-	elif result == JACKPOT: Events.announce.emit("JACKPOT", "EVERYTHING AT ONCE", COLS[8]); _do(JACKPOT, 1.5); player.heal(20.0)
-	else:
-		Style.add(40.0, "TRIPLE " + NAMES[result]); sfx("chaos_win"); var k := result
-		for i in 3: _later(i * .18, func(): _do(k, 1.25))
-	for i in 3: queue[i] = _roll(); _later(1.0, func(): if gamble < 0.0: _spin(i, queue[i], 1, .3 + .1 * i))
+		for i in 3: _spin(i, queue[i], 1, .15 + .08 * i)
 func _later(s: float, f: Callable) -> void:
 	await get_tree().create_timer(s, false).timeout
 	if is_inside_tree() and is_instance_valid(player) and not player.dead: f.call()
-
 # ---- what can come out ----
 func spot() -> Vector3:
 	var c := in_cone(12.0, 80.0)
@@ -138,7 +116,6 @@ func _fish(m: float) -> void:
 			s.global_position = a + v * dt; s.look_at(a + v * 2.0, Game.up if absf(v.normalized().dot(Game.up)) < .98 else Vector3.RIGHT); tl.rotation.y = sin(s.age * 22.0 + ph) * .7
 			var l := on_line(a, s.global_position, .5)
 			if l: Combat.damage(l[0], make_hit(power() * .62 * m, a, v.normalized(), 3.0, .3)); FX.hit_spark(a, -v.normalized(), null); FX.sphere(a, c, 1.2, .2); sfx("chaos_fish", a, randf_range(.9, 1.4)); s.end()
-			elif Swarm.count() > 0 and Swarm.blast(a, 1.2, make_hit(power(), a)) > 0: s.end()
 func _piano(p: Vector3, m: float) -> void:
 	p += Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * (m - 1.0) * 3.0; var g := Combat.ground(p + Game.up * .5); var floor_p: Vector3 = g.position if g else p; var o := prop(floor_p + Game.up * 24.0, 3.0); var blk := _wm("hull", color2, {"base": Color(.03, .02, .04), "edge": 1.5, "irid": .4}); var wht := _wm("glow", Color(1, .97, .9), {"energy": .9, "hot": .1}); o.scale = Vector3.ONE * 1.5
 	o.mesh(WpnKit.plate([-1.2, -.9, 1.0, -.9, 1.4, -.3, 1.0, .5, .2, .9, -1.2, .9], .5, .06), blk, Vector3.ZERO, Vector3(0, 0, 90)); o.mesh(WpnKit.plate([-1.1, -.8, .9, -.8, 1.3, -.3, .9, .5, .1, .85, -1.1, .85], .05, .01), blk, Vector3(0, .85, -.1), Vector3(28, 0, 90))
@@ -167,7 +144,6 @@ func _lasers(m: float) -> void:
 			var a := s.age * 5.0 + TAU * i / 5.0; var sw := .0 if i == 5 else .2 * (1.0 + sin(s.age * 4.0)) * .6; var d := (-cam.z + (cam.x * cos(a) + cam.y * sin(a)) * sw).normalized(); var e := wall(f, d, 120.0); bs[i].line(st, e, Color.from_hsv(fmod(i / 6.0 + s.age, 1.0), .9, 1.0), .5 * area(), null, 0.0, minf(1.0, (s.life - s.age) * 6.0))
 			if hit:
 				for q in on_line(f, e, .35 * area()): Combat.damage(q, make_hit(power() * .24 * m, q.center(), d, 1.0, .1))
-				mites_on_line(f, e, .5, make_hit(power() * .6, f, d))
 func _dice(m: float) -> void:
 	var d := player.aim_dir(); var o := prop(player.aim_from() + d * 2.0, 1.5); o.vel = d * 28.0 + Game.up * 6.0; var wh := _wm("hull", color2, {"base": Color(.6, .6, .66), "edge": 1.6}); var pip := _wm("glow", color2, {"energy": 1.6}); o.mesh(WpnKit.plate([-.9, -.9, -.9, .9, .9, .9, .9, -.9], 1.8, .16), wh); var ax := Vector3(1, .4, .3).normalized()
 	var face := [[Vector3.UP, 1], [Vector3.DOWN, 6], [Vector3.RIGHT, 2], [Vector3.LEFT, 5], [Vector3.BACK, 3], [Vector3.FORWARD, 4]]; var roll := randi() % 6
@@ -212,8 +188,7 @@ func _gravity(p: Vector3, m: float) -> void:
 		FX.ring(p, color2, r * 1.3, .4, Game.up); sfx("chaos_slam", p); FX.shake(.4, p)
 		for e in l: if alive(e):
 			if not e.is_boss: e.push -= Game.up * 70.0
-			FX.telegraph_line(e.center(), e.center() - Game.up * 6.0, .4, .15, COLS[6]); Combat.damage(e, make_hit(power() * 2.6 * m, e.center(), -Game.up, 0.0, .5))
-		Swarm.blast(p, r, make_hit(power() * 2.0, p)))
+			FX.telegraph_line(e.center(), e.center() - Game.up * 6.0, .4, .15, COLS[6]); Combat.damage(e, make_hit(power() * 2.6 * m, e.center(), -Game.up, 0.0, .5)))
 func _sun(p: Vector3, m: float) -> void:
 	var o := prop(p + Game.up * 2.5, 3.6 * player.stats.v("duration")); o.mesh(WpnKit.ball(.8, 24), _wm("glow", Color(1, .4, .05), {"glow2": COLS[7], "flow": 2.0, "energy": 2.2})); o.mesh(WpnKit.ball(1.4, 20), _wm("field", COLS[7], {"glow2": Color(1, .3, .05), "flow": 1.5})); var l := OmniLight3D.new(); l.light_color = COLS[7]; l.light_energy = 4.0; l.omni_range = 14.0; o.add_child(l); o.data.t = 0.0; sfx("chaos_sun", p)
 	o.ticker = func(s: WpnProp, dt: float):
@@ -221,3 +196,9 @@ func _sun(p: Vector3, m: float) -> void:
 		s.data.t -= dt; s.scale = Vector3.ONE * (minf(1.0, s.age * 5.0) + .1 * sin(s.age * 12.0)); var q = Combat.nearest_enemy(s.global_position, 40.0); if q: s.global_position = s.global_position.move_toward(q.center() + Game.up * 2.5, dt * 5.0)
 		if s.data.t <= 0.0: s.data.t = .22; for e in near(s.global_position, 7.5 * area()): Combat.damage(e, make_hit(power() * .3 * m, e.center(), Game.up, 0.0, .15, "fire")); FX.beam(s.global_position, e.center(), COLS[7], .15, .18)
 	o.ended = func(s: WpnProp): if is_instance_valid(player): _boom(s.global_position, 4.5, 1.2 * m)
+func hint() -> Array: return [NAMES[queue[0]], COLS[queue[0]]] if queue else []
+## alt: the lever. All three reels pay out at once
+func _all_in() -> void:
+	fired(true, 1.5, "chaos_alt"); lever_t = 0.0; FX.shake(.6); jolt(.09, 12.0); FX.glitch(.3, .2); sfx("chaos_win")
+	if queue[0] == queue[1] and queue[1] == queue[2]: Style.add(40.0, "TRIPLE " + NAMES[queue[0]]); _later(.6, _do.bind(queue[0], 2.0))
+	for i in 3: _later(i * .16, _do.bind(queue[i], 1.35)); queue[i] = _roll(); _spin(i, queue[i], 3 + i, .5 + .2 * i)

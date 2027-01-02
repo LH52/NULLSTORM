@@ -79,11 +79,9 @@ func _zap() -> void:
 			if o == e or o in locks or k >= 2 or chain.size() > 15: continue
 			k += 1; chain.append([e, o]); Combat.damage(o, make_hit(dmg * .5, o.center(), (o.center() - c).normalized(), .5, .15, "shock"))
 		for n in nodes: if is_instance_valid(n) and n.global_position.distance_to(c) < 9.0: n.set_meta("surge", .5); near_node = true
-		if Swarm.count() > 0: Swarm.blast(c, 3.5 * area(), make_hit(dmg * .8, c, Vector3.UP, 1.0, .1, "shock"))
 	if locks.is_empty():
 		var r := aim(30.0, .6)
-		if r.mite >= 0: Swarm.blast(r.point, 4.0 * area(), make_hit(dmg * 1.5, r.point, Vector3.UP, 1.0, .1, "shock"))
-		elif r.target is WpnTarget and r.target in nodes: r.target.set_meta("surge", .6)
+		if r.target is WpnTarget and r.target in nodes: r.target.set_meta("surge", .6)
 		elif r.collider: FX.impact(r.point, r.normal, color)
 	elif near_node: for n in nodes: if is_instance_valid(n): n.set_meta("surge", .4)
 func _draw_locks() -> void:
@@ -136,7 +134,6 @@ func _nodes(delta: float) -> void:
 			fences[k].line(a, b, color if su <= 0.0 else color2, .6 if su <= 0.0 else 1.1, null, .9 if su <= 0.0 else 1.6); k += 1
 			if hit:
 				for e in on_line(a, b, 1.0): Combat.damage(e, make_hit(power() * (.75 if su <= 0.0 else 1.6), e.center(), Vector3.UP, 0.0, .15, "shock")); e.add_status("freeze", .35, .45)
-				mites_on_line(a, b, 1.2, make_hit(power() * 2.0, a, Vector3.UP, 0.0, .1, "shock"))
 	for i in range(k, fences.size()): fences[i].visible = false
 func _enter_tree() -> void: if not Events.enemy_killed.is_connected(_kill): Events.enemy_killed.connect(_kill)
 func _kill(e, h: Hit) -> void:

@@ -37,8 +37,13 @@ func _process(delta: float) -> void:
 		cam.look_at_from_position(p, at)
 	if not is_instance_valid(b): return
 	if Dev.opt("cam", "player") == "player" and not Dev.bot: var d: Vector3 = b.center() - Game.player.aim_from(); Game.player.yaw = atan2(-d.x, -d.z); Game.player.pitch = atan2(d.y, Vector2(d.x, d.z).length())
+var _ride_t := 0.0
 func _physics_process(_d: float) -> void:
 	if not is_instance_valid(b) or b.dead: return
+	if Dev.args.has("ride") and b.mode == "fight":                    # a player who sits down on the boss whenever possible
+		_ride_t -= _d; var on = b._ridden(); var l := b.parts.filter(func(x): return x.alive and x.get_rid() in b.solid_rids); if l.is_empty() or (b.get("core") and _ride_t <= 0.0 and randf() < .5): l = b.parts.filter(func(x): return x.alive and x.aim > .5)
+		if on == null and _ride_t <= 0.0 and l: _ride_t = .5; l.sort_custom(func(x, y): return x.global_position.y > y.global_position.y); var h: BossPart = l[0]; Game.player.teleport(Transform3D(Basis(), h.global_position + Vector3.UP * (h.size + 1.0)))
+		if int(t) != int(t - _d): print("RIDE %d on=%s cling=%.1f" % [int(t), on != null, b.cling])
 	if Dev.args.has("next") and t > float(Dev.args.next): Dev.args.next = str(t + float(Dev.opt("every", "8"))); b.mode = "fight"; if b.phase < 2: b.next_phase()
 	if Dev.args.has("die") and t > float(Dev.args.die): b.die()
 	if Dev.args.has("dps"): Combat.damage(b, Hit.make(float(Dev.args.dps) / 60.0, "test", b.center()))

@@ -38,18 +38,15 @@ func blast(pos: Vector3, radius: float, hit: Hit, falloff := 0.5, skip = null) -
 		var h := Hit.make(hit.damage * (1.0 - falloff * d / radius), hit.source, c, (c - pos).normalized())
 		h.knock = hit.knock; h.element = hit.element; h.depth = hit.depth; h.proc = hit.proc; h.can_crit = hit.can_crit
 		damage(e, h); n += 1
-	n += Swarm.blast(pos, radius, hit)
 	return n
 
-## A bullet line. Returns {point, normal, target (or null), collider, mite (index or -1)}; point is the far end when nothing is hit
+## A bullet line. Returns {point, normal, target (or null), collider}; point is the far end when nothing is hit
 func ray(from: Vector3, to: Vector3, exclude: Array[RID] = [], width := 0.0) -> Dictionary:
 	var q := PhysicsRayQueryParameters3D.create(from, to, WORLD | ENEMY, exclude)
 	q.collide_with_areas = true
 	var r := get_viewport().world_3d.direct_space_state.intersect_ray(q)
-	var out := {"point": to, "normal": Vector3.ZERO, "target": null, "collider": null, "mite": -1}
+	var out := {"point": to, "normal": Vector3.ZERO, "target": null, "collider": null}
 	if r: out.point = r.position; out.normal = r.normal; out.collider = r.collider; out.target = victim(r.collider)
-	var m: int = Swarm.ray(from, out.point, width)
-	if m >= 0: out.mite = m; out.point = Swarm.position_of(m); out.target = null; out.collider = null; out.normal = (from - out.point).normalized()
 	return out
 
 ## One hitscan shot with piercing. hit.damage is used for each target. Returns the end point
@@ -57,13 +54,12 @@ func shoot(from: Vector3, dir: Vector3, hit: Hit, length := 250.0, pierce := 0, 
 	var start := from; var end := from + dir * length; var skip: Array[RID] = []
 	for i in pierce + 1:
 		var r := ray(start, end, skip, width)
-		if r.target == null and r.mite < 0:
+		if r.target == null:
 			if r.collider: FX.impact(r.point, r.normal)
 			return r.point
 		var h := Hit.make(hit.damage, hit.source, r.point, dir)
 		h.element = hit.element; h.knock = hit.knock; h.proc = hit.proc; h.depth = hit.depth; h.crit = hit.crit; h.can_crit = hit.can_crit
-		if r.mite >= 0: Swarm.hurt(r.mite, h)
-		else: damage(r.target, h, r.collider); skip.append(r.collider.get_rid())
+		damage(r.target, h, r.collider); skip.append(r.collider.get_rid())
 		FX.hit_spark(r.point, r.normal, h)
 		start = r.point + dir * 0.05
 		if i == pierce: return r.point

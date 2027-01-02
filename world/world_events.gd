@@ -213,7 +213,6 @@ func _step_black_hole(delta: float) -> void:
 		if not is_instance_valid(e) or e.dead or e.is_boss: continue
 		var d: Vector3 = c - e.center(); var l := d.length(); e.push += d / maxf(l, 1.0) * k * clampf(95.0 - l * 1.3, 8.0, 95.0) * (1.0 - e.knock_resist * 0.6) * delta
 		if l < 4.5 and tick: Combat.damage(e, world_hit(45, e.center())); FX.lightning(c, e.center(), Color(0.7, 0.3, 1.0))
-	Swarm.pull(c, 45.0, 30.0 * k)
 	for s: Shot in Shots.list:
 		var d := c - s.pos; var l := d.length()
 		if l < 26.0 and not s.friendly: s.vel += d / maxf(l, 1.0) * 34.0 * delta

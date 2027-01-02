@@ -1,5 +1,3 @@
 #!/bin/bash
-# check.sh : imports the project and loads every script; prints errors only. "CHECK n files, 0 bad" and nothing else is good
-cd "$(dirname "$0")/.."
-G=/home/claude/godot/godot
-{ timeout 300 $G --headless --path . --import; timeout 50 $G --headless --path . -- --fresh --check; } 2>&1 | grep -E 'ERROR|WARNING.*gd|Parse|CHECK|at: .*res:' | grep -v 'ObjectDB\|resources still in use' | awk '!x[$0]++' | head -60
+# check.sh : reads every script, prints the broken ones, fails when there are any
+cd "$(dirname "$0")/.."; o=$(timeout 40 /home/claude/godot/godot --headless --path . -- --fresh --check 2>&1 | grep -E 'Parse|CHECK BAD|at: GDScript'); [ -z "$o" ] || { echo "$o" | sort -u; exit 1; }

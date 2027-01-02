@@ -2,7 +2,7 @@ class_name Effects extends Node
 ## Runs every upgrade of this run. A child of the player: its signals, things and time tricks all end together with the player.
 ## Everything here has a budget per physics tick, so that no combination can run away.
 const FILES := ["move", "elements", "boom", "bullets", "friends", "time_gravity", "fists", "attitude", "legendary", "corrupted", "core_mods"]
-const HOOKS := ["before", "hit", "kill", "mite", "fire", "volley", "shot", "tick", "draw", "hurt", "dash", "land", "jump", "slam", "parry", "melee", "hook", "wall", "slide", "focus", "od", "od_end", "rank",
+const HOOKS := ["before", "hit", "kill", "fire", "volley", "shot", "tick", "draw", "hurt", "dash", "land", "jump", "slam", "parry", "melee", "hook", "wall", "slide", "focus", "od", "od_end", "rank",
 	"beat", "bar", "room", "clear", "wave", "spawn", "boom", "foeshot", "credits", "arc", "gone"]
 const NAMES := {"bass": "slam", "black_hole": "singularity", "coin": "pickup_credits", "crit": "hit_crit", "execute": "punch_hit", "flame": "sun", "freeze": "glass", "ghost": "summon", "glitch": "enemy_charge", "graze": "ui_hover", "jackpot": "card_legendary", "laser": "rail",
 	"mark": "ui_click", "moon_hit": "punch_hit", "release": "focus_off", "rewind": "revive", "rocket": "sun", "sonic": "jump_pad", "star": "double_jump", "steam": "shatter", "style_up": "rank_up", "thunder": "arc", "time_stop": "focus_on", "void": "collapse", "zap": "arc"}      ## what we ask for -> what the audio part has
@@ -51,7 +51,7 @@ func _ready() -> void:
 	process_mode = PROCESS_MODE_PAUSABLE
 	for h in HOOKS: L[h] = []
 	allies = UpAllies.new(); allies.m = self; add_child(allies)
-	Events.before_hit.connect(_before); Events.hit_landed.connect(_landed); Events.enemy_killed.connect(_killed); Events.mite_killed.connect(_mite); Events.enemy_spawned.connect(_spawned)
+	Events.before_hit.connect(_before); Events.hit_landed.connect(_landed); Events.enemy_killed.connect(_killed); Events.enemy_spawned.connect(_spawned)
 	Events.player_hurt.connect(_hurt); Events.player_jumped.connect(_jumped); Events.player_landed.connect(_land); Events.player_dashed.connect(_dashed); Events.player_slid.connect(_slid)
 	Events.player_wallran.connect(_wallran); Events.player_slammed.connect(_slammed); Events.player_grappled.connect(_grappled); Events.player_parried.connect(_parried); Events.player_meleed.connect(_meleed)
 	Events.focus_changed.connect(_focus); Events.weapon_fired.connect(_fired); Events.style_changed.connect(_style); Events.overdrive_started.connect(_od); Events.overdrive_ended.connect(_od_end)
@@ -288,7 +288,7 @@ func _run_holes(delta: float) -> void:
 			var d: Vector3 = h.pos - e.center(); var l := d.length()
 			if l < h.r and l > 0.8: e.push += d / l * (1.0 - l / h.r * 0.6) * 130.0 * delta * (1.0 - e.knock_resist * 0.7); e.push = e.push.limit_length(34.0)
 		if h.tick <= 0.0:
-			h.tick = 0.2; Swarm.pull(h.pos, h.r, 26.0)
+			h.tick = 0.2;
 			var q := Hit.make(h.dps * 0.2, "upgrade:" + h.id, h.pos); q.element = "void"; q.depth = 3; q.can_crit = false
 			Combat.blast(h.pos, h.r * 0.55, q, 0.3)
 		if h.time <= 0.0 and h.end.is_valid(): h.end.call(h.pos)
@@ -307,8 +307,6 @@ func _run_zones(delta: float) -> void:
 			if Geometry3D.get_closest_point_to_segment(c, z.a, z.b).distance_to(c) < z.w + e.radius:
 				if z.look == "bolt": FX.lightning(mid, c, Color(0.55, 0.2, 1), 0.2); deal(e, z.dps * 0.25, z.id, "shock", 2); e.add_status("shock", 2.0, 1.0)
 				else: deal(e, z.dps * 0.25, z.id, "fire", 2); burn(e, z.dps * 0.15, 1.5)
-		if Swarm.count() > 0:
-			var q := Hit.make(z.dps * 0.25, "upgrade:" + z.id, mid); q.element = "fire" if z.look == "fire" else "shock"; q.depth = 3; Swarm.blast(mid, z.w + z.a.distance_to(z.b) * 0.5, q)
 	_zones = _zones.filter(func(z): return z.time > 0.0)
 
 # ---- signals to hooks ----
@@ -321,7 +319,6 @@ func _killed(e, h: Hit) -> void:
 	for b: Shot in Shots.list: if b.hit_list: b.hit_list.erase(e)      # Shots can not stand freed enemies in there
 	if p.dead or h == null or h.source == "world": return
 	for x in L.kill: x.kill(e, h)
-func _mite(pos: Vector3, h: Hit) -> void: if not p.dead: for x in L.mite: x.mite(pos, h)
 func _spawned(e) -> void: for x in L.spawn: x.spawn(e)
 func _hurt(amount: float, from: Vector3) -> void:
 	loss = clampf(_hp - p.hp, 0.0, amount)

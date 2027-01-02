@@ -1,5 +1,5 @@
 extends Weapon
-## PRISM LANCE: one beam that grows as long as it burns, and breaks into more beams in the first body it meets. Alt: all heat out as a flare.
+## PRISM LANCE: one beam that grows as long as it burns, and breaks into more beams in the first body it meets. The place where it ends keeps bursting. Alt: all heat out as a flare.
 var burn := 0.0
 var on := false
 var beams: Array[WpnBeam] = []
@@ -15,7 +15,8 @@ var rays: Array[Node3D] = []
 var lenses: Array[Node3D] = []
 var spin := 0.0
 var flare := 0.0
-func _init() -> void: damage = 5.6; rate = 14.0; heat_per_shot = 0.0; alt_time = 2.0; color2 = Color(1, .28, .06); cool_rate = .34
+var _pop := 0.0                ## time until the end of the beam bursts again
+func _init() -> void: damage = 6.4; rate = 14.0; heat_per_shot = 0.0; alt_time = 2.0; color2 = Color(1, .28, .06); cool_rate = .34
 func build() -> void:
 	petals.clear(); rays.clear(); lenses.clear()
 	var gold := mat("hull", {"base": Color(.72, .42, .07), "gloss": 1.5, "edge": .4, "heat_from": .25, "heat_to": .6}); var ivory := mat("hull", {"base": Color(.55, .5, .42), "edge": .5, "heat_from": .3, "heat_to": .7}); var gl := mat("glow", {"energy": 1.5}); var plasma := mat("glow", {"glow": color2, "glow2": color, "flow": 18.0, "energy": 1.6}); var glass := mat("prism"); var aura := mat("field", {"glow2": color2, "flow": 14.0, "energy": .8})
@@ -42,12 +43,12 @@ func _process(delta: float) -> void:
 	super(delta)
 	if on: _draw_beams()
 func tick(delta: float, fire: bool, _fn: bool, _a: bool, alt_now: bool) -> void:
-	if alt_now and alt_cool <= 0.0 and heat > .1: _flare(); return
+	if alt_now and alt_cool <= 0.0: _flare(); return
 	if not fire or not ready_to_fire():
 		if on: _off()
 		burn = maxf(0.0, burn - delta * 1.2); charge = burn; return
 	if not on: on = true; sfx("sun_start"); Events.weapon_fired.emit(self, false); _tk = 0.0
-	burn = minf(1.0, burn + delta * .32 * haste()); charge = burn; add_heat(.19 * delta); _tk -= delta; _snd -= delta; flash = maxf(flash, .3 * burn)
+	burn = minf(1.0, burn + delta * .9 * haste()); charge = burn; add_heat(.14 * delta); _tk -= delta; _snd -= delta; flash = maxf(flash, .3 * burn)
 	if _snd <= 0.0: _snd = .14; sfx("sun", null, .7 + burn * .7); player.recoil(.1 + .2 * burn)
 	if _tk <= 0.0: _tk += 1.0 / (rate * haste()); _burn()
 func background(delta: float) -> void: burn = maxf(0.0, burn - delta); charge = 0.0
@@ -56,11 +57,10 @@ func equipped() -> void: _off()
 func _off() -> void:
 	on = false; targets.clear(); hit_e = null
 	for b in beams: b.visible = false
-func width() -> float: return (.14 + .5 * burn) * area()
+func width() -> float: return (.24 + .5 * burn) * area()
 func _burn() -> void:
-	var a := player.aim_from(); var d := player.aim_dir(); var dmg := power() * (.55 + 1.25 * burn) * (1.0 + .4 * (shots() - 1)); targets.clear(); end = wall(a, d, 160.0); var l := on_line(a, end, width() * .5); hit_e = null
+	var a := player.aim_from(); var d := player.aim_dir(); var dmg := power() * (.85 + 1.0 * burn) * (1.0 + .4 * (shots() - 1)); targets.clear(); end = wall(a, d, 160.0); var l := on_line(a, end, width() * .5); hit_e = null
 	l.sort_custom(func(x, y): return x.center().distance_squared_to(a) < y.center().distance_squared_to(a)); var pr := int(player.stats.v("pierce")) + (2 if evolved else 0)
-	mites_on_line(a, end, width() * .5 + .4, make_hit(dmg * 2.0, a, d, 1.0, .1, "fire"))
 	for i in mini(l.size(), pr + 1):
 		var e = l[i]; var c: Vector3 = e.center(); hit_e = e; var h := make_hit(dmg * (1.6 if evolved else 1.0), c - d * e.radius * .8, d, .8, .22, "fire"); var killed: bool = Combat.damage(e, h) >= 0.0 and not alive(e)
 		if not killed and randf() < .05: e.add_status("burn", 1.5, power() * .5)
@@ -70,7 +70,9 @@ func _burn() -> void:
 			for o in near(c, 17.0 * area()):
 				if n <= 0: break
 				if o in l.slice(0, i + 1) or not Combat.sees(c, o.center()): continue
-				n -= 1; targets.append([o, c]); Combat.damage(o, make_hit(dmg * .6, o.center(), (o.center() - c).normalized(), .5, .12, "fire"))
+				n -= 1; targets.append([o, c]); Combat.damage(o, make_hit(dmg * .45, o.center(), (o.center() - c).normalized(), .5, .12, "fire"))
+	_pop -= 1.0 / rate
+	if _pop <= 0.0: _pop = .42; var r := (2.2 + 1.6 * burn) * area(); FX.explosion(end, color2, r * .8); Combat.blast(end, r, make_hit(power() * 2.0, end, Vector3.UP, 5.0, .2, "fire"), .5)          # where it ends, the ground boils over
 	if l.is_empty(): FX.impact(end, -d, color)
 	else: FX.hit_spark(end, -d, null)
 	if burn > .8: FX.shake(.05)
@@ -86,7 +88,7 @@ func _draw_beams() -> void:
 		var c: Vector3 = x[0].center(); beams[n].line(x[1], c, Color.from_hsv(fmod(k * .17 + .02, 1.0), .7, 1.0), w * 1.1, (x[1] + c) * .5 + Game.up * 1.5, 0.0, 1.0); n += 1; k += 1
 	for i in range(n, beams.size()): beams[i].visible = false
 func _flare() -> void:
-	var h := heat; _off(); fired(true, 1.0 + h, "sun_alt"); heat = 0.0; overheated = false; burn *= .4; flare = 1.0; jolt(.05 + .08 * h, 10.0); var p := player.center(); var r := (7.0 + 9.0 * h) * area()
+	var h := maxf(heat, .4); _off(); fired(true, 1.0 + h, "sun_alt"); heat = 0.0; overheated = false; burn *= .4; flare = 1.0; jolt(.05 + .08 * h, 10.0); var p := player.center(); var r := (7.0 + 9.0 * h) * area()
 	Combat.blast(p, r, make_hit(power() * (7.0 + 40.0 * h * h), p, Vector3.UP, 34.0, .7, "fire"), .45); Shots.clear_enemy(p, r); FX.sphere(p, color, r, .45); FX.ring(p, color2, r * 1.5, .6, Game.up); FX.flash(color, .25 + .4 * h, .3); FX.shake(.4 + .5 * h); FX.distort(p, r, .5)
 	for e in near(p, r): if randf() < .7: e.add_status("burn", 3.0, power() * 1.0)
 	if not player.is_on_floor(): player.impulse(Game.up * (6.0 + 12.0 * h))
@@ -100,5 +102,4 @@ func _little_sun(pos: Vector3, life: float) -> void:
 		if s.data.t <= 0.0:
 			s.data.t = .25; var k := 0
 			for e in near(s.global_position, 13.0 * area()): if k < 5: k += 1; FX.beam(s.global_position, e.center(), color, .25, .2); Combat.damage(e, make_hit(power() * 2.2, e.center(), Game.up, 1.0, .2, "fire"))
-			Swarm.blast(s.global_position, 7.0, make_hit(power() * 2.0, s.global_position))
 	o.ended = func(s: WpnProp): if is_instance_valid(player): FX.explosion(s.global_position, color, 6.0); Combat.blast(s.global_position, 6.0 * area(), make_hit(power() * 14.0, s.global_position, Vector3.UP, 20.0, .4, "fire"))

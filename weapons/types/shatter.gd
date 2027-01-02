@@ -1,7 +1,7 @@
 extends Weapon
-## SUPERNOVA SHOTGUN: two blasts per pull, the recoil throws you. Alt: a star core that any shot sets off.
-const PELLETS := 8
-var second := -1.0             ## time until the second barrel
+## SUPERNOVA SHOTGUN: hold to fire, the recoil throws you. Kills explode. Alt: a star core that bursts on the first thing it touches.
+const PELLETS := 11
+var side := 0
 var barrels: Node3D
 var hinge := 0.0
 var since := 9.0
@@ -12,8 +12,7 @@ var slide: Node3D
 var cage: Node3D
 var cores: Array = []
 var held_core: Node3D
-func _init() -> void: damage = 9.0; rate = 1.3; heat_per_shot = .1; alt_time = 4.0; color2 = Color(1, .85, .3); cool_rate = .4
-
+func _init() -> void: damage = 10.0; rate = 1.9; heat_per_shot = .085; alt_time = 2.5; color2 = Color(1, .85, .3); cool_rate = .42
 func build() -> void:
 	shells.clear(); bells.clear(); hearts.clear()
 	var hull := mat("hull", {"base": Color(.09, .045, .03), "veins": .0, "heat_from": .25, "heat_to": .75, "edge": .8})
@@ -61,36 +60,27 @@ func animate(delta: float) -> void:
 		elif u > .18 and since < 5.0: s.on = true; s.v = Vector3(.3 * (1 if i % 2 else -1), .9 + randf() * .4, .7)
 	held_core.visible = alt_cool > alt_time - .12; held_core.position.z -= delta * 3.0
 	if not held_core.visible: held_core.position = Vector3(-.2, -.02, -.25)
-
-func tick(delta: float, fire: bool, _fn: bool, _a: bool, alt_now: bool) -> void:
-	if second >= 0.0:
-		second -= delta
-		if second < 0.0: _blast(1); since = 0.0
-		return
+func tick(_delta: float, fire: bool, _fn: bool, _a: bool, alt_now: bool) -> void:
 	if alt_now and alt_cool <= 0.0: _throw()
-	if fire and ready_to_fire(): _blast(0); second = .085
-func unequipped() -> void: second = -1.0
+	if fire and ready_to_fire(): side = 1 - side; since = 0.0; _blast(side)
 func _blast(k: int) -> void:
-	var n := PELLETS + 3 * (shots() - 1); var d := player.aim_dir(); var b := player.camera.global_basis; tip.position.x = .05 * (1 if k else -1); _place_muzzle()
+	var n := PELLETS + 4 * (shots() - 1); var d := player.aim_dir(); var b := player.camera.global_basis; tip.position.x = .05 * (1 if k else -1); _place_muzzle()
 	for i in n:
-		var a := TAU * i / n + k * .4; var r := (.35 + .65 * float(i % 2)) * deg_to_rad(5.2) * player.stats.v("spread"); var dir := (d + b.x * cos(a) * r + b.y * sin(a) * r + b.x * randf_range(-.012, .012)).normalized()
+		var a := TAU * i / n + k * .4; var r := (.3 + .7 * float(i % 2)) * deg_to_rad(4.4) * player.stats.v("spread"); var dir := (d + b.x * cos(a) * r + b.y * sin(a) * r + b.x * randf_range(-.01, .01)).normalized()
 		if i == 0: dir = d
-		var q := projectile(dir, 105.0 + randf() * 22.0, power() * .74); q.look = "shard"; q.size = .6; q.radius = .28; q.life = .42; q.proc = .25; q.knock = 5.0; q.color = color.lerp(color2, randf() * .7)
-		q.on_tick = func(x: Shot, _d: float): x.size = minf(.6, .12 + x.age * 7.0)
+		var q := projectile(dir, 120.0 + randf() * 25.0, power() * .85); q.look = "shard"; q.radius = .32; q.life = .5; q.proc = .25; q.knock = 5.0; q.color = color.lerp(color2, randf() * .7)
+		q.on_tick = func(x: Shot, _d: float): x.size = minf(.75, .12 + x.age * 8.0)
 		q.size = .12
 		if evolved: q.on_end = _pellet_nova
 		Shots.fire(q)
-	if k == 0: fired(false, 1.5)
-	else: heat = minf(heat + heat_per_shot * .5, 1.0) if not Style.active else 0.0; player.recoil(1.9); FX.muzzle(muzzle.global_position, color2, d); sfx(id, null, .82); flash = 1.0
-	jolt(.075, 10.0, 5.0 * (1 if k else -1)); FX.shake(.35); FX.ring(muzzle.global_position + d * .5, color, 1.6, .18, d)
-	var air := not player.is_on_floor()          # in the air the gun is an engine
-	player.impulse(-d * (11.0 if air else 4.5) + (Game.up * 2.5 if d.dot(Game.up) < -.5 else Vector3.ZERO))
+	fired(false, 1.8); jolt(.085, 11.0, 5.0 * (1 if k else -1)); FX.shake(.4); FX.ring(muzzle.global_position + d * .5, color, 1.6, .18, d); FX.muzzle(muzzle.global_position, color2, d)
+	player.impulse(-d * (14.0 if not player.is_on_floor() else 4.0) + (Game.up * 3.0 if d.dot(Game.up) < -.5 else Vector3.ZERO))          # in the air the gun is an engine
 	var near_hit := Combat.ray(player.aim_from(), player.aim_from() + d * 7.0)
-	if near_hit.target and k == 1: Game.hitstop(.05); FX.explosion(near_hit.point, color, 2.0)
+	if near_hit.target: Game.hitstop(.05); FX.explosion(near_hit.point, color, 2.0)
+## whoever dies by this gun is a star that explodes, and takes the neighbours along
 func _pellet_nova(s: Shot, p: Vector3) -> void:
 	if randf() < .5: FX.explosion(p, s.color, 1.6)
 	Combat.blast(p, 2.2 * area(), make_hit(power() * .4, p, Vector3.UP, 4.0, .1, "fire"))
-
 # ---- star core ----
 func _throw() -> void:
 	fired(true, .4, "shatter_alt"); jolt(-.03, -4.0, 0, -.02)
@@ -107,7 +97,7 @@ func _core_tick(c: WpnTarget, d: float, size: float) -> void:
 	c.vel -= Game.up * 26.0 * d; var to := c.global_position + c.vel * d; var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(c.global_position, to + c.vel.normalized() * .35 * size, 1)) if c.vel.length() > .05 else {}
 	if r: c.vel = c.vel.bounce(r.normal) * .45; to = r.position + r.normal * .36 * size
 	c.global_position = to; c.spin.rotate(Vector3(.3, 1, .2).normalized(), d * 7.0); c.spin.scale = Vector3.ONE * (1.0 + .12 * sin(c.age * (8.0 + c.age * 6.0)))
-	if c.age > 4.5 * player.stats.v("duration") or (size < 1.0 and c.age > .55): _nova(c, null)
+	if c.age > 4.5 * player.stats.v("duration") or (size < 1.0 and c.age > .55 or c.age > 1.6 and c.vel.length() < 4.0): _nova(c, null)
 	elif size >= 1.0:
 		for e in near(c.global_position, .5): if c.age > .1: _nova(c, null); return
 func _nova(c: WpnTarget, h) -> void:
@@ -121,3 +111,8 @@ func _nova(c: WpnTarget, h) -> void:
 	rocket_jump(p, r + 2.0, 30.0 if not small else 12.0)
 	if evolved and not small:
 		for i in 5: _core(p + Game.up * .5, (Vector3(cos(TAU * i / 5), 0, sin(TAU * i / 5)) + Game.up * 1.2) * 11.0, .55)
+func _enter_tree() -> void: if not Events.enemy_killed.is_connected(_star): Events.enemy_killed.connect(_star)
+func _star(e, h: Hit) -> void:
+	if h == null or h.source != id or h.depth > 3 or not is_instance_valid(player): return
+	var p: Vector3 = e.center(); var r := 4.5 * area(); var x := make_hit(power() * 3.2, p, Vector3.UP, 14.0, .3, "fire"); x.depth = h.depth + 1; FX.explosion(p, color, r * .8); FX.ring(p, color2, r, .35, Game.up); sfx("shatter_boom", p, 1.5, -6.0)
+	(func(): if is_instance_valid(player): Combat.blast(p, r, x, .5)).call_deferred()

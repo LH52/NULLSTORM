@@ -41,6 +41,7 @@ func open(page: String) -> void:
 				"loadout": ui.push(UiLoadout.new())
 				"weapons", "power": ui.push(UiLoadout.new()); ui.top().show_tab(1 if page == "weapons" else 2)
 				"records": ui.push(UiRecords.new())
+				"tutsigns", "tutrun", "tutrange": var tu := UiTutorial.new(); ui.push(tu); tu.items[{"tutsigns": 3, "tutrun": 5, "tutrange": 2}[page]].grab_focus.call_deferred()
 				"settings", "video", "keys": ui.push(UiSettings.new()); ui.top().show_page({"settings": 0, "video": 1, "keys": 3}[page])
 				"notice": ui.push(UiNotice.new())
 func _r(rarity: int, nth := 0) -> Dictionary:

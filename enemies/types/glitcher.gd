@@ -1,57 +1,58 @@
 extends Foe
-## A broken recording. Jumps through space in stutters, freezes time around you, then cuts from behind. Kill it: you get the stolen time.
-var bits: Array[Node3D] = []
-var blade: Node3D
+## SHADOW: a ninja in black with a red scarf and two swords. Throws a bubble in which everything of yours is slow, disappears in smoke and comes out behind you. You hear it: turn around and punch. Kill it: you get the stolen time.
+const SUIT := Color("23243a"); const SASH := Color("e0263c"); const STEEL := Color("dfe8f5")
 var _cool := 2.0
-var _hopt := .6
-var _jumps := 0
-var _g := 0.0
+var _hopt := 2.0
 var _zone := 0.0
-func _init() -> void: title = "GLITCH"; max_hp = 85.0; radius = 1.05; flying = true; speed = 5.0; touch_damage = 0.0; credits = 9; color = Color(0.9, 1.0, 1.0); second = Color(1, 0, .35); poise = .3
+func _init() -> void: title = "SHADOW"; max_hp = 85.0; radius = .95; height = 1.25; speed = 11.0; touch_damage = 0.0; credits = 9; color = Color(1, .25, .35); second = Color(.5, .85, 1); poise = .3; climbs = 12.0
+static func blade() -> Mesh: return Kit.painted("katana", func(k: Kit): k.ink(SASH); k.drum(Vector3(0, 0, .12), .04, .34, 8); k.ink(Color("e0b040"), false, true); k.drum(Vector3(0, 0, -.07), .1, .04, 10); k.ink(STEEL, false, true); k.blade([Vector3(0, 0, -.1), Vector3(0, .02, -.7), Vector3(0, .12, -1.45)], .02, 3.2, Vector3.UP, 1.0))
 func build() -> void:
-	for i in 7:         # a body cut in slices that do not fit
-		var y := 1.25 - i * .42; var p := pivot(model, Vector3(0, y, 0)); bits.append(p)
-		part(p, Kit.made("glitch%d" % i, func(k: Kit):
-			var w: float = [.24, .3, .72, .62, .42, .3, .16][i]; var t: float = [.26, .26, .36, .34, .26, .2, .12][i]; k.paint(0, 1.3); k.loft([[Vector3(0, .17, 0), w, t], [Vector3(0, -.17, 0), w * .92, t * .92]], 4, .5, Vector3.BACK)
-			k.paint(1, 0, 1, 1); k.loft([[Vector3(0, -.17, 0), w * .6, t * .6], [Vector3(0, -.25, 0), w * .6, t * .6]], 4, .5, Vector3.BACK)
-			if i == 0: k.paint(1, 0); k.loft([[Vector3(-.15, .02, -.2), .05, .04], [Vector3(.04, .02, -.2), .05, .04]], 4, .5)
-			if i == 2: k.paint(0, 1); k.mirror = true; for q in 3: k.gem(Vector3(.95 + q * .28, -.1 - q * .3, -.05 * q), Vector3(.15, .15, .13) * (1.0 - q * .2), 4)))
-	halo(bits[0], Vector3(-.05, .02, -.25), 1.7, second); blade = pivot(model, Vector3(1.5, -.1, -.3))
-	part(blade, Kit.made("glitch_blade", func(k: Kit): k.paint(0, 2); for i in 4: k.plate([Vector2(-.1, 0), Vector2(.16, .0), Vector2(.14, .5), Vector2(-.14, .42)], .08, .2, Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(.05 * (i % 2), 0, -i * .55))); k.paint(1, 0, 1, 1); k.loft([[Vector3(-.12, 0, 0), .03, .04], [Vector3(-.12, 0, -2.1), .0, .0]], 4)))
+	var m := {"weapon": blade(), "left": blade(), "uarm": Rig.uarm(.46, .09, SUIT), "farm": Rig.farm(.46, .085, SUIT, SASH), "thigh": Rig.thigh(.56, .13, SUIT), "shin": Rig.shin(.6, .1, SUIT, SASH),
+	"pelvis": Kit.painted("ninja_pelvis", func(k: Kit): k.ink(SUIT, true); k.orb(Vector3.ZERO, Vector3(.24, .2, .19)); k.ink(SASH, true); k.arc(.235, .045, .08, 0, TAU, 14, Transform3D(Basis().scaled(Vector3(1, 1, .82)), Vector3(0, .12, 0))); k.ink(SASH); k.blade([Vector3(.16, .08, -.17), Vector3(.22, -.25, -.22), Vector3(.2, -.6, -.15)], .08, .15, Vector3.BACK, 1.0)),
+	"chest": Kit.painted("ninja_chest", func(k: Kit): k.ink(SUIT, true); k.loft([[Vector3(0, -.05, 0), .18, .14], [Vector3(0, .25, 0), .25, .18], [Vector3(0, .52, 0), .33, .2], [Vector3(0, .68, 0), .18, .14], [Vector3(0, .78, 0), .09, .09]], 12, 0, Vector3.BACK); k.ink(SUIT.lightened(.22)); k.box(Vector3(.0, .36, -.18), Vector3(.1, .62, .05), .2, Basis(Vector3.BACK, .5)); k.box(Vector3(.0, .36, -.18), Vector3(.1, .62, .05), .2, Basis(Vector3.BACK, -.5)); k.ink(SASH, true); k.arc(.15, .07, .08, 0, TAU, 12, Transform3D(Basis(), Vector3(0, .72, 0))); k.ink(Color("40302a")); k.mirror = true; k.drum(Vector3(.14, .55, .2), .05, .9, 8, Basis(Vector3.BACK, -.6) * Basis(Vector3.RIGHT, PI / 2))),
+	"head": Kit.painted("ninja_head", func(k: Kit): k.ink(SUIT, true); k.orb(Vector3(0, .13, 0), Vector3(.185, .21, .2), 9, 12); k.ink(SASH); k.arc(.19, .025, .045, 0, TAU, 14, Transform3D(Basis(), Vector3(0, .23, 0))); k.ink(Color("d9a77c"), true); k.box(Vector3(0, .13, -.165), Vector3(.28, .09, .07), .3); k.mirror = true; k.ink(Color.WHITE, true, false, 1.0); k.orb(Vector3(.07, .135, -.205), Vector3(.045, .025, .02), 5, 7))}
+	Rig.make(self, {"s": 1.08, "hip": 1.1, "leg": [.56, .6], "stride": .7, "time": .1, "lift": .35}, m)
+	for i in 2: var c := Cord.make(self, Vector3(.06 - .12 * i, 2.0, .15), Vector3(.1 - .2 * i, .1, 1), 1.9, .09, .0, 0.0); c.wave = .3; c.node.set_instance_shader_parameter("tint", SASH)
 func ai(delta: float) -> void:
 	_cool -= delta; _hopt -= delta; _zone -= delta; var d := to_player(); var l := d.length()
 	match state:
 		"move":
-			fly(orbit(18.0, 3.0, .6), speed, delta); look(d, delta, 12.0)
-			if _hopt <= 0.0:
-				_jumps = (_jumps + 1) % 4; _hopt = .07 if _jumps else randf_range(.7, 1.2); var t := orbit(randf_range(12, 20), randf_range(1, 7), randf_range(.2, .6)); _jump(center() + (t - center()).limit_length(6.0))
-			if _cool <= 0.0 and l < 45.0 and can_attack(1.5):
-				if _zone <= 0.0: go("freeze"); Audio.play("enemy_charge", center(), 1.9)
-				else: go("vanish")
+			walk((flat(d).cross(Game.up).normalized() * _side + flat(d).normalized() * clampf((l - 15.0) / 6.0, -1.0, 1.0)).limit_length(1.0) * speed, delta); look(d, delta, 12.0)
+			if _hopt <= 0.0 and is_on_floor(): _hopt = randf_range(2.0, 3.5); _side = -_side; _jump(global_position + flat(d).cross(Game.up).normalized() * _side * 7.0)
+			if _cool <= 0.0 and l < 45.0 and is_on_floor() and can_attack(1.5):
+				if _zone <= 0.0: wind("freeze", SHOT, .6, 1.5)
+				else: wind("vanish", PARRY, .4, 1.6); parry_open = false
 		"freeze":
-			fly(center(), 1.0, delta); look(d, delta, 12.0); heat(minf(1.0, st / .5))
-			if st > .5:
-				var at := pc + pv * .55; _zone = 6.0; Hazard.make("time", at, self, {"reach": 7.5, "delay": .8, "life": 4.0, "color": Color(.55, .8, 1)}); FX.lightning(center(), at, color, .3); Audio.play("teleport", at, .5); _cool = .9; go("move")
-		"vanish":                         # away, a flicker behind you, then the cut
-			heat(1.0)
-			if st > .12: var back := -flat(P.aim_dir()).normalized() if P else Vector3.BACK; _jump(pc + back * 5.5 + Game.up * .4, true); look(to_player(), 1.0, 99.0); go("slash"); Audio.play("enemy_charge", center(), 2.0)
+			walk(Vector3.ZERO, delta); look(d, delta, 12.0)
+			if st > due:
+				var at := pc + pv * .5; _zone = 7.0; Hazard.make("time", at, self, {"reach": 7.0, "delay": .8, "life": 4.0, "color": Color(.55, .8, 1)}); FX.lightning(center(), at, second, .3); Audio.play("teleport", at, .5); _cool = 1.0; go("move")
+		"vanish":                         # away, smoke behind you, then the cut
+			walk(Vector3.ZERO, delta)
+			if st > due: var back := -flat(P.aim_dir()).normalized() if P else Vector3.BACK; _jump(pc + back * 5.0 - Game.up * .9, true); look(to_player(), 1.0, 99.0); wind("ready", PARRY, .55, 2.0)
+		"ready":
+			velocity = Vector3.ZERO if not is_on_floor() else velocity * .8; look(d, delta, 20.0)
+			if st > due: go("slash"); parry_open = true; heat(1.0); velocity = d.normalized() * 28.0; Audio.play("blade", center(), 1.3)
 		"slash":
-			look(d, delta, 20.0); heat(minf(1.0, .4 + st * 1.5))
-			if st < .42: fly(center(), 1.0, delta)
-			elif not parry_open and st < .6: parry_open = true; velocity = d.normalized() * 34.0
-			if parry_open and strike(16.0, 2.5): parry_open = false
-			if st > .72: parry_open = false; _jump(center() - d.normalized() * 9.0 + Game.up * 4.0); _cool = randf_range(1.4, 2.4); go("move")
-func _jump(to: Vector3, far := false) -> void:
-	if Game.up.y > 0.0: to.y = maxf(to.y, -3.0)
-	var c := center(); var r := cast(pc if far else c, to)
-	if r: to = r.position + r.normal * 1.4
-	Debris.ghost(self, .3); global_position = to; reset_physics_interpolation(); velocity = Vector3.ZERO; _g = 1.0
-	if _jumps == 0 or far: Audio.play("teleport", to, randf_range(1.2, 1.7), -6.0)
-func on_hurt(_h: Hit) -> void: _g = maxf(_g, .7)
+			moving = velocity
+			if strike(16.0, 2.6): parry_open = false
+			if st > .25: parry_open = false; heat(0.0); steer(Vector3.ZERO, delta, 60.0)
+			if st > 1.0: _cool = randf_range(1.6, 2.6); go("move")
+func _jump(to: Vector3, close := false) -> void:
+	var r := cast(pc if close else center(), to + Game.up); if r: to = r.position + r.normal * 1.2 - Game.up
+	var g := cast(to + Game.up * 2.0, to - Game.up * (3.0 if close else 9.0))
+	if g: to = g.position + Game.up * .05
+	elif not close: return
+	_smoke(); global_position = to; reset_physics_interpolation(); velocity = Vector3.ZERO; _smoke(); for l in legs: l._set = false
+	Audio.play("teleport", to, randf_range(1.2, 1.6), 0.0 if close else -6.0)
+func _smoke() -> void: FX.sphere(center(), Color(.35, .3, .5), 2.0, .3); Debris.ghost(self, .25); for i in 4: FX.trail_puff(center() + Vector3(randf() - .5, randf() - .5, randf() - .5) * 1.5, Color(.5, .45, .7), .9)
 func on_death(_h: Hit) -> void:
-	FX.glitch(.5, .25)
 	if P: P.focus = minf(P.stats.v("focus_max"), P.focus + .4); Style.add(15.0, "TIME RECLAIMED")
 func pose(delta: float) -> void:
-	_g = maxf(0.0, _g - delta * 3.0); var s := maxf(_g, .22 + lights * .3)
-	if tick % 3 == 0: mood({"glitch": s}); for i in 7: bits[i].position.x = (randf() - .5) * .5 * s if randf() < .4 else 0.0; bits[i].rotation.y = (randf() - .5) * s
-	var cut := state == "slash"; blade.rotation = blade.rotation.lerp(Vector3(.9 if cut and not parry_open else -.6 if cut else .1, .8 if cut and not parry_open else -.9 if cut else 0.0, 0), 1.0 - exp(-delta * 22.0)); model.position.y = sin(age * 2.3) * .1
+	var p := {"lean": .35, "drop": .12, "r": Vector3(.5, -.6, .3), "w": Vector3(.3, -.1, .9), "l": Vector3(-.5, -.6, .3), "ow": Vector3(-.3, -.1, .9)}; var r := 11.0
+	match state:
+		"freeze": p = {"twist": .5, "lean": -.1, "r": Vector3(.6, .1, .3), "w": Vector3(.2, .9, .3), "l": Vector3(-.1, .1, -.9), "ow": Vector3(0, 1, 0)}
+		"vanish": p = {"drop": .3, "lean": .2, "r": Vector3(-.15, .05, -.45), "w": Vector3(-.5, 1, 0), "l": Vector3(.15, .05, -.45), "ow": Vector3(.5, 1, 0)}
+		"ready": p = {"drop": .2, "lean": .1, "r": Vector3(.6, .5, .3), "w": Vector3(.3, .8, .7), "l": Vector3(-.6, .5, .3), "ow": Vector3(-.3, .8, .7)}; r = 20.0
+		"slash": p = {"lean": .6, "push": .2, "r": Vector3(-.3, -.5, -.7), "w": Vector3(-.8, -.3, -.5), "l": Vector3(.3, -.5, -.7), "ow": Vector3(.8, -.3, -.5)}; r = 30.0
+	if stun > 0.0: p = {"lean": -.5, "roll": .25, "r": Vector3(.8, .1, 0), "w": Vector3(.6, .5, .3), "l": Vector3(-.8, -.1, 0), "ow": Vector3(-.6, -.5, 0)}; r = 18.0
+	rig.pose(p, delta, r)

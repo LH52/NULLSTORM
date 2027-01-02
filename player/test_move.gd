@@ -153,11 +153,11 @@ func _t_dash() -> void:
 func _t_slam() -> void:
 	var out := []
 	for h in [6.0, 20.0]:
-		at(Vector3(0, h, 60)); var e := dummy(Vector3(3, 0.05, 60)); await steps(50); at(Vector3(0, h, 60)); await steps(1); var hp := e.hp; hold("slide"); await steps(3); let("slide"); var n := 0
+		at(Vector3(0, h, 60)); var e := dummy(Vector3(3, 0.05, 60)); await steps(50); at(Vector3(0, h, 60)); await steps(1); var hp := e.hp; hold("slide"); await steps(3); let("slide"); var n := 0; var left := hp
 		while not p._grounded and n < 100: n += 1; await steps(1)
-		await steps(3); hold("jump"); var top := 0.0
+		await steps(3); left = e.hp if is_instance_valid(e) and not e.dead else 0.0; hold("jump"); var top := 0.0
 		for i in 70: await steps(1); top = maxf(top, p.global_position.y)
-		let("jump"); out.append([n, top, hp - (e.hp if is_instance_valid(e) else 0.0)])
+		let("jump"); out.append([n, top, hp - left])
 		if is_instance_valid(e): e.queue_free()
 		await steps(2)
 	check("slam", out[0][1] > 4.0 and out[1][1] > 15.0 and out[0][2] > 30.0, "from 6 m: bounce %.1f m, damage %.0f. From 20 m: down in %d steps, bounce %.1f m, damage %.0f" % [out[0][1], out[0][2], out[1][0], out[1][1], out[1][2]])
@@ -185,8 +185,9 @@ func _t_grapple() -> void:
 	check("yank", k.get("kind") == "enemy" and n < 60, "small enemy from 25 m: punched after %d steps, damage %s" % [n, "kill" if not is_instance_valid(e) or e.dead else str(hp - e.hp)])
 	if is_instance_valid(e): e.queue_free()
 	await steps(20); at(Vector3(0, 0.05, 0)); e = dummy(Vector3(0, 0.05, -40), 3.0); await steps(50); e.max_hp = 4000; e.hp = 4000; hp = e.hp; await tap("grapple"); n = 0
-	while n < 120 and e.hp >= hp: n += 1; await steps(1)
-	check("pull", n < 90 and p.global_position.distance_to(e.global_position) < 9.0, "to a large enemy at 40 m: punch after %d steps" % n); e.queue_free(); await steps(20)
+	while n < 120 and is_instance_valid(e) and e.hp >= hp: n += 1; await steps(1)
+	check("pull", n < 90 and is_instance_valid(e) and p.global_position.distance_to(e.global_position) < 9.0, "to a large enemy at 40 m: punch after %d steps" % n); if is_instance_valid(e): e.queue_free()
+	; await steps(20)
 func _t_melee() -> void:
 	at(Vector3(0, 0.05, 0)); await steps(5); p.hp = 50.0
 	var s := Shot.new(); s.pos = p.view.eye + Vector3(0, 0, -6); s.vel = Vector3(0, 0, 26); s.damage = 10; Shots.fire(s); await steps(8); await tap("melee"); await steps(3)

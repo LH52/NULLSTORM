@@ -10,7 +10,7 @@ var spin := 0.0
 var pairs: Array = []          ## evolved: [left shot, right shot, beam]
 var pool: Array[WpnBeam] = []
 var _pt := 0
-func _init() -> void: damage = 10.0; rate = 13.0; heat_per_shot = 0.023; alt_time = 5.0; color2 = Color(1, 0.15, 0.8)
+func _init() -> void: damage = 11.5; rate = 13.0; heat_per_shot = 0.023; alt_time = 5.0; color2 = Color(1, 0.15, 0.8)
 
 func build() -> void:
 	guns.clear()
@@ -120,7 +120,7 @@ func _overload(delta: float) -> void:
 		var a := player.aim_from(); var end: Vector3 = wall(a, d, 200.0)
 		for e in on_line(a, end, w):
 			var x := make_hit(h.damage, e.center(), d, 5.0, .4); Combat.damage(e, x); FX.hit_spark(e.center() - d * e.radius, -d, x)
-		mites_on_line(a, end, w + .5, h); FX.impact(end, -d, color); player.recoil(.5); FX.shake(.12); flash = 1.0
+		FX.impact(end, -d, color); player.recoil(.5); FX.shake(.12); flash = 1.0
 		if fmod(over, .21) < .07: sfx("pulse_alt", null, 1.0 + over * .3)
 func _draw_beam() -> void:
 	var a := (screen_point(guns[0].tip) + screen_point(guns[1].tip)) * .5; var d := player.aim_dir(); var e := wall(player.aim_from(), d, 200.0); var w := (.5 + .6 * fuel) * area() * (1.3 if evolved else 1.0)

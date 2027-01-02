@@ -1,8 +1,6 @@
 ## The run is now about this.
 class allbomb extends Mod:
 	func kill(e, h: Hit) -> void: m.boom(e.center(), 6.0 + e.radius, e.max_hp * 0.5 / maxf(1.0, s.v("damage") * 0.6), id, Color(1, 0.5, 0.05), "", mini(2, h.depth + 1), 0.09)
-	func mite(pos: Vector3, h: Hit) -> void:
-		if h.depth <= 2 and randf() < 0.5: m.boom(pos, 3.5, m.flat(14.0), id, Color(1, 0.7, 0.1), "", 2, 0.09)
 class twosuns extends Mod:
 	var suns: Array = []
 	var grow := 0.0
@@ -35,7 +33,6 @@ class youbullet extends Mod:
 			seen[e.get_instance_id()] = m.now + 0.4; e._touch = 0.6
 			m.deal(e, m.flat(v * 7.0), id, "", 1, true, p.velocity.normalized() * 22.0); FX.explosion(e.center(), Color(0.2, 1, 1), 2.5); FX.shake(0.2); m.sound("punch", e.center())
 		if seen.size() > 200: seen.clear()
-		if Swarm.count() > 0: var h := Hit.make(m.flat(v * 2.0), "upgrade:youbullet", p.center()); h.depth = 2; Swarm.blast(p.center(), 2.4, h)
 		for e in m.near(p.center(), 4.0): e._touch = maxf(e._touch, 0.2)
 class timedebt extends Mod:
 	var debt := 0.0

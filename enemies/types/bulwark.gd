@@ -1,80 +1,70 @@
 extends Foe
-## A walking gate. The shield eats everything from the front: go around, above, punch it, or parry the bash.
-var torso: Node3D
-var arm: Node3D
-var shield: Node3D
-var panel: MeshInstance3D
-var fist: Node3D
+## GUARD: a black and blue riot trooper behind a door of a shield, with a mace. Nothing gets through the front: go around, jump over, or punch the shield to pieces.
+const Trooper := preload("res://enemies/types/lancer.gd")
+const SUIT := Color("252a38"); const ARMOR := Color("2f66d0"); const PALE := Color("dfe9ff")
 var wall := 150.0
 var wall_max := 150.0
 var _cool := 1.0
-var _hitglow := 0.0
-var _open := 0.0
-func _init() -> void: title = "BULWARK"; max_hp = 95.0; radius = 1.35; height = 1.9; speed = 7.5; touch_damage = 0.0; credits = 6; color = Color(0.2, 0.55, 1.0); second = Color(.7, 1, 1); knock_resist = .6; poise = .5; climbs = 7.0
+func _init() -> void: title = "GUARD"; max_hp = 95.0; radius = 1.2; height = 1.6; speed = 7.0; touch_damage = 0.0; credits = 6; color = Color(.25, .6, 1); second = Color(.7, 1, 1); knock_resist = .6; poise = .5; climbs = 7.0
 func build() -> void:
-	wall_max = 130.0 * Game.enemy_hp_mult(); wall = wall_max; torso = pivot(model, Vector3(0, 1.75, 0))
-	part(torso, Kit.made("bulwark_body", func(k: Kit):
-		k.rails = 0b00100100; k.loft([[Vector3(0, -.35, .05), .5, .38], [Vector3(0, .1, .0), .62, .5], [Vector3(0, .75, -.05), 1.15, .72], [Vector3(0, 1.1, .0), .95, .6], [Vector3(0, 1.28, .1), .4, .35]], 8, .5, Vector3.BACK)
-		k.paint(1, 0); k.loft([[Vector3(0, .95, -.5), .0, .0], [Vector3(0, .98, -.62), .42, .05], [Vector3(0, .99, -.72), .3, .04]], 6)                 # visor
-		k.paint(.9, 1, 1, 1); for i in 3: k.loft([[Vector3(0, .25 + i * .3, .52), .3 - i * .04, .07], [Vector3(0, .25 + i * .3, .78), .2, .05]], 4, .5)      # hot vents on the back: shoot here
-		k.paint(0, 1); k.mirror = true; k.loft([[Vector3(.75, .85, 0), .5, .55], [Vector3(1.3, 1.1, 0), .55, .6], [Vector3(1.65, .95, 0), .3, .35]], 6, .5, Vector3.UP)
-		k.blade([Vector3(1.1, 1.4, .1), Vector3(1.3, 2.0, .3), Vector3(1.1, 2.5, .7)], .22, .3, Vector3.RIGHT)))
-	halo(torso, Vector3(0, .98, -.65), 2.0)
-	arm = pivot(torso, Vector3(-1.1, .7, 0)); part(arm, Kit.made("bulwark_arm", func(k: Kit): k.loft([[Vector3.ZERO, .22, .22], [Vector3(.1, -.35, -.5), .3, .3], [Vector3(.5, -.3, -1.05), .22, .22]], 6)))
-	shield = pivot(model, Vector3(0, 1.9, -1.55))
-	part(shield, Kit.made("bulwark_shield", func(k: Kit):
-		k.mirror = true; k.paint(0, 1.3)
-		k.plate([Vector2(1.15, 1.2), Vector2(1.5, .9), Vector2(1.6, -.6), Vector2(1.3, -.9), Vector2(1.35, .6)], .3, .2); k.plate([Vector2(.0, 1.95), Vector2(.5, 1.9), Vector2(1.2, 1.25), Vector2(1.0, 1.1), Vector2(.4, 1.6), Vector2(.0, 1.62)], .3, .1)
-		k.plate([Vector2(0, -1.8), Vector2(.35, -1.65), Vector2(1.3, -.95), Vector2(1.1, -.8), Vector2(.3, -1.35), Vector2(0, -1.4)], .3, .1)
-		k.mirror = false; k.paint(1, 0); k.gem(Vector3(0, .1, -.02), Vector3(.2, .3, .12), 6); k.paint(0, 1); k.arc(.42, .05, .08, 0, TAU, 12, Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, .1, 0)))))
-	panel = MeshInstance3D.new(); panel.mesh = Kit.made("bulwark_panel", func(k: Kit): k.plate([Vector2(0, 1.7), Vector2(1.15, 1.1), Vector2(1.38, -.8), Vector2(0, -1.45), Vector2(-1.38, -.8), Vector2(-1.15, 1.1)], .05, .0))
-	panel.material_override = Kit.material("bubble"); panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; shield.add_child(panel)
-	fist = pivot(torso, Vector3(1.35, .7, 0)); part(fist, Kit.made("bulwark_fist", func(k: Kit):
-		k.loft([[Vector3.ZERO, .24, .24], [Vector3(.1, -.6, .1), .3, .3], [Vector3(.1, -.95, .0), .5, .5], [Vector3(.05, -1.5, -.1), .58, .58], [Vector3(.05, -1.75, -.1), .3, .3]], 7, 0, Vector3.BACK)
-		k.paint(1, 0); k.loft([[Vector3(.1, -.98, 0), .53, .53], [Vector3(.1, -1.06, 0), .53, .53]], 7, 0, Vector3.BACK)))
-	for s in [-1.0, 1.0]: var l := Leg.make(self, Vector3(.42 * s, 1.5, .05), Vector3(.62 * s, 0, .05), .8, .95, .32, 2, Vector3(.25 * s, 0, -1)); l.group = 0 if s < 0 else 1; l.stride = .8; l.lift = .35; l.time = .2
+	wall_max = 110.0 * Game.enemy_hp_mult(); wall = wall_max
+	var mace := Kit.painted("mace", func(k: Kit):
+		k.ink(Color("4a4f58"), false, true); k.drum(Vector3(0, 0, -.45), .045, 1.2, 8); k.ink(PALE, false, true); k.orb(Vector3(0, 0, -1.15), Vector3(.2, .2, .22), 6, 8); for i in 8: var a := i * TAU / 8; var q := Vector3(cos(a), sin(a), 0); k.spike(Vector3(0, 0, -1.15) + q * .14, Vector3(0, 0, -1.15) + q * .36, .07, 4))
+	var shield := Kit.painted("tower_shield", func(k: Kit):
+		k.ink(ARMOR, false, true); var sh := [Vector2(-.72, .9), Vector2(.72, .9), Vector2(.8, .3), Vector2(.7, -.95), Vector2(0, -1.25), Vector2(-.7, -.95), Vector2(-.8, .3)]; k.plate(sh, .2, .1, Transform3D(Basis(), Vector3(0, 0, -.12))); k.ink(PALE, false, true); for y in [.95, -.0]: k.box(Vector3(0, y * .72, -.26), Vector3(1.3, .09, .06), .2)
+		k.box(Vector3(0, -.15, -.27), Vector3(.1, 1.7, .07), .2); k.ink(Color("10131a")); k.box(Vector3(0, .48, -.25), Vector3(.9, .2, .06), .2); k.ink(Color(.4, .85, 1), false, false, .9); k.box(Vector3(0, .48, -.275), Vector3(.8, .1, .04), .2))
+	var m := Trooper.trooper("guard", SUIT, ARMOR, Color(.4, .85, 1), mace, func(k: Kit): k.ink(SUIT.lightened(.1)); k.box(Vector3(0, .78, .05), Vector3(.56, .24, .4), .25)); m.left = shield
+	Rig.make(self, {"s": 1.25, "hip": 1.08, "wide": .42, "gap": .2, "stance": .16, "leg": [.53, .57], "stride": .5}, m)
 func ai(delta: float) -> void:
 	_cool -= delta; var d := to_player(); var l := d.length(); var f := flat(d).normalized(); var fw := -model.global_basis.z.normalized(); var armed := wall > 0.0
 	match state:
 		"move":
-			walk(f * speed * (1.0 if armed else 2.4) * (1.0 if l > 4.0 else .1), delta, 26.0); _face(f, delta, 1.7 if armed else 5.0)
-			if _cool <= 0.0 and l < 9.0 and fw.dot(f) > .8 and can_attack(1.5): go("wind"); Audio.play("enemy_charge", center(), .6)
-			elif _cool <= 0.0 and l < 42.0 and armed and can_attack(1.2): go("pulse"); Audio.play("enemy_charge", center(), .8)
-		"pulse":                                  # the shield throws a slow wall of rings: slip between them
-			walk(Vector3.ZERO, delta); _face(f, delta, 2.5); heat(minf(.8, st / .6))
-			if st > .65:
-				for s in fan(d.normalized(), 5, .16, 21.0, 9.0, shield.global_position): s.look = "ring"; s.size = 2.0; s.radius = .5
-				Audio.play("enemy_shoot", center(), .6); _hitglow = 1.0; _cool = randf_range(2.4, 3.6); go("move")
-		"wind":
-			walk(-f * 2.0, delta); _face(f, delta, 3.0); heat(minf(1.0, st / .55))
-			if st > .58: go("bash"); heat(1.0); parry_open = true; velocity = fw * 30.0 + Game.up * 1.0; Audio.play("enemy_leap", center(), .6)
+			walk(f * speed * (1.0 if armed else 1.7) * (1.0 if l > 4.5 else .0), delta, 26.0); _face(f, delta, 1.7 if armed else 5.0)
+			if _cool <= 0.0 and l < 7.0 and fw.dot(f) > .7 and can_attack(1.5): wind("raise", PARRY, .6, .7)
+			elif _cool <= 0.0 and l < 20.0 and l > 9.0 and armed and fw.dot(f) > .8 and can_attack(1.5): wind("brace", PARRY, .7, .6)
+		"raise":                                  # the mace, high over the shield
+			walk(f * 3.0, delta); _face(f, delta, 3.5)
+			if st > due: go("smash"); heat(1.0); parry_open = true; velocity = fw * 12.0 + Game.up * velocity.dot(Game.up); Audio.play("blade", center(), .5)
+		"smash":
+			steer(Vector3.ZERO, delta, 40.0)
+			if st > .05 and st < .24 and strike(16.0, 3.6, center() + fw * 1.6): parry_open = false; st = .24
+			if st > .24: parry_open = false; heat(0.0)
+			if st > .9: _cool = randf_range(1.4, 2.4); go("move")
+		"brace":                                  # the whole door comes at you
+			walk(Vector3.ZERO, delta); _face(f, delta, 3.0)
+			if st > due: go("bash"); heat(1.0); parry_open = true; velocity = fw * 27.0 + Game.up; Audio.play("enemy_leap", center(), .6)
 		"bash":
-			moving = velocity; steer(fw * 27.0, delta, 30.0)
-			if strike(16.0, 3.0): parry_open = false; FX.shake(.5); Audio.play("shield_hit", center(), .7); st = 1.0
-			if st > .38: _cool = randf_range(1.8, 2.8); go("rest"); heat(0.0)
+			moving = velocity; steer(fw * 25.0, delta, 30.0)
+			if strike(15.0, 2.9): parry_open = false; P.launch(fw * 20.0 + Game.up * 8.0); FX.shake(.5); Audio.play("shield_hit", center(), .7); st = 1.0
+			if st > .55: _cool = randf_range(1.8, 2.8); go("rest"); heat(0.0)
 		"rest":
 			walk(Vector3.ZERO, delta)
-			if st > .6: go("move")
+			if st > .7: go("move")
 func _face(f: Vector3, delta: float, turn: float) -> void:        # constant slow turn: you can outrun it
-	var fw := flat(-model.global_basis.z).normalized(); var a := fw.signed_angle_to(f, Game.up); var s := clampf(a, -turn * delta, turn * delta)
-	model.global_basis = Basis(Game.up, s) * model.global_basis
+	var fw := flat(-model.global_basis.z).normalized(); var a := fw.signed_angle_to(f, Game.up); var s := clampf(a, -turn * delta, turn * delta); model.global_basis = Basis(Game.up, s) * model.global_basis
 func flipped() -> void: model.global_basis = Basis.looking_at(flat(-model.global_basis.z).normalized(), Game.up)
 func take_hit(hit: Hit) -> float:
 	if dead: return 0.0
 	var fw := -model.global_basis.z.normalized()
-	if wall > 0.0 and stun <= 0.0 and hit.source != "parry" and hit.dir.dot(fw) < -.3 and hit.dir.dot(Game.up) > -.72 and hit.element != "void":
-		var strong := hit.source in ["melee", "slam"]; wall -= hit.damage * (3.0 if strong else .8); _hitglow = 1.0; Audio.play("shield_hit", hit.pos, randf_range(.9, 1.1), -6.0); FX.impact(hit.pos, fw, color)
+	if wall > 0.0 and stun <= 0.0 and not state in ["smash", "raise"] and hit.source != "parry" and hit.dir.dot(fw) < -.3 and hit.dir.dot(Game.up) > -.72 and hit.element != "void":
+		var strong := hit.source in ["melee", "slam"]; wall -= hit.damage * (3.0 if strong else .8); Audio.play("shield_hit", hit.pos, randf_range(.9, 1.1), -6.0); FX.impact(hit.pos, fw, color); rig.hand[0].z += .12
+		rig.off.get_child(0).set_instance_shader_parameter("flash", .8); var w := create_tween(); w.tween_method(func(x: float): if is_instance_valid(rig.off.get_child(0)): rig.off.get_child(0).set_instance_shader_parameter("flash", x), .8, 0.0, .12)
 		if wall <= 0.0: _break()
 		return hit.damage * .01
 	if hit.dir.dot(fw) > .4: hit.damage *= 1.5; hit.weak = true
 	return super(hit)
 func _break() -> void:
-	wall = 0.0; shield.visible = false; _solid.erase(shield.get_child(0)); FX.sphere(shield.global_position, color, 3.5, .35); FX.explosion(shield.global_position, color, 2.0); Audio.play("explode_small", center(), 1.4); Style.add(20.0, "SHIELD BREAK"); stagger(1.2); _cool = 1.5
+	wall = 0.0; rig.off.visible = false; _solid.erase(rig.off.get_child(0)); var at := rig.off.global_position; FX.sphere(at, color, 3.5, .35); FX.explosion(at, color, 2.0); Audio.play("explode_small", center(), 1.4); Style.add(20.0, "SHIELD BREAK"); stagger(1.2); _cool = 1.5
 func parried(p) -> void:
 	if wall > 0.0: _break()
 	super(p); stun = 2.4
 func pose(delta: float) -> void:
-	_hitglow = maxf(0.0, _hitglow - delta * 5.0); panel.set_instance_shader_parameter("tint", color); panel.set_instance_shader_parameter("hit", _hitglow); panel.set_instance_shader_parameter("power", .5 + .5 * wall / wall_max)
-	var k := 1.0 - exp(-delta * 12.0); var walkk := clampf(flat(velocity).length() / 6.0, 0, 1); var back := .5 if state == "wind" else -.6 if state == "bash" else 0.0
-	shield.position = shield.position.lerp(Vector3(0, 1.9 + sin(age * 3.0) * .05, -1.55 + back + (_hitglow * .15)), k); shield.rotation.x = lerpf(shield.rotation.x, -.15 if state == "bash" else .25 if stun > 0.0 else 0.0, k); shield.position.x = lerpf(shield.position.x, -1.6 if stun > 0.0 else 0.0, k)
-	torso.position.y = 1.75 + sin(age * 7.0) * .06 * walkk; torso.rotation = torso.rotation.lerp(Vector3(.35 if stun > 0.0 else -.12 * walkk - lights * .15, sin(age * 3.5) * .08 * walkk, 0), k); fist.rotation.x = lerpf(fist.rotation.x, -1.1 if state == "wind" else .6 if state == "bash" else sin(age * 3.5) * .4 * walkk, k)
+	var p := {"l": Vector3(-.05, -.5, -.62), "ow": Vector3.FORWARD, "r": Vector3(.6, -.5, -.05), "w": Vector3(.1, .9, -.4), "lean": .12}; var r := 9.0
+	if wall <= 0.0: p.l = Vector3(-.5, -.5, -.4)
+	match state:
+		"raise": p = {"lean": -.25, "twist": .5, "l": Vector3(-.35, -.45, -.55), "r": Vector3(.5, .75, .2), "w": Vector3(.1, .75, .8)}; r = 10.0
+		"smash": p = {"lean": .6, "twist": -.45, "push": .25, "drop": .2, "l": Vector3(-.5, -.5, -.4), "r": Vector3(.15, -.55, -.9), "w": Vector3(0, -.45, -1)}; r = 24.0
+		"brace": p = {"lean": .5, "push": -.3, "drop": .3, "l": Vector3(0, -.4, -.5), "r": Vector3(.55, -.3, .4), "w": Vector3(.3, .4, .9)}; r = 11.0
+		"bash": p = {"lean": .7, "push": .2, "drop": .2, "l": Vector3(0, -.35, -.8), "r": Vector3(.5, -.4, .4), "w": Vector3(.3, .2, .9)}; r = 20.0
+	if stun > 0.0: p = {"lean": -.4, "roll": .25, "l": Vector3(-.9, -.1, -.1), "ow": Vector3(-.8, 0, -.5), "r": Vector3(.8, .1, .1), "w": Vector3(.7, .6, .2)}; r = 16.0
+	rig.pose(p, delta, r)

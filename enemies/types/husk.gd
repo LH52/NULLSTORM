@@ -1,64 +1,50 @@
 extends Foe
-## Ground runner. Crouches with glowing scythes, then lunges. The lunge can be parried.
-var arms: Array[Node3D] = []
-var head: Node3D
-var torso: Node3D
-var _cool := 0.6
-var _lean := 0.0
-func _init() -> void: title = "HUSK"; max_hp = 34.0; radius = 0.85; height = 1.25; speed = 15.0; touch_damage = 0.0; credits = 2; color = Color(1.0, 0.13, 0.42); second = Color(1.0, 0.75, 0.3)
+## GHOUL: a hunched, starved runner with long claws. Comes in packs, ducks with both claws back, then jumps at you. Punch it out of the air.
+const SKIN := Color("8fae7a"); const DARK := Color("4c6350"); const BONE := Color("e8dcb8"); const RAG := Color("6b2f4a")
+var _cool := .6
+func _init() -> void: title = "GHOUL"; max_hp = 44.0; radius = .85; height = 1.15; speed = 12.5; touch_damage = 0.0; credits = 2; color = Color(.45, 1, .5); second = Color(1, .9, .3); poise = .3
 func build() -> void:
-	torso = pivot(model, Vector3(0, 1.35, 0.1))
-	part(torso, Kit.made("husk_body", func(k: Kit):
-		k.rails = 0b001001; k.loft([[Vector3(0, .0, .75), .06, .05], [Vector3(0, .1, .45), .26, .2], [Vector3(0, .3, .0), .40, .30], [Vector3(0, .42, -.38), .50, .34], [Vector3(0, .36, -.62), .28, .24]], 6, 0.5)
-		k.paint(1.0, 0.0); k.loft([[Vector3(0, -.02, .1), .0, .0], [Vector3(0, .08, -.1), .2, .12], [Vector3(0, .14, -.4), .24, .1], [Vector3(0, .2, -.66), 0, 0]], 6)
-		k.paint(0.0, 1.0); k.mirror = true                   # rib plates and shoulders
-		for i in 3: k.blade([Vector3(.30, .45 - i * .02, -.3 + i * .25), Vector3(.52, .2, -.34 + i * .24), Vector3(.34, -.12, -.42 + i * .22)], .1, .5, Vector3.BACK, .9)
-		k.loft([[Vector3(.3, .55, -.5), .0, .0], [Vector3(.5, .62, -.42), .2, .16], [Vector3(.72, .55, -.25), .16, .1], [Vector3(.95, .62, .15), 0, 0]], 5)
-		k.mirror = false; k.paint(.55, 1.0)                  # mane of light
-		for i in 6: k.blade([Vector3(0, .62 - i * .07, -.5 + i * .2), Vector3(0, .98 - i * .07, -.3 + i * .24), Vector3(0, 1.12 - i * .1, .12 + i * .28)], .11, .25, Vector3.RIGHT, .9)))
-	head = pivot(torso, Vector3(0, .34, -.62))
-	part(head, Kit.made("husk_head", func(k: Kit):
-		k.loft([[Vector3(0, .06, .15), .16, .14], [Vector3(0, .1, -.1), .25, .17], [Vector3(0, .0, -.42), .17, .1], [Vector3(0, -.1, -.72), .03, .02]], 6, 0.5)
-		k.mirror = true; k.blade([Vector3(.14, .14, -.05), Vector3(.34, .34, .15), Vector3(.3, .62, .55)], .08, .4); k.blade([Vector3(.14, -.08, -.1), Vector3(.2, -.22, -.4), Vector3(.05, -.2, -.75)], .05, .5)
-		k.paint(1.0, 0.0, 1.0, .0); k.quad(Vector3(.02, .035, -.56), Vector3(.235, .13, -.2), Vector3(.25, .07, -.17), Vector3(.03, -.01, -.56), Vector3(0, 0, 0), false, false, false, false)))
-	halo(head, Vector3(0, .04, -.5), 1.5)
-	for s in [-1.0, 1.0]:
-		var a := pivot(torso, Vector3(.55 * s, .46, -.4)); arms.append(a)
-		part(a, Kit.made("husk_arm%d" % s, func(k: Kit):
-			k.rails = 2; k.loft([[Vector3.ZERO, .09, .09], [Vector3(.1 * s, .12, -.2), .13, .13], [Vector3(.16 * s, .2, -.5), .07, .07]], 5)
-			k.paint(1, 0); k.ball(Vector3(.16 * s, .2, -.52), .09, 4, 6)
-			k.paint(0, 1.6); k.blade([Vector3(.16 * s, .24, -.45), Vector3(.18 * s, .1, -.95), Vector3(.1 * s, -.38, -1.35), Vector3(-.05 * s, -1.0, -1.42)], .2, .16, Vector3.RIGHT, .7)
-			k.paint(1.0, 0.0, 1.0, .5); k.blade([Vector3(.16 * s, .15, -.55), Vector3(.18 * s, -.02, -.95), Vector3(.1 * s, -.45, -1.25), Vector3(-.05 * s, -.98, -1.40)], .07, .5, Vector3.RIGHT, .5)))
-		var l := Leg.make(self, Vector3(.26 * s, 1.35, .2), Vector3(.42 * s, 0, -.05), .85, 1.05, .19, 1, Vector3(.35 * s, .35, 1)); l.group = 0 if s < 0.0 else 1; l.stride = .8; l.lift = .55; l.time = .1
+	var m := {"uarm": Rig.uarm(.58, .1, SKIN), "thigh": Rig.thigh(.5, .13, RAG), "shin": Rig.shin(.56, .1, SKIN, DARK),
+	"farm": Kit.painted("ghoul_farm", func(k: Kit):
+		k.ink(SKIN, true); k.tube_(Vector3.ZERO, Vector3(0, 0, -.62), .1, .075, .3); k.ink(DARK, true); k.orb(Vector3(0, 0, -.68), Vector3(.14, .09, .15), 6, 8)
+		k.ink(BONE); for i in 4: var x := -.11 + i * .073; k.spike(Vector3(x, 0, -.76), Vector3(x * 1.7, -.1, -1.2), .035, 5, Vector3(0, -.1, 0))),
+	"pelvis": Kit.painted("ghoul_pelvis", func(k: Kit):
+		k.ink(RAG, true); k.orb(Vector3(0, -.02, 0), Vector3(.25, .19, .2)); k.ink(RAG.darkened(.25)); for i in 6: var a := i * TAU / 6; var p := Vector3(cos(a) * .22, -.08, sin(a) * .18); k.blade([p, p * 1.15 + Vector3.DOWN * .25, p * 1.05 + Vector3.DOWN * .5], .11, .15, Vector3(-sin(a), 0, cos(a)).cross(Vector3.UP), 1.0)),
+	"chest": Kit.painted("ghoul_chest", func(k: Kit):
+		k.ink(SKIN, true); k.loft([[Vector3(0, -.05, 0), .15, .13], [Vector3(0, .15, .03), .2, .15], [Vector3(0, .42, .06), .36, .24], [Vector3(0, .62, .04), .34, .21], [Vector3(0, .74, -.04), .14, .12]], 12, 0, Vector3.BACK)
+		k.ink(BONE); for i in 4: k.arc(.26 + .03 * sin(i * 1.2), .022, .03, -PI * .95, -PI * .05, 9, Transform3D(Basis(Vector3.RIGHT, .25).scaled(Vector3(1, 1, .82)), Vector3(0, .22 + i * .11, .02)))
+		for i in 6: k.spike(Vector3(0, .1 + i * .11, .2 + .06 * sin(i * .7)), Vector3(0, .2 + i * .12, .42), .05, 4)),
+	"head": Kit.painted("ghoul_head", func(k: Kit):
+		k.ink(SKIN, true); k.orb(Vector3(0, .12, -.06), Vector3(.19, .21, .24), 9, 12); k.ink(DARK, true); k.orb(Vector3(0, -.06, -.14), Vector3(.13, .08, .16), 6, 9)
+		k.ink(Color("2a0d14"), true); k.orb(Vector3(0, .0, -.235), Vector3(.115, .075, .07), 5, 8); k.mirror = true
+		k.ink(Color("1a2018"), true); k.orb(Vector3(.085, .145, -.225), Vector3(.066, .06, .05), 5, 8); k.ink(Color(1, .85, .15), true, false, 1.0); k.orb(Vector3(.085, .14, -.255), Vector3(.036, .033, .03), 5, 7)
+		k.ink(SKIN); k.spike(Vector3(.17, .15, 0), Vector3(.42, .3, .12), .07, 4)
+		k.ink(BONE); for i in 3: var x := .02 + i * .035; k.spike(Vector3(x, .055, -.29), Vector3(x, -.02, -.3), .016, 4); k.spike(Vector3(x, -.055, -.28), Vector3(x, .01, -.3), .015, 4))}
+	Rig.make(self, {"hip": .98, "torso": .6, "wide": .34, "arm": [.58, .6], "leg": [.5, .56], "gap": .15, "stance": .12, "stride": .6, "time": .1, "lift": .35, "neck": .1, "head_z": -.16}, m)
 func ai(delta: float) -> void:
 	_cool -= delta; var d := to_player(); var l := d.length()
 	match state:
 		"move":
-			# packs circle a little so that they come from several sides
-			var side := flat(d).cross(Game.up).normalized() * _side * (0.55 if l > 9.0 else 0.15)
-			walk((flat(d).normalized() + side).normalized() * speed * (1.0 if l > 3.0 else 0.2), delta); look(velocity if l > 12.0 else d, delta)
-			if _cool <= 0.0 and l < 12.5 and is_on_floor() and can_attack(): go("crouch"); Audio.play("enemy_charge", center(), 1.3)
+			var side := flat(d).cross(Game.up).normalized() * _side * (.55 if l > 9.0 else .15)
+			walk((flat(d).normalized() + side).normalized() * speed * (1.0 if l > 3.4 else .0), delta); look(velocity if l > 12.0 else d, delta)
+			if _cool <= 0.0 and l < 11.0 and is_on_floor() and can_attack(): wind("crouch", PARRY, .55, 1.1)
 		"crouch":
-			steer(Vector3.ZERO, delta, 60.0); moving = Vector3.ZERO; look(d, delta, 14.0); heat(minf(1.0, st / 0.42))
-			if st > 0.42:
-				go("lunge"); heat(1.0); parry_open = true; var t := clampf(l / 27.0, 0.18, 0.45)
-				velocity = (pc + pv * t * 0.8 - center()).limit_length(15.0) / t + Game.up * Game.GRAVITY * t * 0.5; Audio.play("enemy_leap", center())
+			steer(Vector3.ZERO, delta, 60.0); moving = Vector3.ZERO; look(d, delta, 14.0)
+			if st > due:
+				go("lunge"); heat(1.0); parry_open = true; var t := clampf(l / 24.0, .2, .48)
+				velocity = (pc + pv * t * .6 - center()).limit_length(13.0) / t + Game.up * Game.GRAVITY * t * .5; _was_air = true; Audio.play("enemy_leap", center())
 		"lunge":
 			moving = velocity; look(velocity, delta, 20.0)
-			if strike(12.0, 2.3): parry_open = false; st = 0.5
-			if st > 0.5 or (st > 0.15 and is_on_floor()): go("rest"); heat(0.0)
+			if strike(12.0, 2.3): parry_open = false; st = .5
+			if st > .5 or (st > .15 and is_on_floor()): go("rest"); heat(0.0)
 		"rest":
-			walk(-flat(d).normalized() * 3.0, delta); look(d, delta, 4.0)
-			if st > 0.55: _cool = randf_range(0.8, 1.7); go("move")
+			steer(Vector3.ZERO, delta, 30.0); look(d, delta, 3.0)
+			if st > .9: _cool = randf_range(1.0, 2.0); go("move")
 func pose(delta: float) -> void:
-	var k := 1.0 - exp(-delta * 16.0); var run := clampf(flat(velocity).length() / 13.0, 0.0, 1.0); var open := 0.0; var low := 0.0
+	var p := {"lean": .55, "nod": -.15, "l": Vector3(-.42, -.75, -.45), "r": Vector3(.42, -.75, -.45)}; var r := 10.0
 	match state:
-		"crouch": open = -1.15; low = -.35
-		"lunge": open = .9 if st > .12 else -1.2; low = .1
-	if stun > 0.0: open = .8; low = -.3
-	_lean = lerpf(_lean, -.25 * run + (-.3 if state == "lunge" else .12 if state == "crouch" else 0.0), k); torso.rotation.x = _lean
-	torso.position.y = lerpf(torso.position.y, 1.35 + low + sin(age * 19.0) * .06 * run, k); head.rotation.x = -_lean * .8 + sin(age * 2.0) * .06
-	head.rotation.y = sin(age * 1.7 + _slot) * .25 * (1.0 - run)
-	for i in 2:
-		var s := -1.0 if i == 0 else 1.0; var a := arms[i]
-		a.rotation = a.rotation.lerp(Vector3(-open + sin(age * 10.0 + i * PI) * .35 * run + sin(age * 2.0 + i) * .06, -s * (.25 if open < 0.0 else -.1), s * (.5 if open < 0.0 else 0.0)), 1.0 - exp(-delta * 24.0))
+		"crouch": p = {"lean": .85, "drop": .42, "nod": -.35, "l": Vector3(-.75, .1, .55), "r": Vector3(.75, .1, .55)}
+		"lunge": p = {"lean": .95, "nod": -.4, "l": Vector3(-.3, .25, -1.1), "r": Vector3(.3, .25, -1.1)}; r = 22.0; if st > .22: p.l = Vector3(.15, -.6, -.9); p.r = Vector3(-.15, -.6, -.9)
+		"rest": p = {"lean": .9, "drop": .3, "nod": .3, "l": Vector3(-.3, -.95, -.5), "r": Vector3(.3, -.95, -.5)}
+	if stun > 0.0: p = {"lean": -.5, "roll": .3, "nod": .5, "l": Vector3(-.9, -.1, .1), "r": Vector3(.9, .2, .1)}; r = 20.0
+	rig.pose(p, delta, r)

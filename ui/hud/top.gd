@@ -62,7 +62,7 @@ func _draw() -> void:
 	if is_instance_valid(boss): _boss()
 	elif waves > 0: _waves()
 func _waves() -> void:
-	var cx := size.x / 2; var n := Game.enemies.size() + Swarm.count(); var w := 62.0; var x := cx - waves * w / 2; var c := UiKit.GREEN if _clear else UiKit.ICE
+	var cx := size.x / 2; var n := Game.enemies.size(); var w := 62.0; var x := cx - waves * w / 2; var c := UiKit.GREEN if _clear else UiKit.ICE
 	for i in waves:
 		var s := UiKit.slant(Rect2(x + i * w, 72, w - 8, 7 + _wave_p * (6.0 if i == wave - 1 else 0.0)), 0.6)
 		UiKit.fill(self, s, c if _clear or i < wave - 1 else (UiKit.RED.lerp(Color.WHITE, 0.2 + _wave_p * 0.8) if i == wave - 1 else UiKit.a(UiKit.DIM, 0.25)))

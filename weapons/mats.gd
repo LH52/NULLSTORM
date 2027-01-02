@@ -92,8 +92,9 @@ static func shader(name: String, vm := true) -> Shader:
 	var key := name + str(vm)
 	if not _shaders.has(key): _shaders[key] = compile({"hull": HULL, "glow": GLOW, "field": FIELD, "hole": HOLE, "disk": DISK, "prism": PRISM}[name], vm)
 	return _shaders[key]
+static var flat := false                 ## for the pictures of the weapons: no viewmodel projection
 static func compile(code: String, vm := true) -> Shader:        ## for the special shaders of single weapons too: #INC and #VERT
-	var s := Shader.new(); s.code = code.replace("#INC", COMMON).replace("#VERT", (VERT % (1.0 / tan(deg_to_rad(VM_FOV / 2)))) if vm else ""); return s
+	var s := Shader.new(); s.code = code.replace("#INC", COMMON).replace("#VERT", (VERT % (1.0 / tan(deg_to_rad(VM_FOV / 2)))) if vm and not flat else ""); return s
 static func make(name: String, params := {}, vm := true) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = shader(name, vm)
 	for k in params: m.set_shader_parameter(k, params[k])

@@ -37,6 +37,7 @@ var rest_rot := Vector3.ZERO   ## degrees
 func build() -> void: pass
 func animate(_delta: float) -> void: pass      ## each drawn frame while visible
 func tick(_delta: float, _fire: bool, _fire_now: bool, _alt: bool, _alt_now: bool) -> void: pass     ## held / just pressed. Called each physics frame while in hand
+func hint() -> Array: return []                ## [text, color] under the crosshair, if the player must know what comes next
 func background(_delta: float) -> void: pass    ## called when not in hand
 func equipped() -> void: pass
 func unequipped() -> void: pass
@@ -129,12 +130,6 @@ func in_cone(degrees: float, length: float, sight := true) -> Array:      ## sor
 		if dt > k and (not sight or Combat.sees(f, e.center())): o.append([-dt, e])
 	o.sort_custom(func(x, y): return x[0] < y[0])
 	return o.map(func(x): return x[1])
-func mites_on_line(a: Vector3, b: Vector3, w: float, h: Hit) -> void:     ## a few per call is enough for a beam
-	if Swarm.count() == 0: return
-	for i in 6:
-		var m: int = Swarm.ray(a, b, w)
-		if m < 0: return
-		h.pos = Swarm.position_of(m); Swarm.hurt(m, h)
 func rocket_jump(pos: Vector3, radius: float, strength: float) -> void:   ## own explosions throw the player and never hurt
 	var d := player.center() - pos
 	if d.length() < radius: player.impulse((d.normalized() + Game.up * 0.35).normalized() * strength * (1.0 - 0.5 * d.length() / radius))

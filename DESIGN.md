@@ -21,7 +21,7 @@ Style rank (core/style.gd: DRIFT, CHARGED, BLAZING, ATOMIC, SUPERNOVA, NULLSTORM
 - Physics layers: 1 world, 2 player, 3 (bit value 4) enemies, 4 (value 8) pickups. Static world is layer 1. A collider of a boss part has meta "hurt" = the node with take_hit, and optional meta "weak" = damage multiplier.
 - Shader globals, free to use in any shader (`global uniform float beat;`): beat (1 on each beat, falls to 0), intensity (0..1 style), overdrive (0..1), world_time (s), player_pos, accent_a, accent_b (colors of the sector, `global uniform vec4 accent_a : source_color`).
 - Settings: Save.setting(k); listen to Events.settings_changed. "flash" (0..1) scales full screen flashes and strobing, "shake" scales camera shake. quality 0..3 (low, medium, high, insane): scale particle counts, lights, fog. Default 2.
-- Speed: target 120+ fps on a gaming PC with 45 enemies, 400 mites, 400 shots. No per-frame allocations in big loops, no find_child each frame, pool effects, MultiMesh for anything repeated, at most about 12 dynamic shadowless lights. Compile shaders once (share materials); warm up what would hitch.
+- Speed: target 120+ fps on a gaming PC with 45 enemies, 400 shots. No per-frame allocations in big loops, no find_child each frame, pool effects, MultiMesh for anything repeated, at most about 12 dynamic shadowless lights. Compile shaders once (share materials); warm up what would hitch.
 - Typed GDScript where it is easy (`var x := ...` fails when the type is unknown: write the type). Compact code, short comments that say why. No placeholder left behind, no TODO.
 - English text in the game: short, punchy, no lorem ipsum.
 

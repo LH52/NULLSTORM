@@ -57,7 +57,6 @@ class moon extends Mod:
 				var key: int = e.get_instance_id() * 32 + i
 				if e.center().distance_to(pos) < e.radius + r + 0.3 and m.now > cools.get(key, 0.0):
 					cools[key] = m.now + 0.45; _smash(e, pos)
-			if turn % c == i and Swarm.count() > 0: var h := Hit.make(m.flat(34.0), "upgrade:moon", pos); h.depth = 2; Swarm.blast(pos, r + 0.7, h)
 		if cools.size() > 300: cools.clear()
 		if m.has("tidal") and turn % 3 == 0:
 			for b: Shot in Shots.list:
@@ -105,7 +104,6 @@ class virus extends Mod:
 			b.friendly = true; b.data["up"] = true; b.source = "upgrade:virus"; b.damage = m.flat(30.0) * n; b.depth = 2; b.color = Color(0.4, 1, 0.3); b.target = t; b.homing = 5.0; b.vel = (t.center() - b.pos).normalized() * maxf(30.0, b.vel.length()); b.hit_list.append(b.owner_node); b.on_hit = Callable(); b.on_end = Callable(); b.on_tick = Callable()
 class pets extends Mod:
 	func kill(e, _h: Hit) -> void: m.allies.add("pet", e.center(), 9999.0, Color(0.7, 1, 0.15), 14 * n)
-	func mite(pos: Vector3, _h: Hit) -> void: if randf() < 0.1: m.allies.add("pet", pos, 9999.0, Color(0.7, 1, 0.15), 14 * n)
 	func first() -> void: for i in 4: m.allies.add("pet", p.center(), 9999.0, Color(0.7, 1, 0.15))
 class wingman extends Mod:
 	func taken() -> void: m.allies.add("drone", p.center(), 9999.0, Color(0.3, 0.9, 1))

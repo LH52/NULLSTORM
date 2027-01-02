@@ -6,7 +6,6 @@ signal before_hit(target, hit: Hit)          ## change hit.damage / hit.crit her
 signal hit_landed(target, hit: Hit)          ## after damage was applied
 signal enemy_spawned(enemy)
 signal enemy_killed(enemy, hit: Hit)
-signal mite_killed(pos: Vector3, hit: Hit)
 # player
 signal player_hurt(amount: float, from_pos: Vector3)
 signal player_healed(amount: float)

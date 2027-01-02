@@ -101,13 +101,7 @@ func _physics_process(delta: float) -> void:
 			if v == null:                                     # thick shots: also anything close to the path
 				var e = _near_path(s, to)
 				if e and (not r or e.center().distance_squared_to(s.pos) < r.position.distance_squared_to(s.pos)): v = e; r = {"position": Geometry3D.get_closest_point_to_segment(e.center(), s.pos, to), "normal": -s.vel.normalized(), "collider": e}
-			var m: int = Swarm.ray(s.pos, r.position if r else to, s.radius)
-			if m >= 0:
-				var mp: Vector3 = Swarm.position_of(m); Swarm.hurt(m, _hit(s, mp)); FX.hit_spark(mp, -s.vel.normalized(), null)
-				if s.on_hit.is_valid(): s.on_hit.call(s, null, mp, -s.vel.normalized())
-				if s.pierce <= 0: _end(s, mp); continue
-				s.pierce -= 1
-			elif v:
+			if v:
 				s.hit_list.append(r.collider); var h := _hit(s, r.position)
 				if s.blast <= 0.0 or s.pierce > 0: Combat.damage(v, h, r.collider)
 				FX.hit_spark(r.position, r.normal, h)
@@ -143,7 +137,7 @@ func _end(s: Shot, p: Vector3) -> void:
 	if s.dead: return
 	s.dead = true
 	if s.blast > 0.0:
-		FX.explosion(p, s.color, s.blast)
+		FX.explosion(p, s.color, s.blast * (.55 if s.friendly and s.look == "rocket" else 1.0))
 		if s.friendly: Combat.blast(p, s.blast, _hit(s, p))
 		elif is_instance_valid(Game.player) and Game.player.center().distance_to(p) < s.blast + 0.5: Game.player.hurt(s.damage, p, _by(s))
 	if s.on_end.is_valid(): s.on_end.call(s, p)
