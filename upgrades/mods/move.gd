@@ -12,7 +12,7 @@ class blackdash extends Mod:
 			if m.syn.has("teslacoffin"): m.chain(c, null, 3, m.flat(24.0) * n, "teslacoffin", 1, 18.0, VOLT)
 			last = c
 class kinetic extends Mod:
-	func tick(_d: float) -> void: m.dyn(id, "damage", minf(p.velocity.length(), 70.0) * 0.013 * n)
+	func tick(_d: float) -> void: m.dyn(id, "damage", minf(p.velocity.length(), 70.0) * 0.008 * n)
 class inherit extends Mod:
 	func shot(b: Shot) -> void:
 		b.vel += p.velocity
@@ -68,7 +68,7 @@ class airtime extends Mod:
 	var t := 0.0
 	func tick(d: float) -> void:
 		t = maxf(0.0, t - d * 12.0) if p.is_on_floor() else minf(5.0, t + d)
-		m.dyn(id, "damage", t * 0.09 * n)
+		m.dyn(id, "damage", t * 0.06 * n)
 class phase extends Mod:
 	var t := 0.0
 	var seen: Array = []

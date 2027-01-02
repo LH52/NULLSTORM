@@ -21,6 +21,7 @@ var _jump := 0.0
 var _strafe := 1.0
 var _room_t := 0.0
 var _hurt := 0.0
+var _lives := []              ## seconds from the first hit to the death of each enemy
 func opt(k: String, d = null): return args.get(k, d)
 func _enter_tree() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
@@ -38,6 +39,9 @@ func main_ready(m) -> void:
 		Events.boss_killed.connect(func(b): print("LOG %5.0fs boss %s dead after %.0fs, hurt %.0f" % [_t, b.title, _t - _room_t, _hurt]); _hurt = 0.0)
 		Events.before_hit.connect(func(_a, _b): pass)
 		Events.player_hurt.connect(func(a, _p): _hurt += a)
+		Events.hit_landed.connect(func(e, _h): if is_instance_valid(e) and e is Enemy and not e.is_boss and not e.has_meta("first"): e.set_meta("first", e.age))
+		Events.enemy_killed.connect(func(e, _h): if not e.is_boss: _lives.append(e.age - e.get_meta("first", e.age)))
+		Events.room_cleared.connect(_lived)
 		Events.run_ended.connect(func(w): print("LOG %5.0fs ended won=%s by %s kills=%d stardust=%d" % [_t, w, Game.run.killed_by, Game.run.kills, Game.run.stardust]))
 	if args.has("scene"):
 		m.ui.queue_free(); var n: Node = load(args.scene).new(); m.add_child(n); return
@@ -109,13 +113,16 @@ func _gifts() -> void:
 		await get_tree().create_timer(9.0).timeout; main.pause(true); await get_tree().process_frame; var a := _where(); await get_tree().create_timer(3.0).timeout; var b := _where()
 		print("LOG pause: %d things, %s" % [a.size(), "all still" if a == b else "MOVED"]); main.pause(false); await get_tree().create_timer(1.0).timeout; print("LOG after pause: %s" % ("moving again" if _where() != a else "STUCK"))
 	if args.has("event"): get_tree().create_timer(4.0).timeout.connect(func(): Game.arena.start_event(args.event))
+func _lived() -> void:
+	if _lives.is_empty(): return
+	_lives.sort(); print("LOG %5.0fs enemies lived after the first hit: half %.1fs, slowest tenth %.1fs (%d)" % [_t, _lives[_lives.size() / 2], _lives[int(_lives.size() * .9)], _lives.size()]); _lives = []
 func _process(_delta: float) -> void:
 	if not on: return
 	var real := _delta / maxf(Engine.time_scale, 0.001); _t += real; _frames += 1
 	if _t > 3.0: _worst = maxf(_worst, real)
 	if _shots and _t >= _shots[0]: _snap(_shots.pop_front())
 	if args.has("quit") and _t >= float(args.quit):
-		print("REPORT t=%.0f frames=%d avg=%.1fms worst=%.0fms state=%s sector=%s room=%s hp=%s kills=%s enemies=%d shots=%d nodes=%d rank=%d physics=%.1fms process=%.1fms" % [_t, _frames, _t * 1000.0 / _frames, _worst * 1000, Game.State.keys()[Game.state], Game.run.get("sector"), Game.run.get("room"), snappedf(Game.player.hp, 1) if is_instance_valid(Game.player) else "-", Game.run.get("kills"), Game.enemies.size(), Shots.list.size(), Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Style.rank, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000, Performance.get_monitor(Performance.TIME_PROCESS) * 1000])
+		_lived(); print("REPORT t=%.0f frames=%d avg=%.1fms worst=%.0fms state=%s sector=%s room=%s hp=%s kills=%s enemies=%d shots=%d nodes=%d rank=%d physics=%.1fms process=%.1fms" % [_t, _frames, _t * 1000.0 / _frames, _worst * 1000, Game.State.keys()[Game.state], Game.run.get("sector"), Game.run.get("room"), snappedf(Game.player.hp, 1) if is_instance_valid(Game.player) else "-", Game.run.get("kills"), Game.enemies.size(), Shots.list.size(), Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Style.rank, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000, Performance.get_monitor(Performance.TIME_PROCESS) * 1000])
 		set_process(false); OS.kill(OS.get_process_id())      # a normal quit sometimes hangs in the hidden test display
 func _snap(t: float) -> void:
 	await RenderingServer.frame_post_draw

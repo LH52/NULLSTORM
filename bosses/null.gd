@@ -8,6 +8,7 @@ var pivot: Node3D
 var at := Vector3(0, 44, -60)
 var goal := Vector3(0, 30, -44)
 var pace := 1.2
+var at_v := Vector3.ZERO
 var size := .5
 var size_goal := 16.0
 var open := 0.0
@@ -61,7 +62,7 @@ func entrance(t: float, _d: float) -> void:
 	if t > 1.6 and BossFX.alive_player() and t < 4.0: Game.player.impulse(flat(at - player_pos()).normalized() * 12.0 * _d)
 
 func animate(delta: float) -> void:
-	var k := 1.0 - exp(-delta * pace); at = at.lerp(goal + Vector3(sin(clock * .37) * 5.0, sin(clock * .6) * 2.0, 0), k); size = lerpf(size, size_goal, 1.0 - exp(-delta * 1.8)); open = lerpf(open, open_goal * (1.0 if fmod(clock, 7.0) > .16 or dead else 0.0), 1.0 - exp(-delta * 11.0))
+	var g := glide(at, at_v, goal + Vector3(sin(clock * .37) * 3.0, sin(clock * .6) * 1.5, 0), pace, delta); at = g[0]; at_v = g[1]; size = lerpf(size, size_goal, 1.0 - exp(-delta * 1.8)); open = lerpf(open, open_goal * (1.0 if fmod(clock, 7.0) > .16 or dead else 0.0), 1.0 - exp(-delta * 11.0))
 	pivot.position = at; pivot.basis = Basis.from_scale(Vector3.ONE * size / .24); body.position = at; (body.get_child(0) as CollisionShape3D).shape.radius = maxf(.5, size * .97); body.size = size; core_pos = at; m_hole.set_shader_parameter("open", open); gaze = gaze.lerp(Vector2(sin(clock * .9), sin(clock * 1.3) * .5) * (.25 if mode == "fight" else 1.0), .05); m_hole.set_shader_parameter("gaze", gaze)
 	if open > .5: body.set_meta("weak", 1.6)
 	elif body.has_meta("weak"): body.remove_meta("weak")
@@ -80,7 +81,15 @@ func animate(delta: float) -> void:
 	if rising or raft_on: _rise(delta)
 
 # ---- attacks ----
-func attacks() -> Array: return [["spiral", "wells", "lash", "stare", "flip"], ["freeze", "echoes", "mirror", "echoes", "flip", "spiral", "lash"], ["grids", "iris", "debris", "spiral", "grids", "echoes", "freeze"]][phase]
+func rounds() -> Array: return [[["stare", "lash", "wells"], ["spiral", "lash", "flip"]], [["echoes", "freeze", "lash"], ["echoes", "stare", "flip"]], [["grids", "debris", "iris"], ["echoes", "spiral", "grids"]]][phase]
+func texts() -> Dictionary: return {"spiral": ["SPIRAL", "MOVE WITH THE ARMS"], "wells": ["LITTLE HOLES", "RUN OUT OF THEIR PULL"], "lash": ["WHIPS", "STEP ASIDE"], "stare": ["STARE", "KEEP RUNNING"], "iris": ["STARE", "KEEP RUNNING"], "flip": ["UP IS A LIE", "FIGHT ON THE CEILING"], "freeze": ["TIME OUT", "LEAVE BEFORE IT RUNS AGAIN"], "echoes": ["MEMORY", "YOU KNOW THIS ONE"], "grids": ["FALLING NETS", "STAND IN THE GAPS"], "debris": ["ROCK RAIN", "KEEP MOVING"]}
+func settle() -> void:
+	open_goal = .7
+	if rising: goal = Vector3(0, RAFT + 62, 0); size_goal = 17.0; pace = 1.2
+	else: _settle()
+func tire(on: bool) -> void:                        # the eye comes down, wide open
+	if not on: return
+	open_goal = 1.5; pace = 1.3; size_goal = 12.0; goal = Vector3(0, RAFT + 36, 0) if rising else Vector3(0, 19, -32)
 func atk_spiral() -> float:
 	var n := 2 + phase; var w: float = [-1.0, 1.0].pick_random(); Audio.play("boss_charge", at); open_goal = 1.2
 	for k in 34: after(.6 + k * .13, func():
@@ -131,7 +140,7 @@ func atk_freeze() -> float:                         # time stops. Not for you
 func atk_mirror() -> float:
 	if not EnemyDB.LIST.has("echo") or Game.enemies.size() > 4 or rising: return .1
 	Events.announce.emit("HELLO, YOU", "", Color.WHITE); FX.glitch(.5, .4)
-	for s in 2: var e := EnemyDB.make("echo"); var p := flat(-player_pos()).limit_length(40) + Vector3(-7 + 14 * s, 8, 0); e.position = p; Game.arena.add_child.call_deferred(e); FX.sphere(p, Color.WHITE, 9, .6)
+	for s in 1: var e := EnemyDB.make("echo"); var p := flat(-player_pos()).limit_length(40) + Vector3(0, 8, 0); e.position = p; Game.arena.add_child.call_deferred(e); FX.sphere(p, Color.WHITE, 9, .6)
 	return 3.0
 func atk_echoes() -> float:                         # it remembers the other four
 	echo_i += 1; FX.glitch(.45, .35); Audio.play("teleport", at)
@@ -187,11 +196,11 @@ func begin_shift(p: int) -> float:
 	if p == 1:
 		after(.5, func(): open_goal = 1.4; if is_inside_tree(): add_child(NullCrash.new()); Audio.play("collapse"); Game.slow("crash", .06, 1.7); Game.player.invuln = maxf(Game.player.invuln, 1.2))
 		after(.9, func(): _settle(); size_goal = 16.0; Audio.play("boss_roar", at); Audio.play("glass"); FX.shake(1.0); FX.glitch(1.0, .5); FX.ring(at, color, 120, 1.2, Vector3.BACK); atk_mirror.call_deferred())
-		speed_mult = 1.05; return 3.4
+		return 3.4
 	for e in Game.enemies.duplicate(): if is_instance_valid(e) and e != self: e.die()
 	_add_t = 1e9; Events.announce.emit("RISE", "INTO THE EYE", Color.WHITE); rising = true; floor_y = RAFT; raft_mesh.show(); tunnel.show(); raft.position.y = RAFT - 1; raft_mesh.scale = Vector3.ONE * .05; create_tween().tween_property(raft_mesh, "scale", Vector3.ONE, 2.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	create_tween().tween_method(func(x: float): m_tun.set_shader_parameter("fade", x), 1.0, 0.0, 2.6); goal = Vector3(0, RAFT + 62, 0); pace = 1.6; size_goal = 17.0; Audio.play("gravity_flip"); Audio.play("collapse"); FX.shake(1.0)
-	after(3.4, func(): open_goal = 1.3; Audio.play("boss_eye", at); Audio.play("boss_roar", at); FX.shake(.9); FX.glitch(.8, .5)); m_tun.set_shader_parameter("rage", .6); speed_mult = 1.15; return 5.0
+	after(3.4, func(): open_goal = 1.3; Audio.play("boss_eye", at); Audio.play("boss_roar", at); FX.shake(.9); FX.glitch(.8, .5)); m_tun.set_shader_parameter("rage", .6); return 5.0
 func _rise(delta: float) -> void:                   # the throat rushes past; who falls is thrown back up
 	fall_speed = lerpf(fall_speed, 1.6 if mode == "fight" else 3.0, delta * .5); fall += delta * fall_speed; m_tun.set_shader_parameter("fall", fall); FX.speed_lines(.35); if mode == "fight" and fmod(clock, 9.0) < delta: Pickup.drop("health", Vector3(randf_range(-14, 14), RAFT + 4, randf_range(-14, 14)), 10.0)
 	if not BossFX.alive_player(): return

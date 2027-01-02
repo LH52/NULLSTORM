@@ -63,7 +63,8 @@ class Snake extends RefCounted:
 	var throat: BossPart
 	var pos := Vector3.ZERO
 	var dir := Vector3.UP
-	var speed := 30.0
+	var speed := 30.0             ## wanted speed; the real one follows, heavy things need time
+	var _v := -1.0
 	var turn := 1.9
 	var spacing := 4.5
 	var big := 1.0
@@ -101,7 +102,7 @@ class Snake extends RefCounted:
 			if goal.is_valid():
 				var w: Vector3 = goal.call(delta) - pos; var ang := dir.angle_to(w)
 				if ang > .001 and w.length() > .5: dir = (dir.slerp(w.normalized(), minf(1.0, turn * delta / ang)) if ang < 3.1 else dir.rotated(Vector3.UP, turn * delta)).normalized()
-			pos += dir * speed * delta
+			_v = speed if ghost or _v < 0.0 else move_toward(_v, speed, delta * (170.0 if speed > _v else 75.0)); pos += dir * _v * delta
 			while trail[-1].distance_to(pos) > STEP: trail.append(trail[-1].move_toward(pos, STEP))
 			if trail.size() > 1400: trail = trail.slice(trail.size() - 900)
 			_put(head, pos, dir, Vector3.UP, k)

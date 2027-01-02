@@ -30,13 +30,21 @@ func entrance(t: float, _delta: float) -> void:
 	if t > 2.7: main.goal = _orbit(0)
 func _orbit(k: int) -> Callable:       ## round the arena, in and out of the floor
 	return func(_d: float) -> Vector3:
-		var s: SerpentParts.Snake = snakes[k] if k < snakes.size() else main; var w := 1.0 if k != 1 else -1.0
-		var a := atan2(s.pos.z, s.pos.x) + .55 * w; var r := orbit_r - k * 11.0; return Vector3(cos(a) * r, orbit_h * (.25 + sin(clock * .8 + k * 2.1) * 1.15) + k * 2.0, sin(a) * r)
+		var s: SerpentParts.Snake = snakes[k] if k < snakes.size() else main; var a := atan2(s.pos.z, s.pos.x)
+		if k > 0: s.speed = 30.0 * (1.0 + clampf(angle_difference(a, atan2(main.pos.z, main.pos.x) + k * TAU / 3.0), -.6, .6))      # three snakes keep their distance: one broken ring
+		a += .5; return Vector3(cos(a) * orbit_r, orbit_h + 4.5 * sin(a * 2.0 + clock * .25), sin(a) * orbit_r)
+func settle() -> void:
+	for k in snakes.size(): var s: SerpentParts.Snake = snakes[k]; s.open = 0.0; if s.ring.is_empty(): s.speed = 30.0; s.turn = 1.9; s.goal = _orbit(k)
+func tire(on: bool) -> void:                      # lays its head down in front of you, mouth open
+	if not on: main.open = 0.0; if phase == 2: _great_ring()
+	if not on: return
+	main.to_trail(); main.open = 1.0; main.turn = 3.4; var side := flat(main.pos - player_pos()).normalized(); var at := (floor_under(player_pos()) + side * 21.0).limit_length(48.0) + Vector3.UP * 6.5; var down := [false]
+	main.goal = func(_d): var l := main.pos.distance_to(at); down[0] = down[0] or l < 5.0; main.speed = .3 if down[0] else clampf(l * 1.3, 6.0, 34.0); return player_pos() if down[0] else at
 func animate(delta: float) -> void:
 	for s in snakes: if s.segs or s.head.alive: s.step(delta)
 	if dead: return
 	for s in snakes:
-		if s.head.alive and BossFX.alive_player() and mode == "fight" and Game.player.can_be_hit() and Game.player.center().distance_to(s.head.global_position - s.head.global_basis.z * 3.0) < 4.3 * s.big + .6:
+		if s.head.alive and BossFX.alive_player() and mode == "fight" and opening <= 0.0 and Game.player.can_be_hit() and Game.player.center().distance_to(s.head.global_position - s.head.global_basis.z * 3.0) < 4.3 * s.big + .6:
 			hit_player(22.0, s.head.global_position); Game.player.impulse(s.dir * 22.0 + Game.up * 8.0)
 	core_pos = main.head.global_position
 
@@ -53,11 +61,12 @@ func strip(p: BossPart, quiet := false) -> void:
 		for i in 8: bullet(p.global_position, Vector3(randfn(0, 1), randf_range(.2, 1.2), randfn(0, 1)).normalized() * 12.0, 8.0, Color(0, .9, 1), "shard", 2.2).drop = 10.0
 
 # ---- attacks ----
-func attacks() -> Array:
-	return [["lunge", "spines", "breath", "coil"], ["gates", "volley", "spines", "gates"], ["web", "noose", "lunge", "breath", "spines"]][phase]
+func rounds() -> Array:
+	return [[["lunge", "spines", "lunge"], ["breath", "lunge", "coil"]], [["volley", "gates"], ["spines", "volley", "gates"]], [["web", "noose", "lunge"], ["breath", "web", "spines", "lunge"]]][phase]
+func texts() -> Dictionary: return {"lunge": ["LUNGE", "GET OUT OF THE CIRCLE"], "spines": ["SPINES", "WATCH THE BODY, FIND THE GAPS"], "breath": ["BREATH", "JUMP THE BEAM"], "coil": ["COIL", "OUT OVER ITS BACK"], "gates": ["GATES", "STAY BETWEEN THE LASERS"], "volley": ["THREE LUNGES", "KEEP MOVING"], "web": ["WEB", "JUMP THE LASERS"], "noose": ["NOOSE", "JUMP THE WAVES"]}
 func atk_lunge() -> float:
 	_lunge(main, 0.0)
-	if phase == 2: after(2.4, _lunge.bind(main, 0.0)); return 6.0
+	if phase == 2: after(4.4, _lunge.bind(main, 0.0)); return 9.0
 	return 5.2
 func _lunge(s: SerpentParts.Snake, delay: float) -> void:
 	after(delay, func():
@@ -68,7 +77,7 @@ func _lunge(s: SerpentParts.Snake, delay: float) -> void:
 				s.speed = 78.0; s.turn = 1.2; s.goal = func(_d): return goal + (goal - s.pos).normalized() * 60.0
 				_until_floor(s, func(): slam(floor_under(s.pos), 9.0); s.open = 0.0; s.speed = 40.0; s.turn = 1.9; after(.35, func(): s.speed = 32.0; s.goal = _orbit(snakes.find(s)))))))
 func _until_floor(s: SerpentParts.Snake, fn: Callable) -> void:
-	var box := [false]; during(1.6, func(_t, _d):
+	var box := [false]; during(2.0, func(_t, _d):
 		if not box[0] and s.pos.y < 1.0: box[0] = true; fn.call(), func():
 			if not box[0] and not dead and mode == "fight": s.open = 0.0; s.speed = 32.0; s.turn = 1.9; s.goal = _orbit(snakes.find(s)))
 func atk_spines() -> float:                       # a wave of bolts runs down the body
@@ -118,8 +127,8 @@ func atk_gates() -> float:                        # each snake bites its tail; t
 			during(7.0, func(t: float, _dl: float): if not s.ring.is_empty(): s.ring.at = d * (62.0 - 124.0 * inout(maxf(0.0, t - 1.3) / 5.6)) + Vector3.UP * (r - 3.0), func(): if not dead: s.to_trail(); s.speed = 30.0; s.goal = _orbit(k)))
 	return 7.5 + n * 1.2
 func atk_volley() -> float:
-	for k in snakes.size(): _lunge(snakes[k], k * 1.1)
-	return 7.0
+	for k in snakes.size(): _lunge(snakes[k], k * 1.5)
+	return 7.8
 func atk_web() -> float:                          # lasers between the segments of the great ring
 	if main.ring.is_empty(): _great_ring()
 	for w in 3:
@@ -158,7 +167,7 @@ func begin_shift(p: int) -> float:
 		snakes = [main]; _great_ring(); main.snap = 1.2
 		for i in main.segs.size(): after(.3 + i * .05, strip.bind(main.segs[i], true)))
 	after(3.4, func(): color = Color(1, .15, .45); FX.ring(Vector3.UP, color, 70.0, 1.0); Audio.play("boss_roar"); m_flesh.set_shader_parameter("glow", 1.35); m_armor.set_shader_parameter("col_a", Color(1, .1, .4)); m_armor.set_shader_parameter("col_b", Color(1, .6, .1)))
-	speed_mult = 1.15; return 4.8
+	return 4.8
 func _rest(segs: Array) -> PackedVector3Array:
 	var o := PackedVector3Array(); var l := segs.duplicate(); l.reverse(); o.append(l[0].global_position + l[0].global_basis.z * 40.0)
 	for s in l:

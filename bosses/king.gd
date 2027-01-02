@@ -23,6 +23,11 @@ var lean := Vector3.ZERO
 var fist_goal := [Vector3(-24, 14, -30), Vector3(24, 14, -30)]
 var fist_pos := [Vector3(-24, -40, -30), Vector3(24, -40, -30)]
 var fist_k := [3.0, 3.0]
+var fist_v := [Vector3.ZERO, Vector3.ZERO]
+var _lean := Vector3.ZERO      ## lean follows slowly: a mountain bends, it does not jump
+var _lean_v := Vector3.ZERO
+var step_side := 0
+var _bare := 0.0               ## spider: how far the core hangs out
 var fist_free := [true, true]
 var feet: Array = []           ## {pos, from, to, t}
 var spider := Vector3(0, 40, -20)
@@ -103,38 +108,51 @@ func _arm(s: int, shoulder: Vector3, fist: Vector3, side: float) -> void:
 	var d := (fist - e).normalized(); var x := d.cross(Vector3.UP).normalized(); var fw := flat(d).normalized()
 	_goal(fists[s][0], fist)
 	for i in 3: _goal(fists[s][1 + i], fist + x * (i - 1) * 5.6 + fw * 7.0 + Vector3.DOWN * 1.2)
-func _fists(delta: float) -> void: for s in 2: fist_pos[s] = (fist_pos[s] as Vector3).lerp(fist_goal[s], 1.0 - exp(-delta * fist_k[s]))
+func _fists(delta: float) -> void:
+	for s in 2: var g := glide(fist_pos[s], fist_v[s], fist_goal[s], fist_k[s], delta); fist_pos[s] = g[0]; fist_v[s] = g[1]
+	var q := glide(_lean, _lean_v, lean, 3.5, delta); _lean = q[0]; _lean_v = q[1]
+func settle() -> void:
+	ribs_open = 0.0; mouth = 0.0; lean = Vector3.ZERO; spider_h = 17.0
+	if form == "colossus": for s in 2: _fist(s, Vector3(-24 + 48 * s, 16, -28), 2.0)
+	if form == "moon": for s in 2: _fist(s, Vector3(-34 + 68 * s, 18, -34), 2.0)
+func tire(on: bool) -> void:                   # leans on its fists, the chest open; the spider sits down; the moon sinks
+	if not on: return
+	ribs_open = 1.0; mouth = .8; spider_h = 9.0
+	if form == "colossus": lean = Vector3(0, -5, 24); for s in 2: _fist(s, Vector3(-27 + 54 * s, 5, -14), 2.5)
+	if form == "moon": lean = Vector3(0, 3, 22); for s in 2: _fist(s, Vector3(-32 + 64 * s, 6, -18), 2.5)
 func _colossus(delta: float) -> void:
-	_fists(delta); var breathe := Vector3(sin(clock * .7) * 1.2, sin(clock * 1.1) * .8, 0); var o := HOME + breathe + lean; var rise := Vector3.DOWN * 70.0 * (1.0 - inout(age / 3.0))
-	for i in 9: _goal(body[i], o + rise + frags[body[i]].home * Vector3(1, 1, 1) + lean * frags[body[i]].home.y * .012)
+	_fists(delta); var breathe := Vector3(sin(clock * .7) * 1.2, sin(clock * 1.1) * .8, 0); var o := HOME + breathe + _lean; var rise := Vector3.DOWN * 70.0 * (1.0 - inout(age / 3.0))
+	for i in 9: _goal(body[i], o + rise + frags[body[i]].home * Vector3(1, 1, 1) + _lean * frags[body[i]].home.y * .012)
 	for i in 4:
-		var h: Vector3 = frags[body[9 + i]].home; _goal(body[9 + i], o + rise + h + Vector3(signf(h.x) * 6.5, signf(h.y - 22.0 * S) * 2.5, -1.5) * _ribs + lean * .25)
+		var h: Vector3 = frags[body[9 + i]].home; _goal(body[9 + i], o + rise + h + Vector3(signf(h.x) * 6.5, signf(h.y - 22.0 * S) * 2.5, -1.5) * _ribs + _lean * .25)
 	for i in 9: var a := clock * .5 + TAU * i / 9.0; _goal(body[13 + i], o + rise + Vector3(cos(a) * 34, 34 + 12 * sin(a * 2.0 + i), sin(a) * 18 - 6))
 	for s in 2: _arm(s, o + rise + Vector3(-20 + 40 * s, 34, 1) * S, fist_pos[s], -1.0 + 2.0 * s)
-	core.position = core.position.lerp(o + rise + Vector3(0, 22.5, 6.5) * S + lean * .25, 1.0 - exp(-delta * 8.0)); _mask_to(o + rise + Vector3(0, 48, 3) * S + lean * .6, player_pos(), 1.0 - exp(-delta * 3.5), 1.9)
+	core.position = core.position.lerp(o + rise + Vector3(0, 22.5, 6.5) * S + _lean * .25, 1.0 - exp(-delta * 8.0)); _mask_to(o + rise + Vector3(0, 48, 3) * S + _lean * .6, player_pos(), 1.0 - exp(-delta * 3.5), 1.9)
 func _storm(delta: float) -> void:             # a tornado of stone around the arena: jump on!
 	for i in frags.size():
 		var a := clock * (.55 + .25 * (i % 3)) + i * 2.4; var r := 24.0 + 9.0 * (i % 5) + 4.0 * sin(clock + i); _goal(i, Vector3(cos(a) * r, 5.0 + fmod(i * 7.3, 38.0) + 2.0 * sin(clock * 1.4 + i), sin(a) * r), Quaternion(Vector3.UP, clock * (1.0 + i % 3)))
 	core.position = core.position.lerp(Vector3(0, 24 + 2 * sin(clock * 2), 0), 1.0 - exp(-delta * 2.0)); _mask_to(Vector3(cos(clock * .9) * 14, 38, sin(clock * .9) * 14), player_pos(), 1.0 - exp(-delta * 2.5), 1.2)
 func _spider(delta: float) -> void:
-	var to := flat(player_pos() - spider); spider += to.normalized() * minf(to.length() * .25, 5.0) * delta * (1.0 if mode == "fight" else 0.0); spider.y = lerpf(spider.y, spider_h + sin(clock * 1.7), 1.0 - exp(-delta * 4.0)); var at := flat(spider).limit_length(34.0); spider = Vector3(at.x, spider.y, at.z)
+	var to := flat(player_pos() - spider); spider += to.normalized() * minf(to.length() * .25, 5.0) * delta * (1.0 if mode == "fight" and opening <= 0.0 and act in ["", "stride"] else 0.0); spider.y = lerpf(spider.y, spider_h + sin(clock * 1.7), 1.0 - exp(-delta * 4.0)); var at := flat(spider).limit_length(34.0); spider = Vector3(at.x, spider.y, at.z)
 	for i in 13: var a := TAU * i / 13.0 + .2 * sin(clock * .5); var r := 11.5 if i % 2 else 8.0; _goal(body[i], spider + Vector3(cos(a) * r, 5.0 + 4.0 * (i % 2) * -.6 + (6.0 if i < 3 else 0.0), sin(a) * r), Quaternion(Vector3.UP, a))
 	for i in 9: var a := TAU * i / 9.0 - clock * .4; _goal(body[13 + i], spider + Vector3(cos(a) * 15, 15 + 2 * sin(clock * 2 + i), sin(a) * 15))
 	var n := 0
 	for l in 6:
-		var f: Dictionary = feet[l]; f.t = minf(1.0, f.t + delta / .42); var p: Vector3 = (f.from as Vector3).lerp(f.to, inout(f.t)) + Vector3.UP * sin(f.t * PI) * 9.0
+		var f: Dictionary = feet[l]; f.t = minf(1.0, f.t + delta / .7); var p: Vector3 = (f.from as Vector3).lerp(f.to, inout(f.t)) + Vector3.UP * sin(f.t * PI) * 9.0
 		if f.t >= 1.0 and f.get("down", true) == false:
-			f.down = true; FX.explosion(f.to, color, 4.5); FX.shake(.3, f.to); Audio.play("boss_slam", f.to, 1.3, -6.0); wave(f.to, 17.0, 17.0, 14.0)
+			f.down = true; FX.explosion(f.to, color, 4.5); FX.shake(.3, f.to); Audio.play("boss_slam", f.to, 1.3, -6.0)
 			if BossFX.alive_player() and player_pos().distance_to(f.to) < 5.5: hit_player(20.0, f.to)
 		f.pos = p; var a := TAU * l / 6.0; var d := flat(p - spider).normalized(); var hip := spider + d * 9.0 + Vector3.UP * 3.0; var knee := hip.lerp(p, .45) + Vector3.UP * (13.0 + 3.0 * sin(f.t * PI))
 		for k in 3: _goal(_leg(l, k), hip.lerp(knee, (k + .7) / 3.0), Quaternion(Vector3.UP, a))
 		_goal(_leg(l, 3), knee.lerp(p, .55)); _goal(_leg(l, 4) if l < 2 else _leg(l, 3), knee.lerp(p, .8 if l < 2 else .62)); n += 1
-	core.position = core.position.lerp(spider + Vector3(0, -3.5, 0), 1.0 - exp(-delta * 9.0)); _mask_to(spider + flat(player_pos() - spider).normalized() * 15.0 + Vector3.UP * 6.0, player_pos(), 1.0 - exp(-delta * 3.0), 1.15)
+	_bare = move_toward(_bare, 1.0 if opening > 0.0 else 0.0, delta * .8); var b := inout(_bare); var front := flat(player_pos() - spider).normalized()
+	# spent: the head falls back and the core hangs out in front, in reach of every weapon
+	core.position = core.position.lerp(spider + (Vector3(0, -3.5, 0)).lerp(front * 25.0 + Vector3.UP * .5, b), 1.0 - exp(-delta * 9.0)); _mask_to(spider + front * lerpf(15.0, 9.0, b) + Vector3.UP * lerpf(6.0, 19.0, b), player_pos(), 1.0 - exp(-delta * 3.0), 1.15)
 func _leg(l: int, k: int) -> int:              # 20 arm and fist stones: 6 legs of 3, the big fists become two of the feet
 	var all: Array = _legs; return all[(l * 3 + k) if k < 3 else ([fists[0][0], fists[1][0]][l] if l < 2 and k == 4 else 0)] if k < 3 else ([fists[0][0], fists[1][0]][l] if l < 2 else all[l * 3 + 2])
 var _legs: Array = []
 func _moon(delta: float) -> void:              # the moon made whole, with the king's face
-	_fists(delta); var c := Vector3(0, 27 + 2.0 * sin(clock * .8), -66) + lean
+	_fists(delta); var c := Vector3(0, 27 + 2.0 * sin(clock * .8), -66) + _lean
 	var n := 0
 	for i in body:                             # a broken moon around the face: two rings of stone
 		var inner := n < 12; var k := n if inner else n - 12; var a := TAU * k / (12.0 if inner else float(body.size() - 12)) + clock * (.1 if inner else -.16); var r := (30.0 + 1.5 * sin(clock + k * 2.0)) if inner else 42.0 + 2.0 * sin(clock * 1.3 + k)
@@ -146,7 +164,8 @@ func _moon(delta: float) -> void:              # the moon made whole, with the k
 	_mask_to(c + Vector3(0, 0, 8), player_pos() * Vector3(1, 1, 1) + Vector3(0, 8, 30), 1.0 - exp(-delta * 2.5), 2.9); core.position = core.position.lerp(mask.position + mask.basis * Vector3(0, -12.5 - _mouth * 5.0, 9.5), 1.0 - exp(-delta * 9.0))
 
 # ---- attacks ----
-func attacks() -> Array: return [["slam", "double", "throw", "sweep"], ["drop", "spray", "rain", "stride"], ["clap", "gaze", "inhale", "rain", "hail"]][phase]
+func rounds() -> Array: return [[["slam", "slam", "sweep"], ["throw", "slam", "double"]], [["stride", "drop", "spray"], ["rain", "stride", "drop"]], [["clap", "hail", "gaze"], ["rain", "clap", "inhale"]]][phase]
+func texts() -> Dictionary: return {"slam": ["FIST", "GET OUT OF THE CIRCLE"], "double": ["BOTH FISTS", "FAR AWAY, THEN JUMP THE WAVES"], "throw": ["ASTEROIDS", "PUNCH THEM BACK"], "sweep": ["SWEEP", "JUMP OVER THE ARM"], "drop": ["BELLY DROP", "GET OUT FROM UNDER IT"], "spray": ["FOUR BEAMS", "TURN WITH THEM"], "rain": ["ROCK RAIN", "KEEP MOVING"], "stride": ["WALK", "STAY IN THE GAPS"], "clap": ["CLAP", "OUT OF THE LANE"], "hail": ["FIVE FISTS", "KEEP MOVING"], "gaze": ["GAZE", "JUMP THE BEAMS"], "inhale": ["INHALE", "RUN AWAY FROM THE MOUTH"]}
 func _reach(p: Vector3) -> Vector3: return Vector3(clampf(p.x, -52, 52), 0, clampf(p.z, -46, 22 if phase == 0 else 50))
 func _strike(s: int, warm := 1.15, hold := 3.2, r := 10.5) -> void:       # a fist follows the player from above, stops, falls
 	var box := [Vector3.ZERO]; Audio.play("boss_charge", fist_pos[s])
@@ -157,8 +176,8 @@ func _strike(s: int, warm := 1.15, hold := 3.2, r := 10.5) -> void:       # a fi
 	after(warm + hold, func(): _fist(s, Vector3(-24 + 48 * s, 16, -28), 2.0); ribs_open = 0.0; lean = Vector3.ZERO)
 func atk_slam() -> float: _strike(0 if player_pos().x < 0 else 1); return 4.9
 func atk_hail() -> float:
-	for i in 5: after(i * .75, _strike.bind(i % 2, .9, 1.3, 9.0))
-	return 6.2
+	for i in 5: after(i * 1.15, _strike.bind(i % 2, .95, 1.0, 9.0))
+	return 7.0
 func atk_double() -> float:
 	var at := _reach(player_pos()); Audio.play("boss_roar", mask.position); mouth = 1.0; lean = Vector3(at.x * .15, 0, 12)
 	for s in 2: _fist(s, at + Vector3(-9 + 18 * s, 40, 0), 4.0)
@@ -191,10 +210,14 @@ func atk_sweep() -> float:                     # the arm wipes the floor: over i
 # spider
 func on_beat(i: int) -> void:
 	if form != "spider" or mode != "fight": return
-	var l := (i * 2) % 6
-	for k in ([l, (l + 3) % 6] if i % 2 == 0 else []):
-		var a: float = TAU * k / 6.0 + .2; var f: Dictionary = feet[k]; if f.t < 1.0: continue
-		f.from = f.pos; f.to = flat(spider) + Vector3(cos(a), 0, sin(a)) * 27.0 + flat(player_pos() - spider).limit_length(7.0); f.t = 0.0; f.down = false; FX.telegraph_circle(f.to, 5.0, .42, color)
+	if i % 2 or opening > 0.0 or feet.any(func(f): return f.t < 1.0): return
+	for n in 3:                                # two opposite legs at a time, and only those that stand too far from where they belong
+		step_side = (step_side + 1) % 3; var any := false
+		for k in [step_side, step_side + 3]:
+			var a: float = TAU * k / 6.0 + .2; var f: Dictionary = feet[k]; var to := flat(spider) + Vector3(cos(a), 0, sin(a)) * 27.0
+			if flat(to - f.pos).length() < 6.0: continue
+			any = true; f.from = f.pos; f.to = to + flat(player_pos() - spider).limit_length(4.0); f.t = 0.0; f.down = false; FX.telegraph_circle(f.to, 5.5, .7, color)
+		if any: return
 func atk_drop() -> float:
 	var at := flat(spider); spider_h = 27.0; FX.telegraph_circle(at, 17.0, 1.3, color); Audio.play("boss_charge", spider)
 	after(1.3, func(): spider_h = 7.5)
@@ -209,7 +232,7 @@ func atk_rain() -> float:                      # asteroids fall where circles fi
 	for i in 7 + phase * 2:
 		after(.2 + i * .45, func():
 			var at := floor_under(player_pos() + player_vel() * .5 + Vector3(randfn(0, 1), 0, randfn(0, 1)) * 4.0 * (i % 3)); var from := at + Vector3(randf_range(-20, 20), 75, randf_range(-30, 0)); FX.telegraph_circle(at, 6.5, 1.35, color); giant(from, (at - from) / 1.35, rocks[i % rocks.size()], m_rock, 3.2, 24.0, 0.0, 16.0).s.life = 3.0)
-	return 5.0
+	return 2.0 + (7 + phase * 2) * .45
 func atk_stride() -> float:
 	for k in 5: after(.5 + k * .5, func(): ring_shots(core.position, 20, 16.0, k * .13, 3, k * 4, Vector3.UP, -.5, 10.0, Color(.8, .3, 1)); Audio.play("enemy_shoot", core.position))
 	return 3.8
@@ -254,7 +277,7 @@ func begin_shift(p: int) -> float:
 	after(4.2, func(): fist_pos = [Vector3(-34, 40, -34), Vector3(34, 40, -34)]; for s in 2: _fist(s, Vector3(-34 + 68 * s, 18, -34), 2.0))
 	after(4.2, func(): _set_form("moon", 1.0); m_rock.set_shader_parameter("glow", 1.5))
 	after(6.2, func(): mouth = 1.0; Audio.play("boss_roar", mask.position); FX.ring(mask.position, color, 60, 1.0, Vector3.BACK))
-	speed_mult = 1.1; return 7.4
+	return 7.4
 func end_shift(_p: int) -> void: dust = .3; mouth = 0.0
 func death(t: float, _d: float) -> void:
 	mouth = 1.0; dust = 1.5; m_rock.set_shader_parameter("glow", 1.5 + t * 1.5); lean = Vector3(randfn(0, .8), randfn(0, .8), t * 3.0)

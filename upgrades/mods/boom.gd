@@ -1,7 +1,7 @@
 ## Explosions that bring friends.
 class volatile extends Mod:
 	func kill(e, h: Hit) -> void:
-		if h.depth <= 2 and m.lucky(0.1 + 0.2 * n): m.boom(e.center(), 5.0 + e.radius, e.max_hp * 0.35 / maxf(1.0, s.v("damage")) + m.flat(10.0), id, Color(1, 0.35, 0.05), "", h.depth + 1, 0.06)
+		if h.depth <= 2 and m.lucky(0.1 + 0.2 * n): m.boom(e.center(), 5.0 + e.radius, e.max_hp * 0.25 / maxf(1.0, s.v("damage")) + m.flat(10.0), id, Color(1, 0.35, 0.05), "", h.depth + 1, 0.06)
 class cluster extends Mod:
 	func boom(pos: Vector3, _r: float, dmg: float, color: Color, depth: int, from: String) -> void:
 		if from == "upgrade:cluster" or from == id or depth > 1: return

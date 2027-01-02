@@ -28,16 +28,16 @@ func new_run(config: Dictionary) -> void:
 
 ## How wild the game is (setting "pace"). time: everything; move: the player; enemy, shot: their speed; count: how many; hurt: their damage; rest: seconds between attacks of a boss; fx: shaking, glitches, zoom; boss: health of a Warden
 const PACES := [
-	{"time": 0.84, "move": 0.84, "enemy": 0.68, "shot": 0.74, "count": 0.55, "hurt": 0.75, "rest": 0.9, "fx": 0.4, "boss": 0.78, "tell": 1.35},
-	{"time": 0.93, "move": 0.93, "enemy": 0.85, "shot": 0.88, "count": 0.78, "hurt": 0.9, "rest": 0.4, "fx": 0.7, "boss": 0.9, "tell": 1.15},
-	{"time": 1.0, "move": 1.0, "enemy": 1.0, "shot": 1.0, "count": 1.0, "hurt": 1.0, "rest": 0.0, "fx": 1.0, "boss": 1.0, "tell": 1.0},
+	{"time": 0.84, "move": 0.84, "enemy": 0.68, "shot": 0.74, "count": 0.55, "hurt": 0.75, "rest": 0.9, "fx": 0.4, "boss": 1.0, "tell": 1.35},
+	{"time": 0.93, "move": 0.93, "enemy": 0.85, "shot": 0.88, "count": 0.78, "hurt": 0.9, "rest": 0.4, "fx": 0.7, "boss": 1.05, "tell": 1.15},
+	{"time": 1.0, "move": 1.0, "enemy": 1.0, "shot": 1.0, "count": 1.0, "hurt": 1.0, "rest": 0.0, "fx": 1.0, "boss": 1.15, "tell": 1.0},
 ]
 var pace: Dictionary:
 	get: return PACES[clampi(int(Save.setting("pace")), 0, 2)]
 func playing() -> bool: return state == State.PLAY
 func depth() -> float:               ## 0 at the start, +1 for each room, keeps growing in endless loops
 	return run.get("loop", 0) * 20.0 + run.get("sector", 0) * 4.0 + run.get("room", 0) if run else 0.0
-func enemy_hp_mult() -> float: return (1.0 + depth() * 0.16 + pow(depth() * 0.09, 2.4)) * (1.0 + run.get("collapse", 0) * 0.12)
+func enemy_hp_mult() -> float: return 1.6 * (1.0 + depth() * 0.24 + pow(depth() * 0.09, 2.4)) * (1.0 + run.get("collapse", 0) * 0.12)
 func enemy_damage_mult() -> float: return pace.hurt * (1.0 + depth() * 0.045) * (1.0 + run.get("collapse", 0) * 0.1)
 func add_credits(n: int) -> void:
 	run.credits += n

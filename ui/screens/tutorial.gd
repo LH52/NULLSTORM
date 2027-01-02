@@ -9,7 +9,7 @@ const RUN := [
 	["style", "STYLE", "Kill fast and in different ways: your rank climbs, and Overdrive charges. Getting hit costs rank."],
 	["heal", "HEALTH", "Punch kills, parries and green orbs heal you, and a cleared room too. See HEALING. Fallen off the edge? You are put back for a little health."],
 	["dust", "STARDUST", "You keep it after every run, also when you lose. Spend it in the loadout on weapons, cores and permanent power."],
-	["boss", "WARDENS", "You may jump on them, but not stay: when they roar GET OFF, leave, or they throw you off and it hurts."],
+	["boss", "WARDENS", "A Warden attacks in a fixed order; the marks under its health bar show where it is. After the last one it is SPENT: then your hits count almost three times. You may jump on it, but not stay: when they roar GET OFF, leave, or they throw you off and it hurts."],
 	["clock", "TOO FAST?", "Settings, Game, Pace. Calm is slower and has fewer enemies. Insane is everything at once."],
 ]
 ## The four signs over an enemy that winds up (Foe.PARRY, DODGE, SHOT, HELP), and who uses which

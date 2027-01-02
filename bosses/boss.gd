@@ -1,8 +1,12 @@
 class_name Boss extends Enemy
 ## Base of the five wardens: phases, attack schedule, parts, hazards, entrance and death.
+## A fight has a shape that can be learned. Each phase has rounds: a fixed list of attacks, one at a time. After each attack the
+## Warden goes back to its resting pose (settle). After the last one of a round it is spent (tire): it sinks down, its weak point
+## lies open and hits count far more. Then it gets up and the next round begins.
 ## The root stays at the world origin; parts move. Attacks are timed with after() and during(), which a phase change or death cancels.
 const HP := [13500.0, 32000.0, 72000.0, 160000.0, 330000.0, 700000.0, 1.1e6, 1.8e6, 2.8e6, 4.5e6]
 const ORIGIN := Vector3.ZERO
+const GOLD := Color(1, .82, .25)
 var title := "WARDEN"
 var sub := ""
 var sector := 0
@@ -18,14 +22,21 @@ var haz: Node3D
 var hazards: Array = []
 var tasks: Array = []         ## [time left, callable]
 var ticks: Array = []         ## {t, dur, fn(t, delta), end}
-var busy := 1.0               ## time until the next attack is chosen
-var last_attack := ""
+const OPEN_TIME := 7.0         ## how long it is spent, the way down included
+const GUARD := 0.6             ## damage that gets through while it fights
+const OPEN := 1.7              ## ... and while it is spent
+var busy := 1.0               ## time until the attack or the pause after it is over
+var resting := false          ## in the pause between two attacks
+var round_i := 0
+var step := 0                 ## attacks done in this round
+var opening := 0.0            ## time left in which it is spent
+var opened := 0               ## how often that happened
+var act := ""                 ## the attack that runs now, "" between attacks
 var focus: BossPart           ## the part the player aims at
 var core_pos := Vector3(0, 12, 0)
 var parry_reach := 9.0
 var enter_time := 4.0
 var death_time := 4.2
-var speed_mult := 1.0         ## faster attacks in later phases
 var clock := 0.0              ## animation time
 var stagger := 0.0
 var beat_i := 0
@@ -43,7 +54,10 @@ var force := ""               ## tests: always this attack
 # ---- for subclasses ----
 func entrance(_t: float, _delta: float) -> void: pass
 func animate(_delta: float) -> void: pass                 ## every physics frame, in every mode
-func attacks() -> Array: return []                        ## names; atk_<name>() returns the time until the next attack
+func rounds() -> Array: return []                         ## of this phase: [[attack, ...], ...]. atk_<name>() returns how long the attack takes, all its parts included
+func texts() -> Dictionary: return {}                     ## attack -> [name, what to do], shown under the health bar
+func settle() -> void: pass                               ## back to the resting pose
+func tire(_on: bool) -> void: pass                        ## on: sink down and show the weak point. off: get up again
 func begin_shift(_p: int) -> float: return 4.0            ## start the change into phase p, returns how long it takes
 func end_shift(_p: int) -> void: pass
 func on_beat(_i: int) -> void: pass
@@ -79,7 +93,7 @@ func _tick(delta: float) -> void:
 	if mode == "gone": return
 	delta *= 1.0 - (status.freeze.power if status.has("freeze") else 0.0)
 	age += delta; clock += delta; mode_t += delta
-	_budget = minf(_budget + delta * max_hp / 42.0, max_hp * 0.08)
+	_budget = minf(_budget + delta * max_hp / (20.0 if opening > 0.0 else 60.0), max_hp * 0.08)
 	_beat_t += delta
 	if _beat_t > 0.6 * 120.0 / maxf(60.0, Audio.bpm) * 1.3: _on_beat(beat_i + 1)    # silence: keep the beat ourselves
 	if not dead: _statuses(delta)
@@ -88,8 +102,13 @@ func _tick(delta: float) -> void:
 			entrance(mode_t, delta)
 			if mode_t >= enter_time: mode = "fight"; mode_t = 0.0; invulnerable = false; busy = 0.6
 		"fight":
-			stagger -= delta; busy -= delta * (0.0 if stagger > 0.0 else 1.0)
-			if busy <= 0.0 and BossFX.alive_player(): busy = _attack() / speed_mult + Game.pace.rest
+			stagger -= delta
+			if opening > 0.0:
+				opening -= delta
+				if opening <= 0.0: _get_up()
+			else:
+				busy -= delta * (0.0 if stagger > 0.0 else 1.0)
+				if busy <= 0.0 and BossFX.alive_player(): _next()
 			_adds(delta); _cling(delta)
 		"shift":
 			if mode_t >= mode_len: mode = "fight"; mode_t = 0.0; invulnerable = false; busy = 0.8; end_shift(phase)
@@ -132,12 +151,11 @@ func _pick_focus() -> void:
 func _cling(delta: float) -> void:
 	if not BossFX.alive_player(): return
 	var on := _ridden(); cling = cling + delta * (1.0 if on.collision_layer == 1 else .7) if on else maxf(0.0, cling - delta * .7)          # next to a weak point: twice the time, the blade needs it
-	if on: busy = minf(busy, .8)
 	if _shake_t > 0.0:
 		_shake_t -= delta; on.ping() if on else null
 		if int(_shake_t * 8.0) != int((_shake_t + delta) * 8.0): FX.ring(player_pos(), Color(1, .1, .05), 3.0 + _shake_t * 7.0, .25, Game.up)
 		if _shake_t <= 0.0: _shake_off(on)
-	elif cling > maxf(.9, 1.7 - _thrown * .2): _shake_t = .8; Audio.play("boss_roar", player_pos(), 1.5); Events.announce.emit("", "GET OFF!", Color(1, .25, .1)); FX.shake(.5)
+	elif cling > maxf(.9, 1.7 - _thrown * .2) + (2.0 if opening > 0.0 else 0.0): _shake_t = .8; Audio.play("boss_roar", player_pos(), 1.5); Events.announce.emit("", "GET OFF!", Color(1, .25, .1)); FX.shake(.5)
 func _ridden() -> BossPart:                     ## the part the player stands on, or the weak point they hang on
 	var c := player_pos(); var q := PhysicsRayQueryParameters3D.create(c, c - Game.up * 2.6, 1); var r := get_world_3d().direct_space_state.intersect_ray(q)
 	if r and r.collider is BossPart: return r.collider
@@ -161,11 +179,25 @@ func cancel() -> void:                  ## stops everything that is planned or d
 	for h in hazards: if is_instance_valid(h): h.queue_free()
 	hazards.clear(); Shots.clear_enemy()
 func _attack() -> float:
-	var l := attacks()
-	if force != "" and has_method("atk_" + force): return call("atk_" + force)
-	if l.size() > 1: l = l.filter(func(x): return x != last_attack)
+	var l := score()
 	if l.is_empty(): return 1.0
-	last_attack = l[Game.rng.randi() % l.size()]; return call("atk_" + last_attack)
+	act = l[mini(step, l.size() - 1)]
+	if force != "" and has_method("atk_" + force): act = force
+	if Dev.args.has("bosslog"): print("BOSS attack %s at %.1f" % [act, age])
+	return call("atk_" + act)
+func score() -> Array: var r := rounds(); return r[round_i % r.size()] if r else []      ## the round that runs now
+func _next() -> void:                   ## attack, pause, attack, pause, ... spent
+	if force == "open": _spent(); return
+	if not resting: busy = _attack(); resting = true; return
+	resting = false; act = ""; step += 1
+	if step >= score().size() and force == "": _spent(); return
+	settle(); busy = maxf(.5, 1.3 - .2 * phase) + Game.pace.rest * .6
+func _spent() -> void:
+	opening = OPEN_TIME; opened += 1; cling = 0.0; tire(true); Audio.play("boss_hurt", core_pos, .7); FX.ring(core_pos, GOLD, 26.0, .8, Game.up); drop_health(1)
+	if opened <= 2: Events.announce.emit("IT IS SPENT", "HIT IT NOW", GOLD)
+	if Dev.args.has("bosslog"): print("BOSS spent at %.1f" % age)
+func _get_up() -> void:
+	opening = 0.0; step = 0; round_i += 1; resting = false; tire(false); settle(); busy = 1.6 + Game.pace.rest * .5; Audio.play("boss_roar", core_pos); FX.ring(core_pos, color, 40.0, .7, Game.up)
 func _on_beat(i: int) -> void:
 	_beat_t = 0.0; beat_i = i
 	if mode != "gone" and not dead: on_beat(i)
@@ -182,9 +214,9 @@ func take_hit(hit: Hit) -> float:
 	var d := hit.damage
 	if status.has("mark"): d *= 1.0 + status.mark.power
 	if p and not hit.weak: d *= p.mult
-	if stagger > 0.0: d *= 1.25
+	d *= OPEN if opening > 0.0 else 1.0 if stagger > 0.0 else GUARD
 	if hit.source.begins_with("arc"): d *= 1.2                 # lightning cannot aim at weak points
-	d *= 1.0 + clampf((age - 110.0) / 130.0, 0.0, 2.0)          # long fights wear the boss down, so that no build gets stuck
+	d *= 1.0 + clampf((age - 200.0) / 130.0, 0.0, 2.0)          # long fights wear the boss down, so that no build gets stuck
 	# strong builds melt a boss, but never skip its show: what comes too fast counts less
 	var soft := minf(d, maxf(_budget, 0.0)); _budget -= soft; d = soft + (d - soft) * 0.3
 	if p: part_hit(p, hit)
@@ -199,9 +231,11 @@ func _lose(d: float, hit: Hit) -> void:
 	else: die(hit)
 func next_phase() -> void:
 	if dead or mode == "shift" or mode == "dying": return
+	if opening > 0.0: opening = 0.0; tire(false)
+	round_i = 0; step = 0; resting = false; act = ""
 	cancel(); phase += 1; mode = "shift"; mode_t = 0.0; invulnerable = true; stagger = 0.0; _budget = max_hp * 0.05; hp = minf(hp, phases_at[phase - 1] * max_hp)
 	Audio.play("boss_phase"); Audio.stinger("boss"); FX.shake(0.9); FX.flash(color, 0.5, 0.4); FX.glitch(0.5, 0.35); FX.distort(core_pos, 40.0, 0.8); Game.slow("boss", 0.3, 0.45)
-	mode_len = begin_shift(phase); Events.boss_phase.emit(self, phase); spawn_adds(2 + phase); drop_health(3)
+	mode_len = begin_shift(phase); Events.boss_phase.emit(self, phase); spawn_adds(1 + phase); drop_health(3)
 func part_at(pos: Vector3) -> BossPart:
 	var b: BossPart = null; var bd := INF
 	for p in parts:
@@ -284,8 +318,7 @@ func hook(parent: Node3D, at := Vector3.ZERO) -> BossFX.Hook:
 func _adds(delta: float) -> void:
 	_add_t -= delta
 	if _add_t > 0.0: return
-	_add_t = 15.0 - phase * 2.0; drop_health(1)
-	if Game.enemies.size() < 4: spawn_adds(1 + phase)
+	_add_t = 18.0; drop_health(1)          # helpers come only with a new phase: this is a duel
 func spawn_adds(n: int) -> void:
 	if Dev.args.has("noadds"): return
 	var l := []
@@ -300,5 +333,8 @@ func player_pos() -> Vector3: return Game.player.center() if is_instance_valid(G
 func player_vel() -> Vector3: return Game.player.velocity if is_instance_valid(Game.player) else Vector3.ZERO
 func floor_under(p: Vector3) -> Vector3: return Vector3(p.x, floor_y, p.z)
 static func flat(v: Vector3) -> Vector3: return Vector3(v.x, 0, v.z)
+## Moves like something heavy: speeds up and slows down, no jerk. v is the velocity, k how fast (the same feeling as 1 - exp(-k * t)). Returns [place, velocity]
+static func glide(x: Vector3, v: Vector3, to: Vector3, k: float, delta: float) -> Array:
+	var w := 1.7 * k; var e := 1.0 / (1.0 + w * delta + .48 * pow(w * delta, 2.0) + .235 * pow(w * delta, 3.0)); var c := x - to; var q := (v + c * w) * delta; return [to + (c + q) * e, (v - q * w) * e]
 static func out(t: float) -> float: return 1.0 - pow(1.0 - clampf(t, 0, 1), 3.0)      ## ease out
 static func inout(t: float) -> float: return smoothstep(0.0, 1.0, clampf(t, 0, 1))

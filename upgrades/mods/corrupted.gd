@@ -72,7 +72,7 @@ class multiply extends Mod:
 	var c := 0
 	var k := 0
 	func kill(e, _h: Hit) -> void:
-		c = mini(150, c + 3); m.dyn(id, "damage", c * 0.01); k += 1
+		c = mini(100, c + 2); m.dyn(id, "damage", c * 0.01); k += 1
 		if k % 3 == 0 and not e.is_boss and m.fighting and Game.enemies.size() < 40: _again.call_deferred(e.global_position)
 	func _again(at: Vector3) -> void:
 		if not Game.playing() or not is_instance_valid(Game.arena): return
@@ -84,5 +84,5 @@ class lavafloor extends Mod:
 	var t := 0.0
 	func tick(d: float) -> void:
 		var on := p.is_on_floor(); t = t + d if on else 0.0
-		m.more_dyn(id, 1.0 if on else 2.0)
+		m.more_dyn(id, 1.0 if on else 1.6)
 		if t > 0.6 and m.fighting: m.bleed(8.0 * d, "THE FLOOR", true); if Engine.get_physics_frames() % 6 == 0: FX.trail_puff(p.global_position, Color(1, 0.3, 0), 0.8)

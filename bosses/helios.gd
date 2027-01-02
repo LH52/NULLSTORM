@@ -20,6 +20,7 @@ var pillars: Array = []           ## {body, mesh, hook, at, h, hp, goal}
 var at := Vector3(0, -60, -46)
 var goal := Vector3(0, 30, -46)
 var pace := 1.3
+var at_v := Vector3.ZERO
 var size := 17.0
 var size_goal := 17.0
 var look := Vector3.BACK
@@ -76,7 +77,7 @@ func entrance(t: float, _d: float) -> void:
 	if t > 1.6 and not has_meta("p"): set_meta("p", 1); raise_pillars(); Audio.play("boss_roar", at); FX.shake(.7)
 	if t > 3.6 and not has_meta("r"): set_meta("r", 1); mouth = 1.0; Audio.play("boss_roar", at); FX.ring(at, color, 80, 1.0, Vector3.BACK); FX.flash(color, .4, .6); after(1.4, func(): mouth = 0.0)
 func animate(delta: float) -> void:
-	var k := 1.0 - exp(-delta * pace); at = at.lerp(goal + Vector3(sin(clock * .5) * 2.0, sin(clock * .8) * 1.5, 0) * (0.0 if nova else 1.0), k); size = lerpf(size, size_goal, 1.0 - exp(-delta * 2.2)); _mouth = lerpf(_mouth, mouth, 1.0 - exp(-delta * 6.0)); eye = lerpf(eye, eye_goal, 1.0 - exp(-delta * 4.0))
+	var g := glide(at, at_v, goal + Vector3(sin(clock * .5) * 2.0, sin(clock * .8) * 1.5, 0) * (0.0 if nova else 1.0), pace, delta); at = g[0]; at_v = g[1]; size = lerpf(size, size_goal, 1.0 - exp(-delta * 2.2)); _mouth = lerpf(_mouth, mouth, 1.0 - exp(-delta * 6.0)); eye = lerpf(eye, eye_goal, 1.0 - exp(-delta * 4.0))
 	sun.position = at; var b := Basis.looking_at(-(player_pos() - at).normalized() if player_pos().distance_to(at) > 1.0 else Vector3.FORWARD, Vector3.UP); pivot.basis = Basis(pivot.basis.get_rotation_quaternion().slerp(b.get_rotation_quaternion(), 1.0 - exp(-delta * 2.5))).scaled(Vector3.ONE * size); var f := pivot.global_basis.z.normalized()
 	(sun.get_child(0) as CollisionShape3D).shape.radius = size * .96; sun.size = size; eye_part.position = at + f * size * .72; eye_part.size = size * .4; core_pos = at; core.position = at; corona.scale = Vector3.ONE * size / .28
 	if rays.visible: rays.rotate_object_local(Vector3.BACK, delta * (.15 + _mouth)); lower.position = Vector3(0, -_mouth * .42, 0)
@@ -85,13 +86,19 @@ func animate(delta: float) -> void:
 	for x in pillars: x.y = lerpf(x.y, x.goal, 1.0 - exp(-delta * 2.5)); x.body.position = x.at + Vector3.UP * x.y
 	white = maxf(0.0, white - delta * 1.2); var fl: float = Save.setting("flash"); heat.set_shader_parameter("t", clock); heat.set_shader_parameter("amount", clampf(burn, 0, 1) * (.35 + .12 * phase) * clampf(age, 0, 1)); heat.set_shader_parameter("white", white * .55 * fl); _env(1.0 - minf(burn, 1.0) * (.35 + .18 * phase)); lamp.light_energy = 5.0 + 4.0 * white + _mouth * 2.0
 	if nova: _nova(delta)
-	elif not dead and mode == "fight" and BossFX.alive_player() and player_pos().distance_to(at) < size + 1.5: hit_player(16.0, at); Game.player.launch((player_pos() - at).normalized() * 34.0 + Vector3.UP * 8)
+	elif not dead and mode == "fight" and opening <= 0.0 and BossFX.alive_player() and player_pos().distance_to(at) < size + 1.5: hit_player(16.0, at); Game.player.launch((player_pos() - at).normalized() * 34.0 + Vector3.UP * 8)
 func _mouth_at() -> Vector3: return at + pivot.global_basis.z.normalized() * size * 1.06 - pivot.global_basis.y.normalized() * size * (.5 if phase == 0 else 0.0)
 func _shaded() -> bool:                            # a pillar stands between the player and the star
 	var a := at; var q := PhysicsRayQueryParameters3D.create(a, player_pos(), 1); q.exclude = solid_rids; return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 # ---- attacks ----
-func attacks() -> Array: return [["sweep", "geysers", "lash", "comets", "halo"], ["glare", "fan", "twin", "comets", "halo", "geysers"], ["pulsar", "dive", "comets", "fan", "halo"]][phase]
+func rounds() -> Array: return [[["sweep", "lash", "comets"], ["geysers", "halo", "sweep"]], [["glare", "fan", "comets"], ["twin", "geysers", "glare"]], [["dive", "comets", "pulsar"], ["fan", "halo", "dive"]]][phase]
+func texts() -> Dictionary: return {"sweep": ["SUN BEAM", "HIDE BEHIND A PILLAR"], "geysers": ["GEYSERS", "KEEP MOVING"], "lash": ["WHIPS", "STEP ASIDE"], "comets": ["COMETS", "PUNCH THEM BACK"], "halo": ["HALO", "GO THROUGH THE GAP"], "glare": ["GLARE", "HIDE BEHIND A PILLAR"], "fan": ["ALL ARMS", "STAND BETWEEN THE LINES"], "twin": ["TWIN BEAMS", "HIDE BEHIND A PILLAR"], "pulsar": ["LIGHTHOUSE", "JUMP THE LOW, SLIDE THE HIGH"], "dive": ["DIVE, FOUR TIMES", "GET OUT OF THE CIRCLE"]}
+func settle() -> void: mouth = 0.0; eye_goal = 1.0 if phase else 0.0; goal = Vector3(0, 30, -46 if phase < 2 else -42); pace = 1.5
+func tire(on: bool) -> void:                       # burnt out: sinks low and comes close
+	if not on: raise_pillars(); return
+	for x in pillars: x.hp = 0.0; x.goal = -40.0    # nothing stands between you and it
+	mouth = 1.0; eye_goal = 1.3 if phase else 0.0; pace = 1.5; goal = Vector3(0, 23, -36) if phase < 2 else Vector3(0, 12, -20)
 func _sweep(from: float, to: float, warm: float, time: float, width := 4.2, hot := 24.0) -> void:
 	var done := {}
 	var b := beam(Vector3.ZERO, Vector3.ONE, width, warm, time, hot, color, func(t: float) -> Array: var a := lerpf(from, to, inout(maxf(t, 0.0) / time)); var m := _mouth_at(); return [m, Vector3(m.x + cos(a) * 130, -18, m.z + sin(a) * 130)], true); b.snd = "boss_beam"
@@ -106,7 +113,7 @@ func atk_twin() -> float:
 	var a := _dir(); Audio.play("boss_charge", at); _sweep(a - 1.2, a + .12, 1.3, 2.4, 3.4); _sweep(a + 1.2, a - .12, 1.3, 2.4, 3.4); after(3.0, func(): _sweep(_dir() - .9, _dir() + .9, 1.0, 1.6, 3.4)); return 6.4
 func atk_geysers() -> float:
 	for i in 9 + phase * 3: after(.1 + i * .33, func(): var p := floor_under(player_pos() + player_vel() * .55 * float(i % 3 != 1) + Vector3(randfn(0, 1), 0, randfn(0, 1)) * 3.0); FX.telegraph_circle(p, 4.2, 1.05, color); beam(p + Vector3.DOWN, p + Vector3.UP * 60, 7.0, 1.05, .45, 18.0, color); after(1.05, func(): FX.explosion(p, color, 4.0); FX.shake(.25, p)))
-	return 4.6 + phase * .6
+	return 1.8 + (9 + phase * 3) * .33
 func atk_lash() -> float:
 	for i in 5: after(i * .7, func(): arms[(i * 3) % 7].lash(player_pos() + player_vel() * .3))
 	return 4.8
@@ -176,7 +183,7 @@ func _dive_done() -> void:
 	after(1.6, func(): eye_goal = 1.2; Audio.play("boss_eye", at))
 func cancel() -> void: super(); nova = false; pace = 1.4; goal = Vector3(0, 30, -46 if phase < 2 else -42)
 func end_shift(p: int) -> void:
-	mouth = 0.0; sun.enable(true); eye_part.enable(true); speed_mult = 1.0 + .08 * p
+	mouth = 0.0; sun.enable(true); eye_part.enable(true)
 	if p == 2: sun.mult = 1.0
 func death(t: float, _d: float) -> void:
 	goal = Vector3(0, 30, -24); eye_goal = 1.4; size_goal = 8.0 + 22.0 * inout(t / 4.2) if t < 4.3 else 1.0; white = t / 5.0 * .7; burn = 1.0

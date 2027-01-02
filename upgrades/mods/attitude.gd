@@ -55,7 +55,7 @@ class cascade extends Mod:
 		if h.source == "upgrade:cascade" or not h.crit: return
 		if m.syn.has("overkill") and t.dead:
 			for e in m.near(t.center(), 18.0, 2, t): FX.beam(t.center(), e.center(), Color(1, 0.1, 0.35), 0.2, 0.2); m.deal(e, m.raw(h, t) * 0.8, "overkill", "", h.depth + 1)
-		elif not t.dead and q.size() < 30: q.append([t, m.raw(h, t) * 0.7, 5, m.now + 0.07])
+		elif not t.dead and q.size() < 30: q.append([t, m.raw(h, t) * 0.5, 5, m.now + 0.07])
 	func tick(_d: float) -> void:
 		if q.is_empty(): return
 		for x in q:
@@ -85,7 +85,7 @@ class stormshow extends Mod:
 		for e in m.some(3 + 2 * n): var c: Vector3 = e.center(); FX.lightning(c + Game.up * 30.0, c, Color(0.7, 0.8, 1), 0.2); m.deal(e, m.flat(50.0), id, "shock"); m.sound("zap", c)
 class metronome extends Mod:
 	func tick(_d: float) -> void:
-		var f: float = Audio.beat_phase(); m.more_dyn(id, 1.0 + 0.6 * n if f < 0.2 or f > 0.87 else 1.0)
+		var f: float = Audio.beat_phase(); m.more_dyn(id, 1.0 + 0.4 * n if f < 0.2 or f > 0.87 else 1.0)
 class bassdrop extends Mod:
 	var c := 0
 	func bar(_i: int) -> void:

@@ -89,7 +89,7 @@ func animate(delta: float) -> void:
 		if form == "hands": for i in 2: bodies.hands.get_child(i).position.x = (9 + _pull) * (1 if i else -1)
 	for k in hooks.get(form, []): k.position = at * k.get_meta("at")
 	var c: Vector3 = CORE[form]
-	if form == "sphere": c = Basis(Vector3.UP, sin(clock * .7) * .5) * c
+	if form == "sphere" and opening <= 0.0: c = Basis(Vector3.UP, sin(clock * .7) * .5) * c
 	core.position = core.position.lerp(at * c, 1.0 - exp(-delta * 10.0)); (core.get_node("cage") as Node3D).rotate(Vector3(.3, 1, .1).normalized(), delta * 2.0); core_pos = at.origin
 	mat.set_shader_parameter("anger", lerpf(anger, 1.0, .0))
 func now() -> Transform3D: return at * Transform3D(Basis(Vector3.UP, _spin), Vector3.ZERO)
@@ -107,7 +107,15 @@ func on_beat(_i: int) -> void:
 	for x in bq.duplicate():
 		x[0] -= 1.0
 		if x[0] <= 0.0 and x in bq: bq.erase(x); x[1].call()
-func attacks() -> Array: return [["pulse", "sing", "spear"], ["hand", "clap", "drill", "march", "sing"], ["wheels", "sponge", "medley", "march", "clap"]][phase]
+func rounds() -> Array: return [[["pulse", "spear"], ["sing", "spear"]], [["hand", "clap", "sing"], ["march", "drill", "hand"]], [["sponge", "wheels", "clap"], ["march", "medley"]]][phase]
+func texts() -> Dictionary: return {"pulse": ["RINGS", "GO THROUGH THE GAP"], "sing": ["SONG", "STEP TO THE DARK SQUARES"], "spear": ["SPEAR, THREE TIMES", "MOVE WHEN THE LINE STOPS"], "hand": ["HAND, THREE TIMES", "GET OUT OF THE CIRCLE"], "clap": ["CLAP, THREE TIMES", "OUT OF THE LANE"], "drill": ["DRILL", "RUN, JUMP THE WAVES"], "march": ["WALL", "THROUGH THE MOUTH"], "wheels": ["WHEELS", "TURN WITH THE BEAMS"], "sponge": ["CUBE, THREE TIMES", "STAND IN ITS TUNNELS"], "medley": ["EVERYTHING", "SPEAR, FIST, CLAP, RINGS"]}
+func settle() -> void:                         # between attacks it is always the same ball
+	mouth = 0.0; spin = 0.0; pull = 0.0
+	if form != "sphere": become("sphere", 2, _home(24), 10.0)
+	else: goal = _home(24); follow = 2.5
+func tire(on: bool) -> void:                   # sinks to the floor, the golden heart toward you
+	if not on: return
+	var o := (flat(player_pos()) + flat(Vector3(0, 0, -14) - player_pos()).normalized() * 36.0).limit_length(40.0); var d := flat(player_pos() - o); var b := Basis(Vector3.UP, atan2(d.x, d.z)); become("sphere", 2.5, Transform3D(b, o + Vector3.UP * 13.0), 10.0); follow = 2.0
 func _home(y := 26.0) -> Transform3D: return Transform3D(Basis(), Vector3(0, y, -14))
 func atk_pulse() -> float:                     # rings of voices with a door that turns
 	become("sphere", 2, _home(19)); var n := 30; var g := Game.rng.randi() % n; var w: int = [-1, 1].pick_random()
@@ -217,7 +225,7 @@ func begin_shift(p: int) -> float:
 	bq.clear(); anger = .45 * p; mat.set_shader_parameter("anger", anger); Audio.play("boss_roar", at.origin)
 	become("cloud" if p == 2 else "wheels", 2, Transform3D(Basis(), Vector3(0, 24, 0)), 60.0); spin = 1.5
 	beats(4, func(): become("face", 3, Transform3D(Basis(), Vector3(0, 31, -52)), 50.0)); beats(7, func(): mouth = 1.0; Audio.play("boss_roar", at.origin); FX.ring(at.origin, color, 70, .8, Vector3.BACK); FX.shake(.9); FX.distort(at.origin, 50, .7)); beats(9, func(): mouth = 0.0)
-	if p == 2: color = Color(.75, .15, 1); beats(10, func(): become("sponge", 2, Transform3D(Basis(Vector3(1, 1, 0).normalized(), .7), Vector3(0, 38, -6)))); speed_mult = 1.1; return 12.5 * bsec()
+	if p == 2: color = Color(.75, .15, 1); beats(10, func(): become("sponge", 2, Transform3D(Basis(Vector3(1, 1, 0).normalized(), .7), Vector3(0, 38, -6)))); return 12.5 * bsec()
 	return 10.0 * bsec()
 func death(t: float, _d: float) -> void:       # it can no longer decide what it is
 	var k := int(t / .42)

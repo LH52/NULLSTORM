@@ -40,7 +40,7 @@ func _draw() -> void:
 	var r: Dictionary = Game.run; if r.is_empty(): return
 	var x := 84.0; var info: Dictionary = preload("res://core/main.gd").ROOM_KINDS.get(_kind, {})
 	# place
-	UiKit.shade(self, Rect2(x - 200, -40, 720, 260 + ceilf(r.upgrades.size() / 11.0) * 37), 0.6); UiKit.shade(self, Rect2(size.x - 420, -20, 560, 220), 0.55); UiKit.shade(self, Rect2(size.x / 2 - 260, 10, 520, 170), 0.45)
+	UiKit.shade(self, Rect2(x - 200, -40, 720, 260 + ceilf(r.upgrades.size() / 11.0) * 37), 0.6); UiKit.shade(self, Rect2(size.x - 420, -20, 560, 220), 0.55); UiKit.shade(self, Rect2(size.x / 2 - 260, 10, 520, 205), 0.45)
 	UiKit.text(self, Vector2(x, 92), Game.SECTORS[clampi(r.sector, 0, 4)], 25, UiKit.ICE, UiKit.ITALIC)
 	for i in 4:
 		var q := Vector2(x + 9 + i * 26, 116); var cur: bool = i == (3 if _kind == "boss" else mini(r.room, 2)); var col: Color = info.get("color", UiKit.CYAN) if cur else UiKit.ICE
@@ -77,7 +77,21 @@ func _boss() -> void:
 	if _bhp > 0.002: UiKit.fill(self, UiKit.slant(Rect2(r.position, Vector2(r.size.x * _bhp, 20))), c.lightened(0.35 + _bflash * 0.5), c)
 	for m in _marks():
 		var mx := r.position.x + r.size.x * float(m); UiKit.fill(self, UiKit.diamond(Vector2(mx + 3, 114), 8), Color.WHITE if _bhp >= m else UiKit.FAINT); draw_line(Vector2(mx + 7, 104), Vector2(mx, 124), UiKit.INK, 3.0)
-	if _sub != "": UiKit.label(self, Vector2(cx, 150), _sub, 15, UiKit.DIM, UiKit.C)
+	_round(cx)
+## The round: one mark for each attack, a star for the moment it is spent, and the attack that runs now
+func _round(cx: float) -> void:
+	if not boss is Boss or boss.mode != "fight": UiKit.label(self, Vector2(cx, 150), _sub, 15, UiKit.DIM, UiKit.C); return
+	var l: Array = boss.score(); var n := l.size(); var x := cx - n * 15.0; var open: bool = boss.opening > 0.0
+	for i in n + 1:
+		var q := Vector2(x + i * 30, 146)
+		if i == n: UiKit.fill(self, UiKit.diamond(q, 11.0 if open else 9.0), UiKit.GOLD if open else UiKit.a(UiKit.GOLD, 0.35)); continue
+		if i < boss.step or open: UiKit.fill(self, UiKit.diamond(q, 6.0), UiKit.DIM)
+		elif i == boss.step and boss.act != "": UiKit.fill(self, UiKit.diamond(q, 8.0), UiKit.RED)
+		else: UiKit.outline(self, UiKit.diamond(q, 6.0), UiKit.DIM, 1.5)
+	if open:
+		var w := 260.0 * clampf(boss.opening / Boss.OPEN_TIME, 0, 1); UiKit.fill(self, UiKit.slant(Rect2(cx - 230, 162, 460, 68)), Color(0.01, 0, 0.03, 0.72)); UiKit.fill(self, UiKit.slant(Rect2(cx - w / 2, 208, w, 8)), UiKit.GOLD); UiKit.text(self, Vector2(cx, 196), "SPENT: HIT IT NOW", 30, UiKit.GOLD, UiKit.ITALIC, UiKit.C)
+	elif boss.act != "":
+		var d: Array = boss.texts().get(boss.act, [str(boss.act).to_upper(), ""]); UiKit.fill(self, UiKit.slant(Rect2(cx - 230, 162, 460, 68)), Color(0.01, 0, 0.03, 0.72)); UiKit.text(self, Vector2(cx, 192), d[0], 30, Color.WHITE, UiKit.ITALIC, UiKit.C); UiKit.label(self, Vector2(cx, 218), d[1], 20, UiKit.ICE, UiKit.C)
 func _marks() -> Array:               ## health shares where a new phase begins
 	for n in ["phases_at", "phases"]:
 		var v = boss.get(n)

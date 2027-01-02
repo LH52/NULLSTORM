@@ -1,6 +1,6 @@
 ## The run is now about this.
 class allbomb extends Mod:
-	func kill(e, h: Hit) -> void: m.boom(e.center(), 6.0 + e.radius, e.max_hp * 0.5 / maxf(1.0, s.v("damage") * 0.6), id, Color(1, 0.5, 0.05), "", mini(2, h.depth + 1), 0.09)
+	func kill(e, h: Hit) -> void: m.boom(e.center(), 6.0 + e.radius, e.max_hp * 0.35 / maxf(1.0, s.v("damage") * 0.6), id, Color(1, 0.5, 0.05), "", mini(2, h.depth + 1), 0.09)
 class twosuns extends Mod:
 	var suns: Array = []
 	var grow := 0.0
